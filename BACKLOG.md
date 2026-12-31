@@ -9,6 +9,7 @@
 - [x] **CLEAR** · Verify targeting, scouting, marked raids, weapon pressure, saves, controls and both story outcomes. Pass 69 Blood tests. Check ten browser suites apiece in Chrome and Playwright WebKit.
 - [x] **CLEAR** · Force a WebGL disconnect during combat and check that both browser engines stop the simulation, preserve the checkpoint and wait for Resume after recovery.
 - [x] **CLEAR** · Replay the 63% Tokyo run and twelve impact cases against the final build. Zero flat images in 469 scene samples per engine.
+- [x] **CLEAR** · Check the shipped ripple shader at 63% zoom in [native Safari 27.2 on macOS 15](https://github.com/time7676/bloodwake/actions/runs/53003765333). Ten impacts produced zero flat frames across 42 GPU readbacks. This test uses a checkerboard without the full battlefield.
 - [ ] **OPEN** · Complete a post-fix full battle replay in native Safari. The original failure reproduced in Safari 27.4. The isolated macOS 15 and 26 runners lost WebGL at startup. See [Safari checks](GUIDE.md#save-and-recovery-checks) for the full replay and the separate shader test.
 
 ## 1.2.2 · Precision intercept

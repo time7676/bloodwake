@@ -11,7 +11,7 @@ on:
         description: Rendering test
         type: choice
         default: flight
-        options: [flight, pressure]
+        options: [flight, pressure, paced]
 permissions:
   contents: read
 jobs:
@@ -33,7 +33,9 @@ jobs:
           safaridriver --version
           sudo safaridriver --enable
       - name: Run Tokyo combat and destruction regressions on Safari
-        if: inputs.suite == 'flight'
+        if: inputs.suite != 'pressure'
+        env:
+          PACE_SAFARI_GPU: ${{ inputs.suite == 'paced' }}
         run: node tests/safari-driver.cjs
       - name: Verify the impact shader in isolation
         if: inputs.suite == 'pressure'

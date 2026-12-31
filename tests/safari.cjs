@@ -9,7 +9,7 @@ const build=createHash('sha256').update(game).digest('hex').slice(0,12);
 const stages=process.argv.includes('--tokyo')?[0]:[0,1,2,3];
 const port=Number(process.env.PORT||0);
 let host;
-function isolated(stage,ci){
+function isolated(stage,ci,pace){
   const boot=window.flightBoot={errors:[],graphics:[],images:0};
   let renderer;
   const stop=message=>{
@@ -33,6 +33,25 @@ function isolated(stage,ci){
       if(!gl)stop('WebGL 2 context unavailable for '+JSON.stringify(args[0])+'; verify Metal support on the virtualized host');
       else{
         renderer??=gl;
+        if(ci&&pace&&gl===renderer&&!boot.submission){
+          // Keep the same draws, shaders and scene thresholds. Bound pending work on a virtual GPU.
+          const counts=boot.submission={draws:0,links:0,buffers:0,flushes:0};
+          let pending=0;
+          for(const key of ['drawElements','drawArrays','drawElementsInstanced','drawArraysInstanced','linkProgram','bufferData','texImage2D']){
+            const call=gl[key];
+            gl[key]=function(...args){
+              const result=call.apply(this,args);
+              const link=key==='linkProgram';
+              counts[link?'links':key.startsWith('draw')?'draws':'buffers']++;
+              if(++pending>=48||link){
+                pending=0;
+                gl.flush();
+                if(link||++counts.flushes%4===0)gl.finish();
+              }
+              return result;
+            };
+          }
+        }
         const ext=gl.getExtension('WEBGL_debug_renderer_info');
         boot.graphics.push({renderer:gl.getParameter(ext?.UNMASKED_RENDERER_WEBGL||gl.RENDERER),
           maxTexture:gl.getParameter(gl.MAX_TEXTURE_SIZE),samples:gl.getParameter(gl.MAX_SAMPLES),
@@ -155,7 +174,7 @@ const server=createServer((req,res)=>{
     <iframe id="flight" title="Isolated test pilot"></iframe><div id="status">Preparing test</div><script>(${suite})(${JSON.stringify(stages)},${process.env.SAFARI_CI==='1'})</script>`);
   const match=req.url.match(/^\/stage\/([0-3])$/);
   if(!match){res.statusCode=404;return res.end()}
-  const start='<script>('+isolated+')('+match[1]+','+(process.env.SAFARI_CI==='1')+');('+instrument+')();</script>';
+  const start='<script>('+isolated+')('+match[1]+','+(process.env.SAFARI_CI==='1')+','+(process.env.PACE_SAFARI_GPU==='true')+');('+instrument+')();</script>';
   const finish='<script>('+replay+')('+match[1]+','+scenario+')</script>';
   res.end(game.replace('<head>',()=>'<head>'+start).replace('</body>',()=>finish+'</body>'));
 });
