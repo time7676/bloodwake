@@ -1,0 +1,41 @@
+#panel.hangar{width:min(81rem,94vw);aspect-ratio:16/9;padding:0;isolation:isolate;background:#050910;border-color:#6a849f}
+#panel.hangar:before{content:"";width:100%;height:100%;position:absolute;left:0;inset:0;z-index:-1;background:linear-gradient(#030a16ed,transparent 21%,transparent 76%,#030a16fa);pointer-events:none}
+#panel.hangar h2,#panel.hangar .tag{pointer-events:none;margin-left:1.65rem}
+#panel.hangar h2{font-size:2.16rem;margin-top:.4rem}
+#panel.hangar .tag{margin-top:1.4rem}
+#serviceBay{position:absolute;width:100%;height:100%;inset:0;z-index:-2;touch-action:none;cursor:grab}
+#serviceBay:active{cursor:grabbing}
+.bayTop,.bayBar{display:flex;align-items:center;position:absolute;gap:.54rem}
+.bayTop{right:5.5rem;top:1.52rem}
+.bayBar{left:1.72rem;right:1.72rem;bottom:1.42rem;pointer-events:none}
+.bayBar section{margin-right:auto}
+#panel .bayTop button,#panel .bayBar button{background:#070f19df;border:1px solid #8ca1af90;font:600 .98rem Head;letter-spacing:.1em;padding:.61rem 1rem;clip-path:var(--plate);color:#deebff}
+#panel .bayTop .chosen,#panel .bayBar button[data-action=yardService]{background:#aa431c;color:white;border-color:#ffb691}
+#panel.hangar button:enabled:hover{background:#33485b}
+#panel .bayBar button:disabled{opacity:.6}
+.bayBar .yardExit{display:flex;align-items:center;gap:.4rem}
+.bayBar .yardExit i{width:1rem;height:1rem}
+#yardStatus,#yardBill,.bayHelp{font:500 .78rem Mono;letter-spacing:.07em;text-transform:uppercase}
+#yardStatus{color:#90fbf2;margin-bottom:.34rem}
+.bayHelp{position:absolute;left:50%;bottom:1.89rem;transform:translateX(-50%);color:#b3cede;pointer-events:none}
+#panel.dock .currency .hqLink{color:#ffcc81;border-color:#c3864b93}
+.hullPreview{cursor:zoom-in;pointer-events:auto}
+.hullPreview:hover{filter:brightness(1.3)}
+.shipTabs{display:flex;gap:.4rem;align-items:center;margin:-.21rem 0 .5rem}
+.shipTabs button{border:1px solid #496174;background:#0b1725;padding:.32rem 1rem;clip-path:var(--plate);font:600 .89rem Head;letter-spacing:.1em}
+.shipTabs button.on,.shipTabs button:hover{background:#683219;border-color:#ff955d;color:#ffdfad}
+.shipTabs small{margin-left:auto;color:#8aadc5;font:500 .68rem Mono;text-transform:uppercase;letter-spacing:.05em}
+.squadReq{color:#ffb16c;display:block;font:.78rem Mono;margin:0 0 .6rem}
+.squadPreview{pointer-events:none;cursor:default}
+.theatreTitle,.tierHint{color:#a3b4bd;font:500 .73rem/1.3 Mono;margin:.85rem 0 .38rem}
+.theatreTitle{text-transform:uppercase;letter-spacing:.12em;color:#dbab83}
+.portlist,.cycles{display:flex;gap:.21rem;margin-top:.34rem;align-items:center}
+#theatres button{background:#111922e6;border:1px solid #46505c;font:500 .8rem Mono;height:1.71rem;flex:1;color:#cadadc;clip-path:var(--plate)}
+#theatres .cycles button{flex:0 0 2.48rem}
+#theatres .cycles strong{font:600 .88rem Head;color:#95d9cc;text-transform:uppercase;letter-spacing:.05em;margin-left:.3rem}
+#theatres .active,#theatres button:enabled:hover{color:#ffe4ce;background:#51282a;border-color:#ff8149}
+#theatres button:disabled{opacity:.47}
+#theatres .tierHint{margin:.44rem 0 .13rem}
+#theatres:not([hidden])+#locations{margin:.82rem 0}
+#mapPanel:has(#theatres:not([hidden])) h2{font-size:3.09rem}
+#hud #radio{top:calc(3.3% + 10.3rem);left:2.2%;background:linear-gradient(105deg,#0c141cfa,#06111df2);clip-path:var(--plate)}

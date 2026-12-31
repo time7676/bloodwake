@@ -1,0 +1,29 @@
+namespace bloodwake
+
+test "district posts intercept inbound shots only when operational" {
+    let s = Flagship { x: 400.0, y: 410.0, sector: 1, elapsed: 4.81 }
+    let shots = [Shell {}; 3]
+    let events = [Signal {}; 8]
+    shots[0] = Shell { kind: 1, x: 644.0, y: 355.0, vx: 192.0, age: 1.0 }
+    shots[1] = Shell { kind: 1, x: 680.0, y: 340.0, vx: -192.0, age: 1.0 }
+    shots[2] = Shell { kind: 2, x: 660.0, y: 329.0, vx: -190.0, age: 1.0 }
+    s.lost = 1
+    point_defense(mut s, mut shots, mut events, 0.016667)
+    assert shots[1].kind == 1 && s.signals == 0
+    s.lost = 0
+    point_defense(mut s, mut shots, mut events, 0.016667)
+    assert shots[0].kind == 1 && shots[1].kind == 0 && shots[2].kind == 2
+    assert s.signals == 1 && events[0].kind == 18 && events[0].x == 0.0
+}
+
+test "marauder fires two velocities from its own emitter" {
+    let s = Flagship { x: 380.0, y: 375.0, sector: 2, vx: 75.0, vy: -86.0 }
+    let enemies = [Alien {}; 1]
+    let events = [Signal {}; 8]
+    let shots = [Shell {}; 3]
+    enemies[0] = Alien { kind: 2, id: 22, x: 940.0, y: 365.0, hp: 200.0, size: 142.0 }
+    advance(mut s, mut enemies, mut shots, mut events, 0.016667)
+    assert shots[0].kind == 1 && shots[1].kind == 1 && shots[2].kind == 0
+    assert shots[0].vx != shots[1].vx && shots[0].x == shots[1].x
+    assert events[0].kind == 7 && events[0].a == 22.0
+}

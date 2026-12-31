@@ -1,0 +1,45 @@
+namespace bloodwake
+
+test "district losses can end the Tokyo defense with an intact flagship" {
+    let s = Flagship { sector: 1, difficulty: 1, ruins: 419 }
+    mission_rules(mut s)
+    assert s.phase == 1
+    s.ruins += 1
+    mission_rules(mut s)
+    assert s.phase == 3 && s.hull > 0.0
+    s.phase = 1
+    s.difficulty = 0
+    mission_rules(mut s)
+    assert s.phase == 1
+}
+
+test "corridor overtime and breach deadlines depend on difficulty" {
+    let s = Flagship { sector: 2, difficulty: 1, duration: 40.0, elapsed: 65.9 }
+    mission_rules(mut s)
+    assert s.phase == 1
+    s.elapsed = 66.0
+    mission_rules(mut s)
+    assert s.phase == 3
+    s.sector = 3
+    s.elapsed = 160.0
+    s.phase = 1
+    mission_rules(mut s)
+    assert s.phase == 1
+    s.difficulty = 2
+    mission_rules(mut s)
+    assert s.phase == 3
+}
+
+test "only fast successful clears earn the interdiction bonus" {
+    let s = Flagship { sector: 2, phase: 2, duration: 40.0, elapsed: 51.9 }
+    mission_rules(mut s)
+    assert s.score == 3200
+    s.sector = 3
+    s.phase = 4
+    s.elapsed = 105.1
+    mission_rules(mut s)
+    assert s.score == 3200
+    s.elapsed = 94.0
+    mission_rules(mut s)
+    assert s.score == 6400
+}

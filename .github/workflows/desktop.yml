@@ -1,0 +1,56 @@
+name: Desktop flight checks
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'Bloodwake.html'
+      - 'desktop/**'
+      - '.github/workflows/desktop.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Install desktop tooling
+        working-directory: desktop
+        run: npm ci --ignore-scripts --no-fund --no-audit
+      - name: Package Windows x64
+        working-directory: desktop
+        run: npm run package -- win32 x64
+      - name: Launch, toggle fullscreen, enter combat
+        working-directory: desktop
+        shell: pwsh
+        run: |
+          $binary = Resolve-Path 'dist/Bloodwake-win32-x64/Bloodwake.exe'
+          $game = Start-Process -FilePath $binary -ArgumentList '--test-flight' -PassThru -Wait -NoNewWindow
+          if ($game.ExitCode -ne 0) { throw "Flight test exit code $($game.ExitCode)" }
+  intel-mac:
+    runs-on: macos-15-intel
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Install desktop tooling
+        working-directory: desktop
+        run: npm ci --ignore-scripts --no-fund --no-audit
+      - name: Package Intel Mac
+        working-directory: desktop
+        run: |
+          npm run package -- darwin x64
+          codesign --force --deep --sign - dist/Bloodwake-darwin-x64/Bloodwake.app
+      - name: Launch, toggle fullscreen, enter combat
+        working-directory: desktop
+        run: dist/Bloodwake-darwin-x64/Bloodwake.app/Contents/MacOS/Bloodwake --test-flight

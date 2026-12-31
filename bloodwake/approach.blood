@@ -1,0 +1,115 @@
+namespace bloodwake
+
+@export("bw_approach")
+pub fn approach(mut s: Flagship, mut enemies: [Alien], pattern: u32) {
+    if s.elapsed > 0.0 || s.quiet > 0.0 || s.phase != 1 { return }
+    let events = [Signal {}; 4]
+    s.pattern = 1 + pattern % 3
+    s.quiet = 12.0
+    s.spawn = 2.6
+    s.vx = 33.0
+    s.vy = -6.0
+    let north: f32 = if s.pattern == 1 { -1.0 } else if s.pattern == 2 { 0.6 } else { -0.28 }
+    let dx: f32 = if s.sector == 1 { 1340.0 } else { 1220.0 }
+    let count: u32 = if s.sector == 1 { 1 } else { 3 }
+    for i in 0..count {
+        let kind: u32 = if s.sector == 1 { 4 } else if i == 1 { 2 } else { 1 }
+        if !arrive(mut s, mut enemies, mut events, kind, 0, 0.0, 0.0, 0.0, 0) { break }
+        let k = i.to_u64()
+        enemies[k].x = s.x + dx + 108.0 * i.to_f32()
+        enemies[k].y = s.y + north * 304.0 + (i.to_f32() - 1.0) * (if count == 1 { 0.0 } else { 112.0 })
+        enemies[k].vx = if s.sector == 1 && s.contract != 1 { 0.0 } else { -15.0 }
+        enemies[k].vy = if s.sector == 1 && s.contract != 1 { 0.0 } else { -8.0 * north }
+        enemies[k].incoming = 0
+        enemies[k].timer = 2.5 + 0.34 * i.to_f32()
+    }
+    if s.sector == 1 {
+        s.boss = 1.0
+        s.bossSeen = 1
+        s.beam = 8.0
+    }
+    s.viewX = s.x + dx * 0.46 - 800.0
+    s.viewY = s.y + north * 116.0 - 450.0
+}
+
+priv fn recon(mut s: Flagship, mut enemies: [Alien], mut events: [Signal], dt: f32, keys: u32) -> bool {
+    s.transit += dt
+    s.quiet = std.f32.max(0.0, s.quiet - dt)
+    let nearest: f32 = 100000.0
+    for e in mut enemies {
+        if e.kind == 0 { continue }
+        e.x += e.vx * dt
+        e.y += e.vy * dt
+        let d = std.f32.hypot(s.x - e.x, (s.y - e.y) / 0.55)
+        nearest = std.f32.min(nearest, d)
+    }
+    if keys & 9333 != 0 || s.quiet <= 0.0 || nearest < 795.0 {
+        s.quiet = 0.0
+        send(mut s, mut events, 34, s.x, s.y, 0.0, 0.0, 0.0)
+        return false
+    }
+    s.elapsed = 0.0
+    s.viewX += (s.x - 210.0 - s.viewX) * dt * 1.9
+    s.viewY += (s.y - 464.0 - s.viewY) * dt * 1.9
+    if keys & 128 != 0 { s.sub = (s.sub + 1) % 3 }
+    if keys & 256 != 0 && s.drop <= 0.0 {
+        s.mech = 12.0
+        s.drop = match s.ship { 5 => 15.0, 2 => 18.0, _ => 24.0 }
+        send(mut s, mut events, 14, s.x, s.y, 0.0, 0.0, 1.0)
+    }
+    true
+}
+
+priv fn open_gate(mut s: Flagship, mut enemies: [Alien], mut events: [Signal], dt: f32) {
+    if s.gate <= 0.0 {
+        let c = std.f32.cos(s.camYaw)
+        let a = std.f32.sin(s.camYaw)
+        let side: f32 = if s.pattern == 1 { -1.0 } else { 1.0 }
+        s.gateX = s.x + c * 520.0 + a * side * 756.0
+        s.gateY = s.y + (c * side * 756.0 - a * 520.0) * 0.55
+        s.gate = 2.5
+        send(mut s, mut events, 35, s.gateX, s.gateY, 0.0, 0.0, 0.0)
+        return
+    }
+    s.gate -= dt
+    if s.gate > 0.0 { return }
+    if !arrive(mut s, mut enemies, mut events, 5, 0, 0.0, 0.0, 0.0, 0) { s.gate = 0.2; return }
+    for e in mut enemies {
+        if e.kind != 5 || e.id != s.serial { continue }
+        e.incoming = 0
+        e.timer = 2.4
+        e.x = s.gateX
+        e.y = s.gateY
+        e.vx = -104.0
+        e.vy = if s.y > e.y { 45.0 } else { -45.0 }
+        s.gateID = e.id
+    }
+    s.warship = 1
+    send(mut s, mut events, 36, s.gateX, s.gateY, 0.0, 0.0, 0.0)
+}
+
+test "scouting gives the captain time to move with all weapons held" {
+    let s = Flagship {}
+    let enemies = [Alien {}; 20]
+    let shots = [Shell {}; 96]
+    let events = [Signal {}; 64]
+    launch(mut s, mut enemies, mut shots, 1, Profile {}, 0)
+    approach(mut s, mut enemies, 1)
+    let hp = enemies[0].hp
+    for _ in 0..300 { tick(mut s, mut enemies, mut shots, mut events, 0.0, 0.0, 0.0, 0.0, 0) }
+    assert s.elapsed == 0.0 && s.quiet > 6.0 && s.hull == s.armor && enemies[0].hp == hp && s.lock == 0
+    tick(mut s, mut enemies, mut shots, mut events, 0.0, 0.0, 1600.0, 380.0, 2052)
+    assert s.quiet == 0.0 && s.elapsed > 0.0 && s.windup > 0.0
+}
+
+test "warp arrival leaves time for evasion at a fixed point" {
+    let s = Flagship { contract: 2, sector: 1, elapsed: 9.0, pattern: 3, bossSeen: 1, spawn: 100.0 }
+    let enemies = [Alien {}; 12]
+    let events = [Signal {}; 48]
+    encounters(mut s, mut enemies, mut events, 0.01667)
+    let x = s.gateX
+    assert s.gate > 2.0 && enemies[0].kind == 0
+    s.x += 450.0
+    for _ in 0..152 { encounters(mut s, mut enemies, mut events, 0.01667) }
+    assert s.warship == 1 && enemies[0].kind == 5 && enemies[0].x == x && enemies[0].timer > 2.0
+}

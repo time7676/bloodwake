@@ -1,0 +1,5 @@
+Package {
+    name: "bloodwake"
+    version: "1.0.0"
+    ffi: Ffi { symbols: ["bw_*"] }
+}

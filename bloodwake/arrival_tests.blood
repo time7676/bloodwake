@@ -1,0 +1,33 @@
+namespace bloodwake
+
+test "waves begin beyond all four rotated camera edges and cruise into sight" {
+    for edge in 0u32..4u32 {
+        let s = Flagship { sector: 2 }
+        camera(mut s, 670.0, 464.0, 1.12, 0.43)
+        let enemies = [Alien {}; 2]
+        let events = [Signal {}; 48]
+        let shots = [Shell {}; 32]
+        assert arrive(mut s, mut enemies, mut events, 2, edge, 0.18, -1.0, 144.0, 1)
+        assert !entered_view(s, enemies[0]) && enemies[0].incoming == 1
+        assert events[0].kind == 31 && events[0].x == enemies[0].x
+        for _ in 0..270 { advance(mut s, mut enemies, mut shots, mut events, 0.016667) }
+        assert enemies[0].incoming == 0 && entered_view(s, enemies[0])
+    }
+}
+
+test "Helix cruises in before firing and the Titan still lands on the ground" {
+    let enemies = [Alien {}; 12]
+    let events = [Signal {}; 48]
+    let shots = [Shell {}; 32]
+    let s = Flagship { contract: 1 }
+    encounters(mut s, mut enemies, mut events, 0.016667)
+    let start = enemies[0].x
+    assert enemies[0].incoming == 1 && enemies[0].vx < 0.0
+    for _ in 0..75 { advance(mut s, mut enemies, mut shots, mut events, 0.016667) }
+    assert enemies[0].x < start && shots[0].kind == 0
+    for _ in 0..315 { advance(mut s, mut enemies, mut shots, mut events, 0.016667) }
+    assert enemies[0].incoming == 0 && shots[0].kind == 1
+    launch(mut s, mut enemies, mut shots, 1, Profile {}, 0)
+    encounters(mut s, mut enemies, mut events, 0.016667)
+    assert enemies[0].incoming == 0 && enemies[0].x == 1495.0
+}

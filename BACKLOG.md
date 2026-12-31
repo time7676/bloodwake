@@ -1,0 +1,39 @@
+# Bloodwake release backlog
+
+One campaign runs on macOS and Windows and in the standalone HTML. **CLEAR** means the feature exists and has passed the check in that row. **OPEN** identifies work still outstanding. **PARTIAL** records the remaining boundary on an implemented feature.
+
+## Campaign and controls
+
+- [x] **CLEAR** · Blood simulation. 47 tests cover combat, orders, mission outcomes, refits and captain progression. Check and lint pass.
+- [x] **CLEAR** · Three linked stages with briefings, supply selection, objectives, losses, victory, reward settlement and route choices. A full Standard run with Overdrive won all three stages. A separate Standard run lost at the Rift.
+- [x] **CLEAR** · Three city contracts, three kaiju, the Helix Combine fleet and mixed attacks. Different approach directions, a quiet entry and telegraphed warp reinforcements. Tested offscreen arrival and scouting clocks.
+- [x] **CLEAR** · Independent enemy objectives. City raids, district attacks, quakes and relay sabotage can all cost the player the fight. The raid interrupt test awards points and protects the objective.
+- [x] **CLEAR** · Free flight, pursuit, orbit, camera rotation, zoom, mouse pan, recenter and interactive tactical navigation. Flight controls and position changes checked in city and orbit.
+- [x] **CLEAR** · Five main batteries, three sub-weapons, ballistic automation, manual heavy fire, pin and release, laser and rail weak points, staggered barrage, bombing, shield and mech orders. Input and critical-hit tests passed.
+- [x] **CLEAR** · Six flagship designs, physical turrets, gun alignment, muzzle origins, recoil and blocked fire handling. Inspected the models in the dock and in flight.
+- [x] **CLEAR** · Captain skill branches, rank and equipment bonuses, hull growth, upgrades, interchangeable weapon models, repair kits, cutaways, workshop animation and three unlockable wing ships. Confirmed escort fire and persistence.
+- [x] **CLEAR** · Four escalating threat tiers gated by clearances and system ranks. Verified rank limits and a commissioned squadron in tier IV.
+- [x] **CLEAR** · Crewed dry dock with service effects, rotating and zooming camera, animated cranes and four viewpoints. Tested the service cycle and switching ships.
+- [x] **CLEAR** · Eight archive entries connect the pilot, Pacific Guard, Helix, Sounders, relay history, evacuation and final gate. Mission radio uses a dedicated part of the HUD.
+- [x] **CLEAR** · Verified three separate pilot records, new player, autosaves, exact battle state, independent camera and intermission recovery across both browser engines.
+
+## Art, scale and sound
+
+- [x] **CLEAR** · Reviewed the official store listing, trailer, development logs and supplied visual references. The ships, characters and story use original designs.
+- [x] **CLEAR** · Dark rotating Earth with real surface relief, moving cloud shells, night lights, deployment markers, map scale and live activity in tactical view. Verified zoom, rotation and camera descent.
+- [x] **CLEAR** · Eight urban battlefields based on Tokyo, San Francisco, Seoul, Jakarta, Hong Kong, Singapore, Mumbai and Rio. All eight render in Chrome and WebKit, including regional hills, waterways, districts and landmarks. Road geometry and architecture are procedural.
+- [x] **CLEAR** · Dense low-rise streets, tall towers, linked retail and housing, public spaces, rail, stadiums, moving traffic, ground batteries, fighters and mechs. Inspected wide city views and close combat.
+- [x] **CLEAR** · Anime armor shading, reflected light, cannon flashes, moving ship shadows, depth effects, low cloud, mist, rain, wind and orbital parallax. Checked all three internal rendering caps through 3840 × 2160.
+- [x] **CLEAR** · Airship, fighter and creature motion, attacks, stagger, armor loss, breakup, fall, debris and orbital drift. The isolated unit test recorded 53 ground contacts from 53 losses.
+- [x] **CLEAR** · Physical projectiles, missile and torpedo steering, 2D ink accents, fire, blast clouds, pressure rings and persistent beam and engine trails. Across 401,899 repeated position checks in three moving-camera tests no previously emitted trail point drifted.
+- [x] **CLEAR** · Impact indicators, core-hit feedback, knockback and optional floating damage values. Checked weak-point kills and the saved toggle.
+- [x] **CLEAR** · Compact mecha interface, Japanese lettering, status bars, animated hologram schematics, portrait and radio panel. Measured the radio against the navigation controls.
+- [x] **CLEAR** · Original music, synthesized battle effects, weather, mute and separate volume controls. Captured stereo gameplay audio and measured the mix for clipping.
+
+## Scope and release
+
+- [ ] **PARTIAL** · Destructibility. Buildings collapse and leave wreckage. Check damage to the transport network and scenery.
+- [ ] **PARTIAL** · Planet-to-street continuity. Both sides of the descent render live. A blend connects Earth to a streamed local battlefield. This is not one planet-wide collision simulation.
+- [ ] **PARTIAL** · Physical scale. Earth uses geographic coordinates and sampled elevation. Cities use compressed heights and combat distances. Ground navigation follows a plane on slopes.
+- [ ] **OPEN** · Publish the project, MIT license, inspiration credits, build instructions and release packages on GitHub.
+- [ ] **OPEN** · Verify each packaged Mac and Windows build uses the same game file. Run flight checks and rebuild from the source archive.

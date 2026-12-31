@@ -1,0 +1,54 @@
+namespace bloodwake
+
+@export("bw_sight")
+pub fn sight(mut s: Flagship, id: u32, weak: u32) {
+    s.pinned = id
+    s.weak = if id == weak { id } else { 0 }
+}
+
+priv fn breach_core(mut s: Flagship, mut e: Alien, mut events: [Signal], rail: bool) {
+    let critical = if e.kind == 4 { if rail { 0.125 } else { 0.044 } }
+        else if e.kind == 5 && !rail { 0.25 }
+        else { 1.0 }
+    strike(mut e, e.armor * critical)
+    s.vent = if e.kind == 4 { 3.6 } else if e.kind == 5 { 0.65 } else { 0.0 }
+    send(mut s, mut events, 42, e.x, e.y, e.id.to_f32(), critical, e.size)
+}
+
+test "manual mark keeps near decoys from stealing the battery" {
+    let s = Flagship { pinned: 15, sub: 0 }
+    let enemies = [Alien { id: 2, kind: 2, x: 555.0, y: 510.0, hp: 200.0 },
+        Alien { id: 15, kind: 2, x: 1180.0, y: 573.0, hp: 210.0 }]
+    let events = [Signal {}; 12]
+    main_guns(mut s, mut enemies, mut events, 0.01667, 555.0, 510.0, false)
+    assert s.lock == 15 && enemies[0].hp == 200.0 && enemies[1].hp < 210.0
+    enemies[1].hp = 0.0
+    resolve(mut s, mut enemies, mut events)
+    assert s.pinned == 0 && s.weak == 0
+}
+
+test "laser core hit kills a gunship in one pulse only on precise aim" {
+    let s = Flagship { sub: 2, direct: 2048, aimX: 1010.0, aimY: 515.0 }
+    let enemies = [Alien { id: 18, kind: 2, x: 1010.0, y: 515.0, hp: 300.0, armor: 300.0 }]
+    let events = [Signal {}; 24]
+    sight(mut s, 18, 17)
+    main_guns(mut s, mut enemies, mut events, 0.01667, s.aimX, s.aimY, true)
+    assert enemies[0].hp > 200.0 && s.weak == 0
+    s.gun = 0.0
+    sight(mut s, 18, 18)
+    main_guns(mut s, mut enemies, mut events, 0.01667, s.aimX, s.aimY, true)
+    assert enemies[0].hp <= 0.0
+    assert events[2].kind == 42
+}
+
+test "piercing shot tracks a marked cruiser through charge and breaks it" {
+    let s = Flagship { direct: 2048, aimX: 1095.0, aimY: 580.0, charge: 1.0 }
+    let enemies = [Alien { id: 19, kind: 5, x: 1095.0, y: 580.0, hp: 5200.0, armor: 5200.0 }]
+    let events = [Signal {}; 24]
+    let shots = [Shell {}; 4]
+    sight(mut s, 19, 19)
+    abilities(mut s, mut enemies, mut shots, mut events, 0.01667, 4)
+    enemies[0].y += 306.0
+    for _ in 0..42 { abilities(mut s, mut enemies, mut shots, mut events, 0.01667, 0) }
+    assert s.railY == 886.0 && enemies[0].hp <= 0.0
+}

@@ -1,0 +1,342 @@
+namespace bloodwake
+
+// A slot can be recycled while a missile is in flight. Follow the serial, not the slot.
+priv fn choose(enemies: [Alien], x: f32, y: f32, priority: u32, focus: bool, s: Flagship) -> u64 {
+    let best = enemies.len()
+    let cost: f32 = 100000.0
+    for i in 0..enemies.len() {
+        let e = enemies[i]
+        if e.kind == 0 || e.incoming != 0 || e.hp <= 0.0 || std.f32.hypot(e.x - s.x, e.y - s.y) > 1650.0 { continue }
+        if priority != 0 && priority == e.id { return i }
+        let value = std.f32.hypot(e.x - x, e.y - y) - e.size * (if focus { 0.32 } else { 0.08 })
+        if value < cost {
+            best = i
+            cost = value
+        }
+    }
+    best
+}
+
+priv fn designated(enemies: [Alien], s: Flagship) -> u64 {
+    if s.direct == 0 { return enemies.len() }
+    let i = choose(enemies, s.aimX, s.aimY, s.pinned, true, s)
+    if i < enemies.len() {
+        let e = enemies[i]
+        if std.f32.hypot(e.x - s.aimX, e.y - s.aimY) <= 31.0 + 0.33 * e.size { return i }
+    }
+    enemies.len()
+}
+
+priv fn strike(mut e: Alien, damage: f32) {
+    e.hp -= damage
+    e.flash = 0.072
+}
+
+priv fn main_guns(mut s: Flagship, mut enemies: [Alien], mut events: [Signal], dt: f32, px: f32, py: f32, focus: bool) {
+    s.vent = std.f32.max(0.0, s.vent - dt)
+    s.gun -= dt
+    s.escort -= dt
+    let target = choose(enemies, if focus { px } else { s.x }, if focus { py } else { s.y }, s.pinned, focus, s)
+    if target == enemies.len() {
+        s.gun = 0.0
+        s.escort = 0.0
+        s.lock = 0
+        return
+    }
+    let e = enemies[target]
+    s.lock = e.id
+    if (s.sub != 2 || designated(enemies, s) == target) && s.gun <= 0.0 && (s.tracking == 0 || s.aaTrack == e.id) {
+        s.gun = 0.0
+        s.gun += if focus { 0.124 } else { 0.174 }
+        s.battery = (s.battery + 1) % 10
+        let k = s.battery % 5
+        let above = s.battery < 5
+        let gun_x = s.x + (k.to_f32() * 0.073 + (if above { -0.10 } else { 0.037 })) * 488.0
+        let gun_y = s.y + (if above { -57.0 } else { 30.0 }) - k.to_f32() * 15.5
+        send(mut s, mut events, 1 + s.sub * 20, gun_x, gun_y, e.x, e.y, s.aaPort.to_f32())
+        let power = (1.0 + 0.15 * s.turretRank.to_f32()) * s.damage * rated(s, 7) * 1.46
+        if s.sub == 0 {
+            strike(mut enemies[target], 17.0 * power)
+            push(mut enemies[target], e.x - s.x, e.y - s.y, 2.2)
+        } else if s.sub == 1 {
+            s.gun += 0.15
+            for a in mut enemies {
+                if a.kind != 0 && std.f32.hypot(a.x - e.x, a.y - e.y) < 210.0 { strike(mut a, 34.0 * power) }
+            }
+        } else {
+            s.gun += 0.06
+            push(mut enemies[target], e.x - s.x, e.y - s.y, if s.weak == e.id { 69.0 } else { 7.0 })
+            if s.weak == e.id && s.weak != 0 && s.vent == 0.0 {
+                breach_core(mut s, mut enemies[target], mut events, false)
+            } else {
+                strike(mut enemies[target], (if e.kind == 4 { 37.0 } else { 19.0 }) * power)
+            }
+        }
+    }
+    if s.modules & 8 != 0 && s.escort <= 0.0 {
+        s.escort = 0.32
+        for wing in 0..2 {
+            let side: f32 = if wing == 0 { -1.0 } else { 1.0 }
+            let x = s.x - 42.0 + std.f32.cos(s.elapsed * 2.0) * 77.0
+            let y = s.y + side * (115.0 + 14.0 * std.f32.sin(s.elapsed * 3.0))
+            let i = choose(enemies, x, y, 0, false, s)
+            if i < enemies.len() {
+                let a = enemies[i]
+                send(mut s, mut events, 2, x, y, a.x, a.y, 1.0)
+                strike(mut enemies[i], 17.0 * s.damage)
+            }
+        }
+    }
+}
+
+priv fn abilities(mut s: Flagship, mut enemies: [Alien], mut shots: [Shell], mut events: [Signal], dt: f32, keys: u32) {
+    if keys & 128 != 0 { s.sub = (s.sub + 1) % 3 }
+    if keys & 256 != 0 && s.drop <= 0.0 {
+        s.mech = 12.0
+        s.drop = match s.ship { 5 => 15.0, 2 => 18.0, _ => 24.0 }
+        send(mut s, mut events, 14, s.x, s.y, 0.0, 0.0, 1.0)
+    }
+    if keys & 1 != 0 && s.direct != 0 && s.salvo <= 0.0 {
+        let mark = designated(enemies, s)
+        s.salvoID = if mark < enemies.len() { enemies[mark].id } else { 0 }
+        s.salvoX = s.aimX
+        s.salvoY = s.aimY
+        s.salvoLeft = if s.modules & 4 != 0 { 18 } else { 12 }
+        s.salvo = (if s.modules & 4 != 0 { 6.0 } else { 8.0 }) * cycle(s, 2)
+        s.barrage = 0.0
+        send(mut s, mut events, 5, s.x, s.y, 0.0, 0.0, 1.0)
+    }
+    if keys & 2 != 0 && s.pulse <= 0.0 {
+        s.immune = 2.4
+        s.pulse = 13.0
+        s.shield = s.capacity
+        for p in mut shots { if p.kind == 1 { p.kind = 0 } }
+        send(mut s, mut events, 6, s.x, s.y, 0.0, 0.0, 1.0)
+    }
+    if keys & 4 != 0 && s.charge >= 1.0 && s.windup == 0.0 && s.direct != 0 {
+        s.charge = 0.0
+        s.windup = 0.65
+        s.railWait = 0.0
+        s.railMark = s.weak
+        s.railX = s.aimX
+        s.railY = s.aimY
+        send(mut s, mut events, 23, s.x, s.y, s.railX, s.railY, 1.0)
+    } else if s.windup > 0.0 {
+        if s.railMark != 0 {
+            for e in enemies {
+                if e.id != s.railMark || e.kind == 0 { continue }
+                s.railX = e.x
+                s.railY = e.y
+                break
+            }
+        }
+        if keys & 4100 == 4100 && s.direct != 0 {
+            s.railMark = s.weak
+            s.railX = s.aimX
+            s.railY = s.aimY
+            s.railWait = 0.0
+            s.railReady = 0
+        }
+        s.windup = std.f32.max(0.0, s.windup - dt)
+        if s.windup == 0.0 && s.tracking != 0 && s.railReady == 0 {
+            s.windup = 0.001
+            s.railWait += dt
+            let near = std.f32.hypot(s.railX - s.x, (s.railY - s.y) / 0.55) < 493.0
+            if s.railWait > 4.75 || (near && s.railWait > 0.85) {
+                s.windup = 0.0
+                s.charge = 1.0
+                send(mut s, mut events, 33, s.railX, s.railY, 0.0, 0.0, 5.0)
+            }
+        } else if s.windup == 0.0 {
+            let x = if s.tracking == 0 { s.x + s.bowX * 130.0 } else { s.railTipX }
+            let y = if s.tracking == 0 { s.y + s.bowY * 71.5 } else { s.railTipY }
+            let dx = s.railX - x
+            let dy = s.railY - y
+            let n = std.f32.max(1.0, std.f32.hypot(dx, dy))
+            recoil(mut s, dx, dy, 152.0)
+            let dmg = 1710.0 * s.damage * rated(s, 5) * (1.0 + s.railRank.to_f32() * 0.16)
+            send(mut s, mut events, 8, x, y, s.railX, s.railY, 1.0)
+            ion(mut s, mut enemies, mut events, 5, s.railX, s.railY, dmg)
+            for e in mut enemies {
+                if e.kind == 0 { continue }
+                let cross = (e.x - x) * dy - (e.y - y) * dx
+                let along = ((e.x - x) * dx + (e.y - y) * dy) / n
+                if along >= -75.0 && along < 2350.0 && std.f32.abs(cross) / n < 110.0 + e.size * 0.31 {
+                    strike(mut e, dmg)
+                    if e.id == s.railMark && s.railMark != 0 && s.vent == 0.0 {
+                        breach_core(mut s, mut e, mut events, true)
+                    }
+                    push(mut e, dx, dy, 225.0)
+                    if e.kind == 4 && s.threat == 2 {
+                        s.threat = 0
+                        s.raidTime = 0.0
+                        s.beam = 6.8
+                        s.attacks += 1
+                        send(mut s, mut events, 29, e.x, e.y, 0.0, 0.0, 0.0)
+                    }
+                    send(mut s, mut events, 24, e.x, e.y, dx, dy, e.size)
+                }
+            }
+        }
+    }
+    tactical(mut s, mut enemies, mut shots, mut events, keys, dt)
+    s.barrage -= dt
+    if s.salvoLeft > 0 && s.barrage <= 0.0 {
+        let sign: f32 = if s.salvoLeft % 2 == 0 { 1.0 } else { -1.0 }
+        let vx = 90.0 + (s.salvoLeft % 6).to_f32() * 40.0
+        for p in mut shots {
+            if p.kind == 0 {
+                s.salvoLeft -= 1
+                s.barrage += 0.139
+                s.serial += 1
+                let x = s.x - s.bowX * 105.0 - sign * s.bowY * 50.0
+                let y = s.y + 0.55 * (sign * s.bowX * 50.0 - s.bowY * 105.0)
+                p = Shell { kind: 2, x, y, port: s.salvoLeft, vx: s.bowX * vx - sign * s.bowY * 355.0, vy: (s.bowY * vx + sign * s.bowX * 355.0) * 0.55, life: 5.8, id: s.salvoID, aimX: s.salvoX, aimY: s.salvoY, damage: 80.0 * s.damage * rated(s, 2) * (1.0 + s.rocketRank.to_f32() * 0.16) }
+                send(mut s, mut events, 12, x, y, 0.0, 0.0, 1.0)
+                break
+            }
+        }
+    }
+}
+
+priv fn ordnance(mut s: Flagship, mut enemies: [Alien], mut shots: [Shell], mut events: [Signal], dt: f32) {
+    for p in mut shots {
+        if p.kind == 0 { continue }
+        p.age += dt
+        p.x += p.vx * dt
+        p.y += p.vy * dt
+        p.life -= dt
+        if p.kind == 5 {
+            if p.life <= 0.0 { detonate(mut s, mut p, mut enemies, mut events) }
+            continue
+        }
+        if p.life <= 0.0 || std.f32.hypot(p.x - s.x, p.y - s.y) > 2100.0 {
+            p.kind = 0
+            continue
+        }
+        if p.kind == 1 {
+            if hull_contact(s, p.x, p.y, 0.0) {
+                harm(mut s, mut events, p.damage, p.x, p.y)
+                p.kind = 0
+            }
+            continue
+        }
+        if p.kind == 3 || p.kind == 4 {
+            shells(mut p, mut enemies, mut s, mut events, dt)
+            continue
+        }
+        if p.age < 0.20 { continue }
+        let radius: f32 = 13.0
+        if p.id != 0 {
+            for e in enemies {
+                if e.kind == 0 || e.id != p.id { continue }
+                p.aimX = e.x
+                p.aimY = e.y
+                radius += e.size * 0.27
+                break
+            }
+        }
+        let dx = p.aimX - p.x
+        let dy = p.aimY - p.y
+        let dist = std.f32.max(1.0, std.f32.hypot(dx, dy))
+        let accel: f32 = if dist < 150.0 { 33.0 } else { 6.2 }
+        p.vx += (638.0 * dx / dist - p.vx) * dt * accel
+        p.vy += (638.0 * dy / dist - p.vy) * dt * accel
+        if dist <= radius {
+            p.kind = 0
+            for e in mut enemies {
+                if e.kind == 0 { continue }
+                if std.f32.hypot(e.x - p.x, e.y - p.y) < 92.0 + e.size * 0.32 {
+                    push(mut e, e.x - s.x, e.y - s.y, 8.0)
+                    strike(mut e, if e.id == p.id || p.id == 0 { p.damage } else { p.damage * 0.48 })
+                }
+            }
+            ion(mut s, mut enemies, mut events, 2, p.x, p.y, p.damage)
+            send(mut s, mut events, 13, p.x, p.y, 0.0, 0.0, 1.0)
+        }
+    }
+}
+
+priv fn resolve(mut s: Flagship, mut enemies: [Alien], mut events: [Signal]) {
+    let alive: u32 = 0
+    let cruiser = false
+    for e in mut enemies {
+        if e.kind == 0 { continue }
+        if e.hp > 0.0 {
+            if e.kind == 5 { cruiser = true }
+            alive += 1
+            continue
+        }
+        if e.id == s.saboteur { raidKilled(mut s, mut events, e) }
+        if e.id == s.pinned {
+            s.pinned = 0
+            s.weak = 0
+        }
+        let reward: u32 = match e.kind { 1 => 100, 2 => 300, 3 => 240, 5 => 1550, _ => 5000 }
+        s.chain = std.num.min(10u32, s.chain + 1)
+        s.combo = 2.4
+        let points = reward * (9 + s.chain) * (3 + s.difficulty) / 40
+        s.score += points
+        s.kills += 1
+        s.charge = std.f32.min(1.0, s.charge + 0.026)
+        send(mut s, mut events, 3, e.x, e.y, points.to_f32(), e.kind.to_f32(), e.size)
+        if e.kind == 4 { s.boss = 0.0 }
+        e.kind = 0
+    }
+    if s.hull <= 0.0 { s.phase = 3 }
+    else if s.bossSeen == 1 && s.boss <= 0.0 && !cruiser {
+        s.phase = if s.sector == 1 { 2 } else { 4 }
+        s.score += s.hull.to_u32() * 3
+    } else if s.sector == 2 && s.elapsed >= s.duration && alive == 0 {
+        s.phase = 2
+        s.score += 1000
+    }
+}
+
+@export("bw_tick")
+pub fn tick(mut s: Flagship, mut enemies: [Alien], mut shots: [Shell], mut events: [Signal],
+    dx: f32, dy: f32, px: f32, py: f32, keys: u32) {
+    s.signals = 0
+    if s.phase != 1 { return }
+    let dt: f32 = 1.0 / 60.0
+    if keys & 512 != 0 { s.orbit = 1 - s.orbit }
+    if dx != 0.0 || dy != 0.0 { s.orbit = 0 }
+    let mx = dx
+    let my = dy
+    if s.orbit != 0 {
+        for e in enemies {
+            if e.kind != 4 { continue }
+            let ax = (s.x - e.x) / 1100.0
+            let ay = (s.y - e.y) / 605.0
+            let err = std.f32.hypot(ax, ay) - 1.0
+            mx = std.f32.clamp(-ay * 0.65 - ax * err, -1.0, 1.0)
+            my = std.f32.clamp(ax * 0.51 - ay * err, -1.0, 1.0)
+        }
+    }
+    steer(mut s, dt, mx, my)
+    if s.quiet > 0.0 && recon(mut s, mut enemies, mut events, dt, keys) { return }
+    encounters(mut s, mut enemies, mut events, dt)
+    advance(mut s, mut enemies, mut shots, mut events, dt)
+    let biasX: f32 = 300.0
+    let biasY: f32 = -70.0
+    for alien in enemies {
+        if alien.kind != 4 { continue }
+        biasX = std.f32.clamp((alien.x - s.x) * 0.51, -530.0, 530.0)
+        biasY = std.f32.clamp((alien.y - s.y) * 0.45, -246.0, 246.0)
+    }
+    let camX = std.f32.clamp(s.x + biasX - 800.0, -5600.0, 5600.0)
+    let camY = std.f32.clamp(s.y + biasY - 450.0, -3700.0, 3700.0)
+    s.viewX += (camX - s.viewX) * dt * 2.15
+    s.viewY += (camY - s.viewY) * dt * 2.15
+    s.direct = keys & 2048
+    s.aimX = px
+    s.aimY = py
+    main_guns(mut s, mut enemies, mut events, dt, px, py, keys & 8 != 0)
+    if keys & 1024 != 0 { airstrike(mut s, mut shots, mut events, px, py) }
+    abilities(mut s, mut enemies, mut shots, mut events, dt, keys)
+    ordnance(mut s, mut enemies, mut shots, mut events, dt)
+    allies(mut s, mut enemies, mut events, dt)
+    squadron(mut s, mut enemies, mut events, dt)
+    resolve(mut s, mut enemies, mut events)
+    mission_rules(mut s)
+}

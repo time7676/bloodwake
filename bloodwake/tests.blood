@@ -1,0 +1,286 @@
+namespace bloodwake
+
+test "fresh dock and insufficient credits" {
+    let p = Profile {}
+    assert buy(mut p, 1) == 0
+    assert buy(mut p, 4) == 1
+    assert p.cannon == 1 && p.credits == 300 && price(p, 4) == 520
+    assert buy(mut p, 4) == 0
+    assert buy(mut p, 500) == 0
+}
+
+test "new hulls can be reselected for free" {
+    let p = Profile { credits: 3000 }
+    assert buy(mut p, 2) == 1
+    assert p.selected == 2 && p.credits == 600
+    assert buy(mut p, 0) == 1 && p.selected == 0
+    assert buy(mut p, 2) == 1 && p.credits == 600
+}
+
+test "arc salvo and shield go on cooldown" {
+    let s = Flagship {}
+    let enemies = [Alien {}; 16]
+    let shots = [Shell {}; 96]
+    let events = [Signal {}; 64]
+    launch(mut s, mut enemies, mut shots, 1, Profile {}, 0)
+    tick(mut s, mut enemies, mut shots, mut events, 0.0, 0.0, 1495.0, 352.0, 2431)
+    assert s.salvo > 0.0 && s.cannon > 0.0 && s.fish > 0.0
+    assert s.arc > 0.0 && s.charge == 0.0
+    assert s.pulse > 0.0 && s.mech > 0.0 && s.bossSeen == 1
+    let before = s.hull
+    harm(mut s, mut events, 6000.0, s.x, s.y)
+    assert s.hull == before
+}
+
+test "rewards pay once and refit follows the selected route" {
+    let s = Flagship { phase: 2, score: 16000, ruins: 225 }
+    let p = Profile {}
+    let enemies = [Alien {}; 16]
+    let shots = [Shell {}; 96]
+    assert settle(mut p, mut s) == 750
+    assert settle(mut p, mut s) == 0
+    assert p.credits == 1350
+    assert refit(mut s, mut enemies, mut shots, 2, 2) == 1
+    assert s.route == 2 && s.sector == 2 && s.modules == 4
+    assert refit(mut s, mut enemies, mut shots, 0, 1) == 0
+}
+
+test "a boss kill finishes Tokyo and a second ends the campaign" {
+    let s = Flagship { bossSeen: 1, boss: 0.1 }
+    let events = [Signal {}; 64]
+    let enemies = [Alien { kind: 4 }; 1]
+    resolve(mut s, mut enemies, mut events)
+    assert s.phase == 2
+    s.sector = 3
+    s.phase = 1
+    enemies[0].kind = 4
+    resolve(mut s, mut enemies, mut events)
+    assert s.phase == 4
+}
+
+test "the damage boundary turns with the bow" {
+    let s = Flagship {}
+    heading(mut s, 1.0, 0.0)
+    assert hull_contact(s, s.x + 208.0, s.y, 0.0)
+    heading(mut s, 0.0, 1.0)
+    assert !hull_contact(s, s.x + 208.0, s.y, 0.0)
+    assert hull_contact(s, s.x, s.y + 112.0, 0.0)
+}
+
+test "the titan pursues the flagship and slows to charge" {
+    let s = Flagship { beam: 4.0 }
+    let events = [Signal {}; 48]
+    let shots = [Shell {}; 48]
+    let giant = Alien { kind: 4, armor: 500.0, hp: 500.0, x: 1300.0, y: 520.0, timer: 3.0 }
+    leviathan(mut s, mut giant, mut shots, mut events, 0.1)
+    assert giant.x < 1296.0 && giant.y > 520.0
+    let x = giant.x
+    s.beam = 1.5
+    leviathan(mut s, mut giant, mut shots, mut events, 0.1)
+    assert giant.x > x - 3.0 && giant.x < x
+}
+
+test "platoon casualties are replaced after fourteen seconds" {
+    let s = Flagship {}
+    let enemies = [Alien {}; 2]
+    let events = [Signal {}; 12]
+    unit_lost(mut s, 0)
+    unit_lost(mut s, 4)
+    unit_lost(mut s, 8)
+    assert s.lost == 17
+    allies(mut s, mut enemies, mut events, 13.9)
+    assert s.lost == 17
+    allies(mut s, mut enemies, mut events, 0.2)
+    assert s.lost == 0
+}
+
+test "bombs land in sequence and the bay must reload" {
+    let s = Flagship {}
+    let shots = [Shell {}; 16]
+    let events = [Signal {}; 24]
+    let enemies = [Alien { kind: 4, hp: 2000.0, size: 520.0, x: 850.0, y: 420.0 }; 1]
+    airstrike(mut s, mut shots, mut events, 850.0, 420.0)
+    airstrike(mut s, mut shots, mut events, 400.0, 420.0)
+    assert shots[4].kind == 5 && shots[5].kind == 0
+    for i in 0..40 { ordnance(mut s, mut enemies, mut shots, mut events, 0.016667) }
+    assert shots[0].kind == 0 && shots[1].kind == 5 && enemies[0].hp < 2000.0
+    for i in 0..24 { ordnance(mut s, mut enemies, mut shots, mut events, 0.016667) }
+    assert shots[4].kind == 0 && enemies[0].hp == 325.0
+}
+
+test "a precise defense earns a city bonus only in Tokyo" {
+    let p = Profile {}
+    let s = Flagship {}
+    ruins(mut s, 219)
+    s.phase = 2
+    assert settle(mut p, mut s) == 450
+    let next = Flagship { sector: 2, phase: 2 }
+    assert settle(mut p, mut next) == 250
+    let loss = Flagship { sector: 1, phase: 2, ruins: 220 }
+    assert settle(mut p, mut loss) == 250
+}
+
+test "replacement batteries unlock once and give different handling" {
+    let p = Profile {}
+    assert install(mut p, 1, 1) == 1 && p.credits == 360
+    let s = Flagship { fit: p.fit }
+    assert rated(s, 1) > 1.3 && cycle(s, 1) > 1.0
+    assert install(mut p, 1, 0) == 1
+    assert install(mut p, 1, 1) == 1 && p.credits == 360
+    assert install(mut p, 0, 1) == 0
+}
+
+test "armor breach and crew damage control" {
+    let s = Flagship { shield: 0.0, bowX: 1.0, bowY: 0.0 }
+    let events = [Signal {}; 32]
+    harm(mut s, mut events, 110.0, s.x + 240.0, s.y)
+    assert s.hp1 < 100 && s.kickX < 0.0
+    assert field_repair(mut s, 1) == 1 && s.hp1 == 100 && s.kits == 2
+    assert field_repair(mut s, 1) == 0 && s.kits == 2
+    assert field_repair(mut s, 0) == 1 && s.hull == s.armor
+    let p = Profile { hp2: 45 }
+    assert service(mut p, 2) == 1 && p.hp2 == 100 && p.credits == 545
+}
+
+test "railgun charge precedes recoil and boss knockback" {
+    let s = Flagship {}
+    let enemies = [Alien {}; 16]
+    let shots = [Shell {}; 96]
+    let events = [Signal {}; 64]
+    launch(mut s, mut enemies, mut shots, 1, Profile {}, 0)
+    tick(mut s, mut enemies, mut shots, mut events, 0.0, 0.0, 1500.0, 370.0, 2052)
+    assert s.windup > 0.6 && s.kickX == 0.0
+    for i in 0..41 { tick(mut s, mut enemies, mut shots, mut events, 0.0, 0.0, 0.0, 0.0, 0) }
+    assert s.windup == 0.0 && s.kickX < -100.0
+    assert enemies[0].pushX > 90.0
+}
+
+test "cargo lasts one mission and does not stack with itself" {
+    let s = Flagship {}
+    let enemies = [Alien {}; 16]
+    let shots = [Shell {}; 96]
+    load_cargo(mut s, 0)
+    load_cargo(mut s, 0)
+    assert s.capacity == 330.0 && s.shield == s.capacity
+    s.phase = 2
+    assert refit(mut s, mut enemies, mut shots, 1, 1) == 1
+    assert s.capacity == 340.0 && s.cargo == 0
+    load_cargo(mut s, 1)
+    assert s.kits == 4
+    s.phase = 2
+    assert refit(mut s, mut enemies, mut shots, 3, 1) == 1
+    load_cargo(mut s, 2)
+    assert s.kits == 3 && cycle(s, 1) < 0.8
+    s.elapsed = 20.0
+    assert cycle(s, 1) == 1.0
+}
+
+test "manual fire keeps the designated point until the final salvo" {
+    let s = Flagship { direct: 1, aimX: 300.0, aimY: 620.0 }
+    let aliens = [Alien { kind: 4, hp: 2300.0, x: 1200.0, y: 400.0, id: 1 }; 1]
+    let shots = [Shell {}; 32]
+    let events = [Signal {}; 32]
+    tactical(mut s, mut aliens, mut shots, mut events, 16, 0.016667)
+    s.direct = 0
+    for _ in 0..42 { tactical(mut s, mut aliens, mut shots, mut events, 0, 0.016667) }
+    assert s.salvos == 0 && shots[8].kind == 3
+    assert events[2].a == 300.0 && events[2].b == 620.0
+}
+
+test "misaligned main and auxiliary mounts must rotate before firing" {
+    let s = Flagship {}
+    let enemies = [Alien {}; 16]
+    let shots = [Shell {}; 96]
+    let events = [Signal {}; 64]
+    launch(mut s, mut enemies, mut shots, 1, Profile {}, 0)
+    align(mut s, 0, 0, 0, 0, 0.0, 0.0, 0, 0.0, 0.0)
+    for _ in 0..52 { tick(mut s, mut enemies, mut shots, mut events, 0.0, 0.0, 1495.0, 352.0, 2076) }
+    assert s.salvos == 3 && s.windup > 0.0 && s.battery == 0 && s.kickX == 0.0
+    align(mut s, 1, 3, 1, 6, 455.0, 500.0, 1, 460.0, 505.0)
+    tick(mut s, mut enemies, mut shots, mut events, 0.0, 0.0, 0.0, 0.0, 0)
+    assert s.salvos == 2 && s.windup == 0.0 && s.battery == 1 && s.kickX < -100.0
+    assert shots[0].port == 6 && shots[0].kind == 3
+}
+
+test "the titan attacks buildings and ship aim stays at the marked point" {
+    let s = Flagship { beam: 2.21 }
+    let events = [Signal {}; 48]
+    let shots = [Shell {}; 48]
+    let giant = Alien { kind: 4, armor: 500.0, hp: 500.0, x: 1300.0, y: 520.0, timer: 4.0 }
+    objective(mut s, 1800.0, 550.0)
+    leviathan(mut s, mut giant, mut shots, mut events, 0.02)
+    assert giant.x > 1300.0 && s.threat == 2 && s.targetX == 1800.0
+    s.beam = 0.01
+    leviathan(mut s, mut giant, mut shots, mut events, 0.02)
+    assert s.shield == 180.0 && s.attacks == 1
+    s.beam = 2.21
+    leviathan(mut s, mut giant, mut shots, mut events, 0.02)
+    assert s.threat == 1 && s.targetX == s.x
+    s.x += 300.0
+    s.beam = 0.01
+    leviathan(mut s, mut giant, mut shots, mut events, 0.02)
+    assert s.shield == 180.0
+}
+
+test "matching parts, maintenance bonus, and reactor cannot stack twice" {
+    let p = Profile { credits: 1200, cannon: 2, rail: 1 }
+    assert install(mut p, 1, 3) == 1 && install(mut p, 5, 3) == 1
+    assert design(p, p.fit) == 13 && p.credits == 480
+    p.hp2 = 55
+    assert design(p, p.fit) == 5
+    let s = Flagship {}
+    configure(mut s, 0)
+    configure(mut s, 1)
+    assert s.capacity == 180.0 && s.damage == 1.10
+}
+
+test "an obstructed battery releases without wasting ammunition" {
+    let s = Flagship {}
+    let enemies = [Alien {}; 16]
+    let shots = [Shell {}; 96]
+    let events = [Signal {}; 64]
+    launch(mut s, mut enemies, mut shots, 1, Profile {}, 0)
+    align(mut s, 0, 0, 0, 0, 0.0, 0.0, 0, 0.0, 0.0)
+    tick(mut s, mut enemies, mut shots, mut events, 0.0, 0.0, s.x + 88.0, s.y, 2068)
+    assert s.salvos == 3 && s.windup > 0.0
+    for _ in 0..97 { tick(mut s, mut enemies, mut shots, mut events, 0.0, 0.0, 0.0, 0.0, 0) }
+    assert s.charge == 1.0 && s.cannon == 0.0 && s.salvos == 0 && s.windup == 0.0
+}
+
+test "a fresh manual aim replaces queued fire and invalidates the old firing angle" {
+    let s = Flagship {}
+    let enemies = [Alien {}; 16]
+    let shots = [Shell {}; 96]
+    let events = [Signal {}; 64]
+    launch(mut s, mut enemies, mut shots, 1, Profile {}, 0)
+    align(mut s, 0, 0, 0, 0, 0.0, 0.0, 0, 0.0, 0.0)
+    tick(mut s, mut enemies, mut shots, mut events, 0.0, 0.0, 420.0, 380.0, 2068)
+    for _ in 0..45 { tick(mut s, mut enemies, mut shots, mut events, 0.0, 0.0, 0.0, 0.0, 0) }
+    align(mut s, 0, 0, 1, 3, 250.0, 315.0, 1, 250.0, 315.0)
+    tick(mut s, mut enemies, mut shots, mut events, 0.0, 0.0, 1500.0, 475.0, 6164)
+    assert s.railX == 1500.0 && s.volleyY == 475.0 && s.salvos == 3 && s.windup > 0.0
+}
+
+test "unguided commands cannot fire special weapons" {
+    let s = Flagship {}
+    let enemies = [Alien {}; 16]
+    let shots = [Shell {}; 96]
+    let events = [Signal {}; 64]
+    launch(mut s, mut enemies, mut shots, 1, Profile {}, 0)
+    tick(mut s, mut enemies, mut shots, mut events, 0.0, 0.0, 1495.0, 352.0, 117)
+    assert s.cannon > 0.0 && s.salvo == 0.0 && s.fish == 0.0 && s.arc == 0.0 && s.charge == 1.0
+}
+
+test "empty-space missile and torpedo commands keep their aim and do not acquire nearby targets" {
+    let s = Flagship {}
+    let enemies = [Alien {}; 16]
+    let shots = [Shell {}; 96]
+    let events = [Signal {}; 64]
+    launch(mut s, mut enemies, mut shots, 1, Profile {}, 0)
+    tick(mut s, mut enemies, mut shots, mut events, 0.0, 0.0, 200.0, -380.0, 2145)
+    assert s.salvoID == 0 && s.salvoY == -380.0 && s.fish > 0.0
+    for _ in 0..20 { tick(mut s, mut enemies, mut shots, mut events, 0.0, 0.0, 1495.0, 352.0, 0) }
+    for p in shots {
+        if p.kind == 2 || p.kind == 4 { assert p.id == 0 }
+    }
+}

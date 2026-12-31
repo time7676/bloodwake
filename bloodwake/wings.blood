@@ -1,0 +1,205 @@
+namespace bloodwake
+
+priv fn projectile(mut shots: [Shell], kind: u32, x: f32, y: f32, target: Alien, port: u32, damage: f32) {
+    for p in mut shots {
+        if p.kind != 0 { continue }
+        let dx = target.x - x
+        let dy = target.y - y
+        let flight = std.f32.max(0.24, std.f32.hypot(dx, dy) / (if kind == 3 { 840.0 } else { 410.0 }))
+        let gravity: f32 = if kind == 3 { 460.0 } else { 0.0 }
+        p = Shell { kind, x, y, port, vx: dx / flight, vy: dy / flight - 0.5 * gravity * flight, life: flight, damage, id: target.id }
+        return
+    }
+}
+
+priv fn shells(mut p: Shell, mut enemies: [Alien], mut s: Flagship, mut events: [Signal], dt: f32) {
+    let heavy = p.kind == 4
+    if !heavy { p.vy += 460.0 * dt }
+    if heavy && p.id != 0 {
+        for e in enemies {
+            if e.kind == 0 || e.id != p.id { continue }
+            let n = std.f32.max(1.0, std.f32.hypot(e.x - p.x, e.y - p.y))
+            p.vx = 410.0 * (e.x - p.x) / n
+            p.vy = 410.0 * (e.y - p.y) / n
+            p.life = if n > e.size * 0.15 + 16.0 { n / 410.0 } else { 0.0 }
+            break
+        }
+    }
+    if p.life > dt { return }
+    p.kind = 0
+    let reach: f32 = if heavy { 196.0 } else { 112.0 }
+    for e in mut enemies {
+        if e.kind != 0 && std.f32.hypot(e.x - p.x, e.y - p.y) <= reach + e.size * 0.35 {
+            push(mut e, e.x - s.x, e.y - s.y, if heavy { 51.0 } else { 13.0 })
+            strike(mut e, p.damage)
+        }
+    }
+    ion(mut s, mut enemies, mut events, if heavy { 3 } else { 1 }, p.x, p.y, p.damage)
+    send(mut s, mut events, 13, p.x, p.y, 0.0, 0.0, if heavy { 2.5 } else { 1.45 })
+}
+
+priv fn tactical(mut s: Flagship, mut enemies: [Alien], mut shots: [Shell], mut events: [Signal], keys: u32, dt: f32) {
+    let t = choose(enemies, s.x, s.y, s.lock, false, s)
+    if t >= enemies.len() && s.direct == 0 && s.salvos == 0 { return }
+    let target = if t < enemies.len() { enemies[t] } else { Alien { x: s.aimX, y: s.aimY } }
+    let sight = if s.direct != 0 { Alien { x: s.aimX, y: s.aimY } } else { target }
+    if keys & 16 != 0 && s.cannon <= 0.0 && s.salvos == 0 {
+        s.cannon = 3.6 * cycle(s, 1)
+        s.volleyTarget = if s.direct != 0 { s.pinned } else { s.lock }
+        s.volleyX = sight.x
+        s.volleyY = sight.y
+        s.salvos = 3
+        s.fireDelay = 0.0
+    }
+    if s.salvos != 0 && s.tracking != 0 {
+        if keys & 4112 == 4112 && s.direct != 0 {
+            s.volleyX = s.aimX
+            s.volleyY = s.aimY
+            s.volleyTarget = s.pinned
+            s.fireDelay = std.f32.max(0.0, s.fireDelay)
+            s.mainReady = 0
+        } else if s.volleyTarget != 0 && s.volleyTarget == target.id {
+            s.volleyX = target.x
+            s.volleyY = target.y
+        } else if s.mainReady == 0 && s.fireDelay < -0.55 && s.volleyTarget != 0 && t < enemies.len() {
+            s.volleyX = target.x
+            s.volleyY = target.y
+            s.volleyTarget = target.id
+        }
+        let near = std.f32.hypot(s.volleyX - s.x, (s.volleyY - s.y) / 0.55) < 493.0
+        if s.mainReady == 0 && (s.fireDelay < -5.4 || (near && s.fireDelay < -1.45)) {
+            if s.salvos == 3 { s.cannon = 0.0 }
+            s.salvos = 0
+            send(mut s, mut events, 33, s.volleyX, s.volleyY, 0.0, 0.0, 1.0)
+        }
+    }
+    s.fireDelay -= dt
+    if s.salvos > 0 && s.fireDelay <= 0.0 && (s.tracking == 0 || s.mainReady != 0) {
+        s.salvos -= 1
+        s.fireDelay = 0.315
+        recoil(mut s, s.volleyX - s.x, s.volleyY - s.y, 37.0)
+        let along = s.salvos.to_f32() * 80.0 - 34.0
+        let x = if s.tracking == 0 { s.x + s.bowX * along } else { s.tipX }
+        let y = if s.tracking == 0 { s.y + 0.55 * s.bowY * along } else { s.tipY }
+        let mount = if s.tracking == 0 { 2 - s.salvos } else { s.mainPort }
+        for i in 0..3 {
+            projectile(mut shots, 3, x, y, Alien { x: s.volleyX + (i.to_f32() - 1.0) * 7.0, y: s.volleyY - (i.to_f32() - 1.0) * 4.0 }, mount, 65.0 * rated(s, 1) * (1.0 + s.cannonRank.to_f32() * 0.16) * s.damage)
+        }
+        send(mut s, mut events, 15, x, y, s.volleyX, s.volleyY, mount.to_f32())
+        s.turn = mount + 1
+    }
+    if keys & 32 != 0 && s.fish <= 0.0 && s.direct != 0 {
+        let mark = designated(enemies, s)
+        let goal = if mark < enemies.len() { enemies[mark] } else { sight }
+        s.fish = 10.0 * cycle(s, 3)
+        for j in 0..3 {
+            let side = (j.to_f32() - 1.0) * 65.0
+            let x = s.x + s.bowX * 134.0 - s.bowY * side
+            let y = s.y + 0.55 * (s.bowY * 134.0 + s.bowX * side)
+            projectile(mut shots, 4, x, y, goal, j.to_u32(), 485.0 * rated(s, 3) * s.damage * (1.0 + s.torpedoRank.to_f32() * 0.16))
+            send(mut s, mut events, 16, x, y, 0.0, 0.0, 1.0)
+        }
+    }
+    if keys & 64 != 0 && s.arc <= 0.0 && s.direct != 0 {
+        s.arc = 6.0 * cycle(s, 4)
+        let x = s.x + 120.0
+        let y = s.y - 91.0
+        let start = designated(enemies, s)
+        if start == enemies.len() {
+            send(mut s, mut events, 17, x, y, s.aimX, s.aimY, 0.0)
+        } else {
+            ion(mut s, mut enemies, mut events, 4, s.aimX, s.aimY, 386.0 * s.damage * rated(s, 4))
+            let jumps: u64 = 0
+            for k in 0..enemies.len() {
+                let i = (start + k) % enemies.len()
+                let e = enemies[i]
+                if e.kind == 0 || e.incoming != 0 || (k > 0 && std.f32.hypot(e.x - x, e.y - y) > 660.0) { continue }
+                strike(mut enemies[i], (if e.kind == 4 { 386.0 } else { 168.0 }) * rated(s, 4) * s.damage * (1.0 + s.arcRank.to_f32() * 0.16))
+                send(mut s, mut events, 17, x, y, e.x, e.y, 1.0)
+                x = e.x
+                y = e.y
+                jumps += 1
+                if jumps >= 7 { break }
+            }
+        }
+    }
+}
+
+priv fn allies(mut s: Flagship, mut enemies: [Alien], mut events: [Signal], dt: f32) {
+    if s.reloadWing > 0.0 {
+        s.reloadWing -= dt
+        if s.reloadWing <= 0.0 { s.lost = 0 }
+    }
+    s.platoon -= dt
+    s.partner -= dt
+    let bonus = (if s.bus == 2 { 1.45 } else { 1.0 }) * rated(s, 6) * (1.0 + s.wingRank.to_f32() * 0.18) * (if s.ship == 5 { 2.15 } else if s.ship == 2 { 1.8 } else { 1.0 })
+    if s.platoon <= 0.0 && s.disruption <= 0.0 {
+        let i = choose(enemies, s.x, s.y, 0, false, s)
+        if i < enemies.len() {
+            s.platoon = 0.39
+            let e = enemies[i]
+            let k = (s.elapsed * 2.5).to_u32() % 6
+            if s.lost & (1u32 << k) == 0 {
+                send(mut s, mut events, 18, k.to_f32(), 0.0, e.x, e.y, 1.0)
+                strike(mut enemies[i], 24.0 * bonus)
+            }
+        }
+    }
+    if s.mech > 0.0 && s.mech < 11.25 && s.partner <= 0.0 {
+        let i = choose(enemies, s.x, s.y, s.lock, true, s)
+        if i < enemies.len() {
+            let e = enemies[i]
+            if s.frame == 2 {
+                s.partner = 0.50
+                strike(mut enemies[i], 52.0 * bonus)
+                s.shield = std.f32.min(s.capacity, s.shield + 9.0)
+            } else if s.frame == 0 {
+                s.partner = 0.21
+                strike(mut enemies[i], 41.0 * bonus)
+            } else {
+                s.partner = 0.78
+                for unit in mut enemies {
+                    if unit.kind != 0 && std.f32.hypot(unit.x - e.x, unit.y - e.y) <= 320.0 {
+                        strike(mut unit, 109.0 * bonus)
+                    }
+                }
+            }
+            send(mut s, mut events, 19, 0.0, 0.0, e.x, e.y, 1.0)
+        }
+    }
+}
+
+@export("bw_loss")
+pub fn unit_lost(mut s: Flagship, slot: u32) {
+    if slot >= 6 || s.phase != 1 { return }
+    s.lost = s.lost | (1u32 << slot)
+    if s.reloadWing <= 0.0 { s.reloadWing = 14.0 }
+}
+
+priv fn airstrike(mut s: Flagship, mut shots: [Shell], mut events: [Signal], x: f32, y: f32) {
+    if s.bomb > 0.0 { return }
+    let issued: u32 = 0
+    for p in mut shots {
+        if p.kind != 0 { continue }
+        let n = issued.to_f32()
+        let dx = (n - 2.0) * 98.0
+        p = Shell { kind: 5, x: x + dx, y: y + 0.26 * dx, life: 0.61 + n * 0.105, damage: 335.0 * s.damage, port: issued }
+        if issued == 0 {
+            s.bomb = 12.0
+            send(mut s, mut events, 20, x, y, 0.0, 0.0, 1.0)
+        }
+        issued += 1
+        if issued == 5 { return }
+    }
+}
+
+priv fn detonate(mut s: Flagship, mut p: Shell, mut enemies: [Alien], mut events: [Signal]) {
+    for e in mut enemies {
+        if e.kind == 0 { continue }
+        let d = std.f32.hypot(e.x - p.x, (e.y - p.y) / 0.55)
+        if d < 174.0 + e.size * 0.33 { push(mut e, e.x - p.x, e.y - p.y, 39.0)
+        strike(mut e, p.damage) }
+    }
+    p.kind = 0
+    send(mut s, mut events, 22, p.x, p.y, 0.0, 0.0, 142.0)
+}

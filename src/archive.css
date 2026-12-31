@@ -1,0 +1,31 @@
+#panel.archive{width:66rem;padding:1.6rem 2rem 1.45rem}
+#panel.archive h2{margin:0 0 1rem}
+.arBoard{display:grid;grid-template-columns:13rem 1fr;gap:1.34rem}
+.arBoard nav{display:flex;flex-direction:column;gap:.32rem}
+.arBoard nav button,.arFoot button{display:flex;align-items:center;gap:1rem;clip-path:var(--plate);border:1px solid var(--line);background:#91b8d30b;font-size:1rem;letter-spacing:.09em;color:#cfdeed}
+.arBoard nav button{padding:0 .85rem;flex:1;min-height:2.68rem}
+.arBoard nav button:nth-child(6){margin-top:.48rem}
+.arBoard nav b,.arHeading small,.arFoot span,.arChart button{font:500 .72rem/1.2 Mono,monospace;letter-spacing:.075em;color:#98b1c8}
+.arBoard nav button[aria-current=true]{background:linear-gradient(90deg,#772b19aa,#59211e6b);color:#ffe1bc;border-color:#ff9354;box-shadow:inset .22rem 0 var(--hot)}
+.arBoard nav button[aria-current=true] b,.arHeading small{color:#ffac78}
+.arBoard nav button:hover,.arFoot button:hover{background:#174259;color:var(--readout);border-color:var(--readout)}
+.arChart{position:relative;height:10.25rem;clip-path:var(--plate)}
+.arChart canvas{display:block;width:100%;height:100%;border:1px solid var(--line)}
+.arChart button{position:absolute;display:flex;align-items:center;gap:.49rem;padding:.36rem .49rem;transform:translate(-1rem,-50%);background:#071323df;color:#bdfffc;border:1px solid #60d4fb77}
+.arChart button i{width:.74rem;height:.74rem;border:1px solid currentColor;border-radius:50%;display:grid;place-items:center}
+.arChart button i:after{content:'';width:.32rem;height:.32rem;background:currentColor;border-radius:50%}
+.arChart button:hover,.arChart button[aria-pressed=true]{color:#ffb085;background:#591e0deb;border-color:var(--hot)}
+.arHeading,.arFoot{display:flex;align-items:center;justify-content:space-between}
+.arHeading h3{font:700 1.66rem/1 Head,sans-serif;text-transform:uppercase;color:#fff2df;letter-spacing:.05em;margin:.88rem 0 .67rem}
+.arBoard section{border-top:1px solid #94b4ca40;padding:.45rem .05rem 0}
+.arBoard strong{font:600 1.06rem/1.18 Head,sans-serif;text-transform:uppercase;letter-spacing:.09em;color:var(--readout)}
+.arBoard p{margin:.14rem 0 .47rem;font:500 1.02rem/1.32 Text,sans-serif;color:#dae4ed}
+.arFoot{margin-top:.8rem;padding-top:.78rem;border-top:1px solid var(--line)}
+.arFoot button{padding:.54rem .77rem;color:var(--readout);gap:.88rem}
+.arFoot i{width:1rem;height:1rem}
+@media (min-aspect-ratio:2/1),(max-aspect-ratio:1/2){
+  #panel.archive{padding:1rem 1.45rem}
+  #panel.archive h2{margin-bottom:.65rem}
+  .arChart{height:8.28rem}
+  .arFoot{margin-top:.4rem;padding-top:.4rem}
+}

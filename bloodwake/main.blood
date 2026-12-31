@@ -1,0 +1,360 @@
+namespace bloodwake
+
+// Flat records let the browser draw the simulation without serializing each frame.
+@repr(C)
+pub struct Profile {
+    division: u32 = 0
+    clearances: u32 = 0
+    gunnery: u32 = 0
+    fortify: u32 = 0
+    flux: u32 = 0
+    helm: u32 = 0
+    parts: u32 = 0
+    fit: u32 = 0
+    hp1: u32 = 100
+    hp2: u32 = 100
+    hp3: u32 = 100
+    hp4: u32 = 100
+    hp5: u32 = 100
+    hp6: u32 = 100
+    hp7: u32 = 100
+
+    credits: u32 = 600
+    xp: u32 = 0
+    level: u32 = 1
+    fleet: u32 = 1
+    selected: u32 = 0
+    best: u32 = 0
+    victories: u32 = 0
+    hull: u32 = 0
+    cannon: u32 = 0
+    rockets: u32 = 0
+    torpedo: u32 = 0
+    arc: u32 = 0
+    rail: u32 = 0
+    wing: u32 = 0
+    turret: u32 = 0
+}
+
+@repr(C)
+pub struct Flagship {
+    division: u32 = 0
+    rating: u32 = 0
+    escalation: u32 = 0
+    districtID: u32 = 0
+    supportLock: u32 = 0
+    escortCycle: f32 = 0.7
+    squadTurn: u32 = 0
+    odometer: f32 = 0.0
+    strain: u32 = 0
+    saboteur: u32 = 0
+    objX: f32 = 0.0
+    objY: f32 = 0.0
+    channel: f32 = 0.0
+    disruption: f32 = 0.0
+    pinned: u32 = 0
+    weak: u32 = 0
+    railMark: u32 = 0
+    vent: f32 = 0.0
+    quiet: f32 = 0.0
+    transit: f32 = 0.0
+    pattern: u32 = 0
+    gate: f32 = 0.0
+    gateX: f32 = 0.0
+    gateY: f32 = 0.0
+    gateID: u32 = 0
+    helm: u32 = 0
+    camX: f32 = 0.0
+    camY: f32 = 0.0
+    camYaw: f32 = 0.0
+    camZoom: f32 = 0.0
+    salvoX: f32 = 0.0
+    salvoY: f32 = 0.0
+    salvoID: u32 = 0
+    cargo: u32 = 0
+    contract: u32 = 0
+    warship: u32 = 0
+    kitBonus: u32 = 0
+    bus: u32 = 0
+    tracking: u32 = 0
+    aaTrack: u32 = 0
+    aaPort: u32 = 0
+    mainReady: u32 = 0
+    mainPort: u32 = 0
+    tipX: f32 = 0.0
+    tipY: f32 = 0.0
+    railReady: u32 = 0
+    railTipX: f32 = 0.0
+    railTipY: f32 = 0.0
+    turn: u32 = 0
+    targetX: f32 = 0.0
+    targetY: f32 = 0.0
+    raid: u32 = 0
+    raidX: f32 = 0.0
+    raidY: f32 = 0.0
+    raidTime: f32 = 0.0
+    threat: u32 = 0
+    radius: f32 = 0.0
+    attacks: u32 = 0
+    configured: u32 = 0
+    kits: u32 = 3
+    direct: u32 = 0
+    aimX: f32 = 0.0
+    aimY: f32 = 0.0
+    windup: f32 = 0.0
+    railWait: f32 = 0.0
+    railX: f32 = 0.0
+    railY: f32 = 0.0
+    kickX: f32 = 0.0
+    kickY: f32 = 0.0
+    fit: u32 = 0
+    hp1: u32 = 100
+    hp2: u32 = 100
+    hp3: u32 = 100
+    hp4: u32 = 100
+    hp5: u32 = 100
+    hp6: u32 = 100
+    hp7: u32 = 100
+
+    bomb: f32 = 0.0
+    ruins: u32 = 0
+    bowX: f32 = 0.85
+    bowY: f32 = -0.52678
+    lost: u32 = 0
+    reloadWing: f32 = 0.0
+    viewX: f32 = 0.0
+    viewY: f32 = 0.0
+    orbit: u32 = 0
+    cannon: f32 = 0.0
+    fish: f32 = 0.0
+    arc: f32 = 0.0
+    mech: f32 = 0.0
+    drop: f32 = 0.0
+    partner: f32 = 0.0
+    platoon: f32 = 0.0
+    laser: f32 = 0.0
+    fireDelay: f32 = 0.0
+    volleyTarget: u32 = 0
+    volleyX: f32 = 0.0
+    volleyY: f32 = 0.0
+    salvos: u32 = 0
+    ship: u32 = 0
+    sub: u32 = 0
+    frame: u32 = 0
+    claimed: u32 = 0
+    priorScore: u32 = 0
+    cannonRank: u32 = 0
+    rocketRank: u32 = 0
+    torpedoRank: u32 = 0
+    arcRank: u32 = 0
+    railRank: u32 = 0
+    wingRank: u32 = 0
+    turretRank: u32 = 0
+    x: f32 = 405.0
+    y: f32 = 520.0
+    vx: f32 = 0.0
+    vy: f32 = 0.0
+    hull: f32 = 1000.0
+    armor: f32 = 1000.0
+    shield: f32 = 180.0
+    capacity: f32 = 180.0
+    repair: f32 = 0.0
+    immune: f32 = 0.0
+    salvo: f32 = 0.0
+    pulse: f32 = 0.0
+    charge: f32 = 1.0
+    gun: f32 = 0.0
+    escort: f32 = 0.0
+    barrage: f32 = 0.0
+    damage: f32 = 1.0
+    hazard: f32 = 1.0
+    elapsed: f32 = 0.0
+    duration: f32 = 36.0
+    spawn: f32 = 0.0
+    boss: f32 = 0.0
+    beam: f32 = 0.0
+    lane: f32 = 0.0
+    combo: f32 = 0.0
+    sector: u32 = 1
+    route: u32 = 0
+    phase: u32 = 1
+    modules: u32 = 0
+    difficulty: u32 = 1
+    salvoLeft: u32 = 0
+    battery: u32 = 0
+    lock: u32 = 0
+    score: u32 = 0
+    kills: u32 = 0
+    chain: u32 = 0
+    wave: u32 = 0
+    signals: u32 = 0
+    serial: u32 = 0
+    bossSeen: u32 = 0
+}
+
+@repr(C) @derive(Copy)
+pub struct Alien {
+    incoming: u32 = 0
+    age: f32 = 0.0
+    vx: f32 = 0.0
+    vy: f32 = 0.0
+    pushX: f32 = 0.0
+    pushY: f32 = 0.0
+    kind: u32 = 0
+    id: u32 = 0
+    x: f32 = 0.0
+    y: f32 = 0.0
+    hp: f32 = 0.0
+    armor: f32 = 0.0
+    size: f32 = 0.0
+    timer: f32 = 0.0
+    flash: f32 = 0.0
+    lane: f32 = 0.0
+}
+
+@repr(C) @derive(Copy)
+pub struct Shell {
+    aimX: f32 = 0.0
+    aimY: f32 = 0.0
+    kind: u32 = 0
+    id: u32 = 0
+    x: f32 = 0.0
+    y: f32 = 0.0
+    vx: f32 = 0.0
+    vy: f32 = 0.0
+    age: f32 = 0.0
+    port: u32 = 0
+    life: f32 = 0.0
+    damage: f32 = 0.0
+}
+
+@repr(C) @derive(Copy)
+pub struct Signal {
+    kind: u32 = 0
+    x: f32 = 0.0
+    y: f32 = 0.0
+    a: f32 = 0.0
+    b: f32 = 0.0
+    size: f32 = 0.0
+}
+
+priv fn send(mut s: Flagship, mut events: [Signal], kind: u32, x: f32, y: f32, a: f32, b: f32, size: f32) {
+    if s.signals.to_u64() < events.len() {
+        events[s.signals.to_u64()] = Signal { kind, x, y, a, b, size }
+        s.signals += 1
+    }
+}
+
+priv fn reset_zone(mut s: Flagship, mut enemies: [Alien], mut shots: [Shell]) {
+    for e in mut enemies { e = Alien {} }
+    for p in mut shots { p = Shell {} }
+    if s.cargo == 1 { s.capacity -= 150.0 }
+    let prior = s.clone()
+    s = Flagship {
+        division: prior.division, rating: prior.rating, escalation: prior.escalation, districtID: prior.districtID,
+        helm: prior.helm, configured: prior.configured, kitBonus: prior.kitBonus, bus: prior.bus, fit: prior.fit, hp1: prior.hp1, hp2: prior.hp2, hp3: prior.hp3, hp4: prior.hp4, hp5: prior.hp5, hp6: prior.hp6, hp7: prior.hp7,
+        armor: prior.armor, hull: prior.hull, capacity: prior.capacity, shield: prior.capacity,
+        ship: prior.ship, frame: prior.frame, sub: prior.sub, priorScore: prior.score,
+        cannonRank: prior.cannonRank, rocketRank: prior.rocketRank, torpedoRank: prior.torpedoRank,
+        arcRank: prior.arcRank, railRank: prior.railRank, wingRank: prior.wingRank,
+        turretRank: prior.turretRank, score: prior.score, kills: prior.kills, sector: prior.sector, modules: prior.modules,
+        charge: std.f32.max(0.45, prior.charge), route: prior.route, hazard: prior.hazard,
+        difficulty: prior.difficulty, damage: prior.damage,
+        duration: match prior.sector { 1 => 36.0, 2 => 40.0, _ => 24.0 }
+    }
+}
+
+@export("bw_launch")
+pub fn launch(mut s: Flagship, mut enemies: [Alien], mut shots: [Shell], difficulty: u32, p: Profile, frame: u32) {
+    let armor = hull_rating(p, p.selected).to_f32()
+    let kit = design(p, p.fit)
+    let power = firepower(p, p.selected, p.fit)
+    s = Flagship { division: p.division, rating: p.hull, helm: p.helm, kitBonus: kit, fit: p.fit, hp1: p.hp1, hp2: p.hp2, hp3: p.hp3, hp4: p.hp4, hp5: p.hp5, hp6: p.hp6, hp7: p.hp7,
+        difficulty, ship: p.selected, frame, armor, hull: armor,
+        damage: power, cannonRank: p.cannon, rocketRank: p.rockets, torpedoRank: p.torpedo,
+        arcRank: p.arc, railRank: p.rail, wingRank: p.wing, turretRank: p.turret,
+        capacity: shield_rating(p, p.selected).to_f32(), hazard: match difficulty { 0 => 0.65, 2 => 1.4, _ => 1.0 } }
+    reset_zone(mut s, mut enemies, mut shots)
+}
+
+// Modules are one-time refits. Route 1 carries a tender, route 2 supplies armor-piercing rounds.
+@export("bw_refit")
+pub fn refit(mut s: Flagship, mut enemies: [Alien], mut shots: [Shell], module_id: u32, path: u32) -> u32 {
+    if s.phase != 2 || s.sector >= 3 || module_id > 3 || path < 1 || path > 2 { return 0 }
+    let bit = 1u32 << module_id
+    if s.modules & bit != 0 { return 0 }
+    s.modules = s.modules | bit
+    if module_id == 0 { s.damage *= 1.25 }
+    if module_id == 1 {
+        s.capacity += 160.0
+        s.armor += 250.0
+        s.hull += 250.0
+    }
+    if s.sector == 1 { s.route = path }
+    if s.sector == 2 && s.route == 2 { s.damage *= 1.25 }
+    let recovery: f32 = if s.sector == 2 && s.route == 1 { 500.0 } else { 220.0 }
+    s.hull = std.f32.min(s.armor, s.hull + recovery)
+    s.sector += 1
+    reset_zone(mut s, mut enemies, mut shots)
+    1
+}
+
+priv fn steer(mut s: Flagship, dt: f32, dx: f32, dy: f32) {
+    let norm = std.f32.max(1.0, std.f32.hypot(dx, dy))
+    let agility = helm_rating(s.ship, s.helm)
+    s.vx += (dx / norm * 144.0 * agility - s.vx) * dt * 1.38
+    s.vy += (dy / norm * 98.0 * agility - s.vy) * dt * 1.38
+    s.kickX *= 1.0 - dt * 3.2
+    s.kickY *= 1.0 - dt * 3.2
+    s.x = std.f32.clamp(s.x + (s.vx + s.kickX) * dt, -5300.0, 6900.0)
+    s.y = std.f32.clamp(s.y + (s.vy + s.kickY) * dt, -3500.0, 4400.0)
+    s.bomb = std.f32.max(0.0, s.bomb - dt)
+    s.cannon = std.f32.max(0.0, s.cannon - dt)
+    s.arc = std.f32.max(0.0, s.arc - dt)
+    s.fish = std.f32.max(0.0, s.fish - dt)
+    s.drop = std.f32.max(0.0, s.drop - dt)
+    s.mech = std.f32.max(0.0, s.mech - dt)
+    s.combo = std.f32.max(0.0, s.combo - dt)
+    if s.combo == 0.0 { s.chain = 0 }
+    s.salvo = std.f32.max(0.0, s.salvo - dt)
+    s.pulse = std.f32.max(0.0, s.pulse - dt)
+    s.immune = std.f32.max(0.0, s.immune - dt)
+    s.repair = std.f32.max(0.0, s.repair - dt)
+    if s.repair == 0.0 { s.shield = std.f32.min(s.capacity, s.shield + 13.0 * dt) }
+    s.charge = std.f32.min(1.0, s.charge + dt * 0.068 / cycle(s, 5))
+    s.elapsed += dt
+}
+
+@export("bw_stage")
+pub fn stage(mut s: Flagship, mut enemies: [Alien], mut shots: [Shell], sector: u32) {
+    if sector < 1 || sector > 3 || s.elapsed > 0.0 { return }
+    s.sector = sector
+    s.route = 1
+    reset_zone(mut s, mut enemies, mut shots)
+}
+
+@export("bw_heading")
+pub fn heading(mut s: Flagship, x: f32, y: f32) {
+    s.bowX = x
+    s.bowY = y
+}
+
+priv fn hull_contact(s: Flagship, x: f32, y: f32, radius: f32) -> bool {
+    let dx = x - s.x
+    let dy = (y - s.y) / 0.55
+    let along = dx * s.bowX + dy * s.bowY
+    let side = dy * s.bowX - dx * s.bowY
+    let beam: f32 = match s.ship { 0 => 137.0, 1 => 175.0, 3 => 159.0, 4 => 195.0, 5 => 174.0, _ => 153.0 }
+    let size = 1.0 + s.rating.to_f32() * 0.05 + (if s.modules & 2 != 0 { 0.04 } else { 0.0 })
+    std.f32.hypot(along / (468.0 * size + radius), side / (beam * size + radius)) <= 1.0
+}
+
+@export("bw_ruins")
+pub fn ruins(mut s: Flagship, count: u32) {
+    if s.phase == 1 && s.sector == 1 { s.ruins += count }
+}
+
+@export("bw_contract")
+pub fn contract(mut s: Flagship, id: u32) {
+    if s.elapsed == 0.0 && s.sector == 1 && id < 3 { s.contract = id }
+}

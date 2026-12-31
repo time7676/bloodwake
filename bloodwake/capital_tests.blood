@@ -1,0 +1,17 @@
+namespace bloodwake
+
+test "specialist commissions require rank and credits and retain ownership" {
+    let p = Profile { credits: 15000 }
+    assert buy(mut p, 11) == 0 && p.credits == 15000
+    p.level = 3
+    assert buy(mut p, 11) == 1 && p.selected == 3 && p.credits == 11850
+    assert buy(mut p, 12) == 0
+    p.level = 7
+    assert buy(mut p, 12) == 1 && p.selected == 4
+    assert buy(mut p, 13) == 1 && p.selected == 5 && p.credits == 2200
+    assert buy(mut p, 11) == 1 && p.credits == 2200
+    let v = Flagship { ship: 3 }
+    let c = Flagship { ship: 4 }
+    assert rated(v, 5) == 1.28 && cycle(v, 5) == 0.68 && rated(v, 1) == 1.0
+    assert rated(c, 1) == 1.22 && cycle(c, 1) == 0.85 && rated(c, 5) == 1.0
+}

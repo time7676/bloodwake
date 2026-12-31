@@ -1,0 +1,9 @@
+.DS_Store
+node_modules/
+desktop/dist/
+.codegraph/
+.blood*
+layout.json
+core.wasm
+art-direction/
+*.log

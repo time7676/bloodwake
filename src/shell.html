@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#050915">
+<title>Dreadnought • Bloodwake</title>
+<style>/*style*/</style>
+</head>
+<body>
+<main id="stage">
+  <canvas id="field" aria-label="Orbital battlefield"></canvas>
+  <div id="home">
+    <div class="guardID" aria-hidden="true">
+      <svg viewBox="0 0 96 76" fill="currentColor">
+        <path d="M48 1 60 25 48 48 36 25ZM2 12H29L34 21H12ZM15 25H35L40 34H25ZM28 38H41L46 47H38ZM94 12H67L62 21H84ZM81 25H61L56 34H71ZM68 38H55L50 47H58Z"/>
+        <path d="M10 42 35 52H45L48 60 51 52H61L86 42 62 60 48 75 34 60Z"/>
+      </svg>
+      <div>Pacific Guard<small lang="ja">太平洋防衛艦隊</small></div>
+      <b>2186</b>
+    </div>
+    <div id="brand">
+      <div class="overline">
+        Dreadnought<span></span>
+      </div>
+      <h1>
+        <svg viewBox="0 0 710 100" role="img" aria-label="Bloodwake" fill-rule="evenodd">
+          <defs>
+          <path id="o" d="M0 14 14 0H56L69 13V86L55 100H13L0 87ZM24 22V78L27 81H42L45 78V22L42 19H27Z"/>
+          </defs>
+          <g transform="translate(19 1) skewX(-10) scale(1 .98)" fill="#f6f3e9">
+          <path d="M0 0H56L68 12V40L59 49 69 58V87L56 100H0ZM24 19V40H41L44 37V22L41 19ZM24 59V81H42L45 78V62L42 59Z"/>
+          <path d="M75 0H99V79H133V100H75Z"/>
+          <use href="#o" x="139"/><use href="#o" x="214"/>
+          <path d="M289 0H342L360 18V82L342 100H289ZM313 20V80H330L336 74V26L330 20Z"/>
+          <g fill="#fa4135">
+          <path d="M366 0H390L395 68 408 0H430L442 68 448 0H471L457 100H428L418 44 408 100H379Z"/>
+          <path d="M489 0H523L545 100H520L517 81H494L490 100H466ZM506 22 498 62H513Z"/>
+          <path d="M548 0H572V40H576L596 0H622L596 48 622 100H594L576 60H572V100H548Z"/>
+          <path d="M626 0H689L684 20H650V39H681V59H650V80H684L680 100H626Z"/>
+          </g></g>
+        </svg>
+      </h1>
+      <div class="jpName" aria-hidden="true" lang="ja"><span>超弩級戦艦</span>ブラッドウェイク</div>
+    </div>
+    <nav id="menu" aria-label="Main menu">
+      <button id="continueFlight" data-action="continue" class="cmd primary" hidden><i data-icon="play"></i>Continue<i data-icon="go"></i></button>
+      <button data-action="start" class="cmd primary"><i data-icon="play"></i>Start campaign<i data-icon="go"></i></button>
+      <button data-action="dock" class="cmd"><i data-icon="dock"></i>Shipyard</button>
+      <button data-action="archive" data-value="0" class="cmd"><i data-icon="target"></i>Fleet archive</button>
+      <button data-action="help" class="cmd"><i data-icon="book"></i>How to play</button>
+
+      <button id="pilotSwitch" class="cmd" data-action="profiles"><i data-icon="credit"></i>Save slots <b id="pilotTitle"></b></button>
+    </nav>
+    <div id="turnHint"><svg viewBox="0 0 40 19" aria-hidden="true"><path d="M26 16C43 13 43 3 20 3S-2 15 15 16M10 11 16 16 10 19" fill="none" stroke="currentColor" stroke-width="1.4"/></svg>Drag ship to rotate</div>
+    <div class="record"><i data-icon="trophy"></i>High score<b id="best">000000</b></div>
+    <div class="imprint"><span id="level"></span><i data-icon="credit"></i><b id="credits"></b></div>
+  </div>
+  <div id="mapUI" hidden>
+    <div id="mapPanel">
+      <div class="tag" id="mapTag"></div>
+      <h2 id="mapName"></h2>
+      <div id="mapObjective"></div>
+      <div id="theatres"></div>
+      <div id="locations"></div>
+      <button data-action="deploy" class="cmd primary"><i data-icon="play"></i>Deploy<i data-icon="go"></i></button>
+      <button data-action="return" class="minor"><i data-icon="back"></i>Main menu</button>
+    </div>
+    <div id="mapHelp">Drag to rotate &nbsp; / &nbsp; Scroll to zoom</div>
+    <div id="mapControls"><button class="minor" data-action="less" aria-label="Zoom out">−</button><button class="minor" data-action="track" aria-label="Center target"><i data-icon="target"></i></button><button class="minor" data-action="more" aria-label="Zoom in">+</button></div>
+  </div>
+  <div id="hud" hidden>
+    <aside id="radio" hidden><span><b>KUROSE &nbsp; / &nbsp; COMMS</b><strong id="radioText"></strong></span></aside>
+    <div class="opticalFrame" aria-hidden="true"></div>
+    <div class="mission">
+      <div class="tiny"><span id="sector"></span><span id="distance"></span></div>
+      <div id="place"></div><div class="objective"><div id="goal"></div><span id="ruins"></span></div><div class="line"><u id="progress"></u></div>
+    </div>
+    <div class="points"><div class="tiny">Score</div><strong id="score"></strong><span id="combo"></span></div>
+    <div class="gauges">
+      <div id="hullName"></div>
+      <div class="hrow"><i data-icon="hull"></i>Hull <b id="life"></b></div>
+      <div class="gauge"><u id="hp"></u></div>
+      <div class="hrow blue"><i data-icon="shield"></i>Shield <b id="barrier"></b></div>
+      <div class="gauge shield"><u id="sp"></u></div>
+      <div class="systems" data-action="damage"><div title="Cannon"><i id="sys1"></i></div><div title="Missile"><i id="sys2"></i></div><div title="Torpedo"><i id="sys3"></i></div><div title="Arc"><i id="sys4"></i></div><div title="Rail"><i id="sys5"></i></div><div title="Fighter bay"><i id="sys6"></i></div><div title="Sub guns"><i id="sys7"></i></div></div>
+    </div>
+    <div id="arsenal">
+    </div>
+    <button data-fire="512" id="circle" class="minor">C &nbsp; Orbit</button><button class="minor" id="tactics" data-action="tactics">G / Earth</button><div id="spin"><button data-spin="-1" title="Rotate left (Z)" aria-label="Rotate camera left">↶</button><button data-action="north" title="Reset view" aria-label="Reset camera">360°</button><button data-spin="1" title="Rotate right (X)" aria-label="Rotate camera right">↷</button>
+      <button data-action="zoomOut" title="Zoom out (−)" aria-label="Zoom battle out">−</button><span id="zoomRate"></span><button data-action="zoomIn" title="Zoom in (+)" aria-label="Zoom battle in">+</button><button id="follow" title="Follow ship (H) • Pan with Shift-drag, middle drag or screen edge" data-action="follow">H / Ship</button><output id="flightdata"></output>
+    </div>
+    <button class="minor" data-action="damage" id="damage" title="Damage control (V)">V / Repair</button>
+    <button class="minor" data-action="autoguns" id="autoguns" title="Toggle automatic ballistic cannon (T)">T / Manual</button>
+    <div id="notice"></div><button class="minor" id="bomb" data-action="bomb" title="Mark an area for five bombs (B)">B / Bombing run</button><button id="broadside" data-fire="117"><kbd>Space</kbd> Aim barrage <i data-icon="go"></i></button>
+    <div id="hostile" hidden><span>HELIX  /  CRUISER</span><div class="line"><u id="hostileHp"></u></div></div>
+    <div id="boss" hidden><div class="tiny"><span id="bossName">Onyx</span> <b id="bossValue"></b></div><div class="line"><u id="bossHp"></u></div></div>
+  </div>
+  <div id="tools">
+    <button data-action="sound" title="Mute (M)" aria-label="Mute"><i data-icon="sound"></i></button>
+    <button data-action="settings" title="Settings" aria-label="Settings"><i data-icon="gear"></i></button>
+    <button data-action="full" title="Fullscreen (F)" aria-label="Fullscreen"><i data-icon="full"></i></button>
+    <button data-action="pause" title="Pause (Esc)" aria-label="Pause" hidden><i data-icon="pause"></i></button>
+  </div>
+  <div id="overlay" hidden><section id="panel" aria-modal="true" role="dialog" aria-labelledby="heading"></section></div>
+</main>
+<div hidden>
+<img id="earth" alt="" src="data:image/webp;base64,INLINE(earth.webp)">
+<img id="night" alt="" src="data:image/webp;base64,INLINE(night.webp)">
+<img id="clouds" alt="" src="data:image/webp;base64,INLINE(clouds.webp)">
+
+
+
+
+
+
+
+
+
+
+<audio id="song" preload="auto" loop src="data:audio/mpeg;base64,INLINE(score.mp3)"></audio>
+</div>
+<script>
+'use strict';
+/*scripts*/
+</script>
+</body></html>

@@ -1,0 +1,156 @@
+namespace bloodwake
+
+priv fn clear_raid(mut s: Flagship) {
+    s.saboteur = 0
+    s.channel = 0.0
+    s.objX = 0.0
+    s.objY = 0.0
+}
+
+priv fn arm_raider(mut s: Flagship, mut enemies: [Alien]) {
+    for e in mut enemies {
+        if e.id != s.serial || e.kind != 2 { continue }
+        s.saboteur = e.id
+        // Negative time reserves the assignment until this wingman enters firing range.
+        s.channel = -1.0
+        e.armor += 264.0
+        e.hp = e.armor
+        return
+    }
+}
+
+priv fn raidKilled(mut s: Flagship, mut events: [Signal], e: Alien) {
+    if s.saboteur == 0 || s.saboteur != e.id { return }
+    s.score += 350
+    send(mut s, mut events, 39, e.x, e.y, e.id.to_f32(), 350.0, s.sector.to_f32())
+    clear_raid(mut s)
+}
+
+// Only the renderer knows which buildings survived. Snap the opening order
+// to an intact lot once, before the bombing run begins its countdown.
+@export("bw_site")
+pub fn raid_site(mut s: Flagship, id: u32, x: f32, y: f32) -> u32 {
+    if s.phase != 1 || s.sector != 1 || id == 0 || id != s.saboteur || s.channel != 0.0 { return 0 }
+    if !(std.f32.hypot(x - s.objX, (y - s.objY) / 0.55) <= 300.0) { return 0 }
+    s.objX = x
+    s.objY = y
+    1
+}
+
+priv fn raid_flight(mut s: Flagship, mut e: Alien, mut events: [Signal], dt: f32) -> bool {
+    if e.age >= 18.0 || (s.sector == 2 && s.elapsed >= s.duration) {
+        clear_raid(mut s)
+        e.timer = 0.9
+        return false
+    }
+    if s.channel < 0.0 {
+        let u = e.x - s.x
+        let v = (e.y - s.y) / 0.55
+        let distance = std.f32.max(1.0, std.f32.hypot(u, v))
+        if e.incoming != 0 || distance > 1260.0 {
+            cruise(s, mut e, dt)
+            return true
+        }
+        let side: f32 = if e.id % 2 == 0 { 195.0 } else { -195.0 }
+        let span = std.f32.clamp(distance * 0.63, 405.0, 754.0)
+        s.objX = s.x + (u * span - v * side) / distance
+        s.objY = s.y + (v * span + u * side) * 0.55 / distance
+        s.channel = 0.0
+        send(mut s, mut events, 37, s.objX, s.objY, e.id.to_f32(), 4.0, s.sector.to_f32())
+    }
+    let dx = s.objX - e.x
+    let dz = (s.objY - e.y) / 0.55
+    let r = std.f32.max(1.0, std.f32.hypot(dx, dz))
+    let closing = std.f32.clamp((r - 64.0) * 1.95, -75.0, 265.0)
+    let sweep: f32 = if e.id % 2 == 0 { 48.0 } else { -48.0 }
+    let ease = std.f32.min(1.0, dt * 4.3)
+    e.vx += ((closing * dx - sweep * dz) / r - e.vx) * ease
+    e.vy += ((closing * dz + sweep * dx) * 0.55 / r - e.vy) * ease
+    e.x += e.vx * dt
+    e.y += e.vy * dt
+    if r > 119.0 { return true }
+    s.channel += dt
+    if s.channel >= 4.0 {
+        if s.sector != 1 { s.disruption = 6.0 }
+        send(mut s, mut events, 38, s.objX, s.objY, e.id.to_f32(), s.disruption, s.sector.to_f32())
+        clear_raid(mut s)
+        e.timer = 1.35
+    }
+    true
+}
+
+test "the city strike uses a nearby standing lot and leaves the ship alone" {
+    let s = Flagship { saboteur: 17, channel: -1.0 }
+    let e = Alien { id: 17, kind: 2, hp: 360.0, x: 1415.0, y: 525.0 }
+    let events = [Signal {}; 12]
+    assert raid_flight(mut s, mut e, mut events, 0.016667)
+    assert events[0].kind == 37 && s.channel == 0.0
+    let x = s.objX + 22.0
+    let y = s.objY - 52.0
+    assert raid_site(mut s, 18, x, y) == 0
+    assert raid_site(mut s, 17, x + 820.0, y) == 0
+    assert raid_site(mut s, 17, x, y) == 1
+    s.x -= 420.0
+    for _ in 0..173 {
+        assert raid_flight(mut s, mut e, mut events, 0.016667)
+    }
+    assert s.channel > 0.0 && s.channel < 4.0 && s.objX == x && s.objY == y
+    assert raid_site(mut s, 17, x + 2.0, y) == 0
+    for _ in 0..300 {
+        if s.saboteur == 0 { break }
+        assert raid_flight(mut s, mut e, mut events, 0.016667)
+    }
+    assert events[1].kind == 38 && events[1].x == x && events[1].y == y
+    assert s.saboteur == 0 && s.channel == 0.0 && s.disruption == 0.0 && s.shield == 180.0
+}
+
+test "intercepting a raid scores once and prevents the relay outage" {
+    let s = Flagship { sector: 3, saboteur: 4, channel: 3.96 }
+    let events = [Signal {}; 12]
+    let e = Alien { kind: 2, id: 4, hp: 0.0 }
+    raidKilled(mut s, mut events, Alien { kind: 2, id: 9 })
+    assert s.saboteur == 4 && s.score == 0
+    raidKilled(mut s, mut events, e)
+    raidKilled(mut s, mut events, e)
+    assert s.saboteur == 0 && s.channel == 0.0 && s.disruption == 0.0
+    assert events[0].kind == 39 && s.signals == 1 && s.score == 350
+}
+
+test "orbital interference expires and a stalled raider rejoins combat" {
+    let s = Flagship { sector: 2, saboteur: 27, channel: 3.997, objX: 1170.0, objY: 490.0 }
+    let events = [Signal {}; 12]
+    let enemies = [Alien { kind: 2, id: 27, x: 1110.0, y: 490.0, hp: 500.0 }; 1]
+    let shots = [Shell {}; 32]
+    advance(mut s, mut enemies, mut shots, mut events, 0.016667)
+    assert s.disruption == 6.0 && s.saboteur == 0 && events[0].kind == 38
+    for _ in 0..361 { advance(mut s, mut enemies, mut shots, mut events, 0.016667) }
+    assert s.disruption == 0.0 && shots[0].kind == 1
+    s.saboteur = 27
+    s.channel = -1.0
+    enemies[0].age = 18.0
+    advance(mut s, mut enemies, mut shots, mut events, 0.016667)
+    assert s.saboteur == 0 && s.channel == 0.0
+}
+
+test "the first city wave assigns one bomber and resolve clears its order" {
+    let s = Flagship { sector: 1, bossSeen: 1, boss: 1.0 }
+    let enemies = [Alien {}; 12]
+    let events = [Signal {}; 64]
+    encounters(mut s, mut enemies, mut events, 0.016667)
+    assert s.saboteur == enemies[1].id && s.saboteur != 0 && enemies[1].kind == 2
+    assert s.channel < 0.0 && enemies[1].armor > enemies[0].armor
+    enemies[1].hp = 0.0
+    resolve(mut s, mut enemies, mut events)
+    assert s.saboteur == 0 && s.channel == 0.0 && s.score > 350 && s.kills == 1
+}
+
+test "jamming pauses fighter fire without destroying the wing" {
+    let s = Flagship { sector: 3, disruption: 0.3 }
+    let events = [Signal {}; 12]
+    let enemies = [Alien { kind: 2, hp: 510.0, x: 1100.0, y: 520.0, id: 1 }; 1]
+    allies(mut s, mut enemies, mut events, 0.1)
+    assert enemies[0].hp == 510.0 && s.lost == 0
+    s.disruption = 0.0
+    allies(mut s, mut enemies, mut events, 0.1)
+    assert enemies[0].hp < 510.0 && s.lost == 0
+}

@@ -1,0 +1,130 @@
+namespace bloodwake
+
+@export("bw_price")
+pub fn price(p: Profile, item: u32) -> u32 {
+    if item < 3 {
+        if p.fleet & (1u32 << item) != 0 { return 0 }
+        return if item == 1 { 1800 } else { 2400 }
+    }
+    if item >= 11 && item <= 13 {
+        if p.fleet & (1u32 << (item - 8)) != 0 { return 0 }
+        return match item { 11 => 3150, 12 => 4250, _ => 5400 }
+    }
+    if item > 10 { return 0 }
+    let rank = match item {
+        3 => p.hull, 4 => p.cannon, 5 => p.rockets, 6 => p.torpedo,
+        7 => p.arc, 8 => p.rail, 9 => p.wing, _ => p.turret
+    }
+    if rank >= 5 { 0 } else { 300 + rank * 220 }
+}
+
+@export("bw_buy")
+pub fn buy(mut p: Profile, item: u32) -> u32 {
+    if item > 13 { return 0 }
+    if item >= 11 {
+        let hull = item - 8
+        let price_tag = price(p, item)
+        if p.credits < price_tag || (price_tag != 0 && p.level < 3 + (item - 11) * 2) { return 0 }
+        p.credits -= price_tag
+        p.fleet = p.fleet | (1u32 << hull)
+        p.selected = hull
+        return 1
+    }
+    let cost = price(p, item)
+    if p.credits < cost || (item >= 3 && cost == 0) { return 0 }
+    p.credits -= cost
+    if item < 3 {
+        p.fleet = p.fleet | (1u32 << item)
+        p.selected = item
+        return 1
+    }
+    match item {
+        3 => p.hull += 1,
+        4 => p.cannon += 1,
+        5 => p.rockets += 1,
+        6 => p.torpedo += 1,
+        7 => p.arc += 1,
+        8 => p.rail += 1,
+        9 => p.wing += 1,
+        _ => p.turret += 1
+    }
+    1
+}
+
+@export("bw_open")
+pub fn open_dock(mut p: Profile) { p = Profile {} }
+
+@export("bw_grade")
+pub fn grade(s: Flagship) -> u32 {
+    if s.phase != 2 && s.phase != 4 { return 0 }
+    let intact = s.hull >= 0.60 * s.armor
+    let goal = match s.sector {
+        1 => s.ruins < 220, 2 => s.elapsed <= s.duration + 12.0, _ => s.elapsed <= 105.0
+    }
+    let elite = match s.sector {
+        1 => s.ruins < 110, 2 => s.elapsed <= s.duration + 7.0, _ => s.elapsed <= 85.0
+    }
+    if elite && s.hull >= 0.85 * s.armor { 4 }
+    else if goal && intact { 3 }
+    else if goal || intact { 2 }
+    else { 1 }
+}
+
+@export("bw_settle")
+pub fn settle(mut p: Profile, mut s: Flagship) -> u32 {
+    if s.claimed != 0 || s.phase == 1 { return 0 }
+    s.claimed = 1
+    p.hp1 = std.num.max(40u32, s.hp1)
+    p.hp2 = std.num.max(40u32, s.hp2)
+    p.hp3 = std.num.max(40u32, s.hp3)
+    p.hp4 = std.num.max(40u32, s.hp4)
+    p.hp5 = std.num.max(40u32, s.hp5)
+    p.hp6 = std.num.max(40u32, s.hp6)
+    p.hp7 = std.num.max(40u32, s.hp7)
+
+    let earned = (s.score - s.priorScore) / 32 + (if s.phase == 4 { 600 } else if s.phase == 2 { 250 } else { 0 })
+    if s.sector == 1 && s.phase == 2 && s.ruins < 220 { earned += 200 }
+    let merit: u32 = match grade(s) { 4 => 100, 3 => 50, _ => 0 }
+    p.xp = std.num.min(10000000u32, p.xp + (s.score - s.priorScore) / 60 + merit)
+    p.level = std.num.min(30u32, 1 + p.xp / 500)
+    earned += (earned * s.escalation) / 4
+    p.credits = std.num.min(10000000u32, p.credits + earned)
+    p.best = std.num.max(p.best, s.score)
+    if s.phase == 4 {
+        p.victories += 1
+        p.clearances = std.num.max(p.clearances, std.num.min(3u32, 1 + s.escalation))
+    }
+    earned
+}
+
+test "grade rewards apply once on a clear" {
+    let p = Profile { xp: 405 }
+    let s = Flagship { phase: 2, score: 600, hull: 850.0, armor: 1000.0, ruins: 109 }
+    assert grade(s) == 4
+    assert settle(mut p, mut s) == 468 && p.xp == 515 && p.level == 2
+    assert settle(mut p, mut s) == 0 && p.xp == 515
+    s.phase = 3
+    assert grade(s) == 0
+}
+
+test "grade tracks each stage goal and remaining armor" {
+    let s = Flagship { phase: 2, hull: 600.0, armor: 1000.0, ruins: 219 }
+    assert grade(s) == 3
+    s.ruins = 220
+    assert grade(s) == 2
+    s.hull = 599.0
+    assert grade(s) == 1
+    s.sector = 2
+    s.elapsed = 52.0
+    s.duration = 40.0
+    assert grade(s) == 2
+    s.elapsed = 47.0
+    s.hull = 1000.0
+    assert grade(s) == 4
+    s.sector = 3
+    s.phase = 4
+    s.elapsed = 105.0
+    assert grade(s) == 3
+    s.elapsed = 85.0
+    assert grade(s) == 4
+}

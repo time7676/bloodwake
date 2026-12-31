@@ -1,0 +1,115 @@
+:root{--red:#ff5135;--ice:#7ce6ec;--amber:#ffb763;--paper:#f9f4db;--trapezoid:polygon(0 .52rem,.52rem 0,100% 0,100% calc(100% - .52rem),calc(100% - .52rem) 100%,0 100%)}
+#hud{background:linear-gradient(#02060fcf,transparent 17%,transparent 79%,#060914bf);--panel:#08121ce8}
+#hud .mission{left:2.15%;top:3.3%;width:16.8rem;padding:.62rem .83rem .76rem .93rem;background:linear-gradient(100deg,#050b15df,#050d1799);clip-path:var(--trapezoid);border-left:.2rem solid var(--amber)}
+.mission .tiny{font-size:.66rem;letter-spacing:.13em}
+#sector,#hud .mission .tiny,#hud .points .tiny{color:#ffb565}
+#place{font-size:1.56rem;letter-spacing:.08em;margin:.13rem 0 .45rem}
+#goal{font:600 .93rem/1.05 Head,sans-serif;letter-spacing:.04em;margin:0 0 .52rem;text-transform:uppercase}
+#ruins{font-size:.66rem}
+.mission .line,#hud .gauge,#boss .line,.systems div,#hostile .line{background:#a9d0ee37}
+#hud .gauges{width:18.2rem;left:2.15%;bottom:2.9%;background:linear-gradient(100deg,#070e19f7,#0b1423de);clip-path:var(--trapezoid);padding:.68rem .94rem .8rem;border-left:.2rem solid var(--ice)}
+#hullName{color:#8ee8ea;letter-spacing:.14em;font:500 .69rem Mono,monospace;text-transform:uppercase;padding-bottom:.3rem}
+.hrow{font:600 .82rem Head;letter-spacing:.13em}
+.hrow b{font:500 .73rem Mono;letter-spacing:.04em}
+.hrow i{height:1rem;width:1rem}
+.blue{margin-top:.32rem}
+#hud .gauge{height:.45rem;margin-top:.18rem;mask-image:repeating-linear-gradient(90deg,#000 0 calc(5% - .1rem),transparent calc(5% - .1rem) 5%)}
+#hud .shield{height:.36rem}
+.systems{display:flex;gap:.24rem;margin-top:.49rem;height:.18rem}
+.systems div{flex:1}
+.systems i{display:block;height:100%}
+#hud #arsenal{right:2.15%;bottom:2.9%;gap:.26rem}
+#arsenal .weapon{width:5.58rem;height:4.48rem;gap:.22rem;clip-path:var(--trapezoid);font:600 .93rem/.95 Head,sans-serif;padding:.4rem 0 .34rem;background:var(--panel);border:1px solid #8db3ca87}
+#arsenal .weapon:nth-child(6){margin-left:.37rem}
+#arsenal .weapon.armed{background:linear-gradient(141deg,#543220f7,#201311ed);border:1px solid #ffc584;color:#ffdda1}
+#arsenal .weapon:hover{background:#224360e3}
+#arsenal .weapon.armed u{background:var(--amber)}
+#arsenal .weapon kbd{font-size:.66rem;top:.16rem;right:.13rem;padding:.08rem .2rem;background:none;color:#d4ebf3;border:0}
+#arsenal .weapon.armed kbd{color:#ffc177}
+.weapon i{width:1.55rem;height:1.55rem}
+.weapon em{font:500 .62rem/1 Mono;letter-spacing:.056em;margin-top:.25rem}
+#hud #arsenal .weapon.wait em,#hud #arsenal .weapon.wait i{color:#a7c3d6}
+#hud .weapon u{height:.18rem;box-shadow:none}
+#hud #spin{left:2.15%;top:calc(3.3% + 6.47rem);gap:.15rem}
+#hud #spin button{min-width:1.83rem;height:1.82rem;font-size:1.07rem}
+#hud #spin button:nth-child(2),#zoomRate{font-size:.75rem;min-width:2.58rem}
+#tools{gap:.36rem}
+#hud:not([hidden])+#tools{right:2.15%;top:3.3%}
+#hud:not([hidden])+#tools button{width:2.21rem;height:2.21rem;clip-path:var(--trapezoid)}
+#hud:not([hidden])+#tools button i{width:1.02rem;height:1.02rem}
+#hud .points{top:3.52%;right:calc(2.15% + 11.52rem)}
+#hud .points .tiny{font-size:.63rem}
+#hud .points strong{font-size:1.37rem}
+#combo{font-size:.92rem}
+#hud #boss,#hostile{left:50%;width:22rem;top:3.7%;transform:translateX(-50%);padding:.45rem .8rem .62rem;background:linear-gradient(115deg,#170e18c4,#17101eb8);clip-path:var(--trapezoid)}
+#hud #boss .tiny{font:600 .94rem/.95 Head,sans-serif;letter-spacing:.165rem;color:#ffe1c7}
+#boss .tiny:before{content:"";display:block;width:1.26rem;height:.75rem;transform:skew(-18deg);background:repeating-linear-gradient(90deg,#ff6041 0 .2rem,transparent .2rem .29rem);margin-right:.48rem}
+#bossValue{margin-left:auto;font:500 .8rem Mono}
+#boss .line,#hostile .line{margin-top:.3rem;height:.39rem;transform:skew(-20deg);mask-image:repeating-linear-gradient(90deg,#000 0 calc(4% - 1px),transparent calc(4% - 1px) 4%)}
+#hostile{position:absolute;top:calc(3.7% + 3.15rem);font:500 .67rem/1 Mono;letter-spacing:.1em;color:#ffd2af;width:15rem}
+#hostile .line{height:.21rem}
+#hostileHp{background:#ffa157}
+#hud #notice{top:17%;font-size:.75rem;letter-spacing:.068em;padding:.39rem 2.46rem}
+#hud .minor,#hud #broadside{padding:.3rem .66rem;height:1.96rem;min-width:0;background:#09121de6;font:600 .89rem/1 Head;letter-spacing:.089em;clip-path:var(--trapezoid);border:1px solid #9cbbd388}
+#hud .minor:hover{background:#203d53}
+#hud #circle,#hud #tactics,#hud #damage{bottom:calc(2.9% + 7.5rem);width:5.7rem;font-size:.82rem}
+#hud #circle{left:2.15%}
+#hud #tactics{left:calc(2.15% + 6rem)}
+#hud #circle[hidden]+#tactics{left:2.15%}
+#hud #damage{left:calc(2.15% + 12rem);width:6.2rem}
+#hud #circle[hidden]~#damage{left:calc(2.15% + 6rem)}
+#hud #autoguns,#hud #bomb,#hud #broadside{bottom:calc(2.9% + 4.98rem)}
+#hud #autoguns{right:calc(2.15% + 21.1rem);min-width:7.5rem}
+#hud #bomb{right:calc(2.15% + 11.6rem);min-width:9.15rem}
+#hud #broadside{right:2.15%;width:11.25rem;gap:.29rem;white-space:nowrap;padding:.3rem .4rem;font-size:.84rem;letter-spacing:.053em}
+#broadside kbd{font-size:.65rem;padding:0 .16rem}
+#hud #broadside:not(.disabled){background:#d63322e8;border-color:#ff995c}
+#hud #autoguns.enabled{border-color:#9ffef4;color:#89ffef}
+#hud #damage.worn{border-color:#ff754e;color:#ff9068}
+#hud #circle.active{border-color:#7ce6ec}
+#panel.dock{width:69rem;padding:1.36rem 1.9rem 1.55rem}
+#panel.dock h2{font-size:2.6rem}
+#panel.dock .currency{top:2.05rem}
+#panel.dock .row{margin:0;padding:.76rem 0 0}
+#panel.dock .row button,#panel.dock .card button{font-size:1rem;padding:.55rem .7rem}
+#panel.dock .row label{font:600 1.14rem Head;text-transform:uppercase;letter-spacing:.03em}
+.bus b{color:#ffbd65;font:500 .91rem Mono;letter-spacing:.05em}
+#panel.dock .card{padding:.8rem;background:linear-gradient(#0f2638b5,#12223796);clip-path:var(--trapezoid)}
+#panel.dock .equipped{border-color:#84ebde;background:linear-gradient(#0c455783,#19303a)}
+.card h3{font-size:1.47rem;display:flex;align-items:center;justify-content:space-between}
+.card h3 small,.ports{color:var(--amber);font:500 .66rem Mono;letter-spacing:.05em}
+#panel .card p{font:500 .95rem/1.24 Text;color:#c5d1e1;min-height:2.45rem;margin-bottom:.34rem}
+#panel .hullPreview{height:7.18rem}
+.shipRatings{display:grid;gap:.18rem;margin:.42rem 0}
+.shipRatings span{font:500 .7rem Mono;color:#b8d1df;text-transform:uppercase;display:flex;justify-content:space-between;align-items:center}
+.shipRatings b{display:block;width:70%;height:.34rem;transform:skew(-17deg);background:linear-gradient(90deg,#81e9e2 var(--v),#becde533 0);mask-image:repeating-linear-gradient(90deg,black 0 calc(5% - 1px),transparent calc(5% - 1px) 5%)}
+.ports{margin:.17rem 0 .32rem;font-size:.76rem}
+#panel.dock .rank{padding:.59rem .86rem}
+#panel.dock .dockTitle{margin:.85rem 0 .52rem}
+.dockTitle small{font-size:.87rem}
+.engModels{grid-template-columns:1.17fr 1fr 1fr 1fr}
+.engModels button b{font-size:1.02rem}
+.engModels button small{font-size:.74rem}
+.engModels button[data-value="3"] b{color:#d7abff}
+#panel.brief .contracts{display:flex;gap:.44rem;margin:0 0 1rem}
+.contracts button{flex:1;padding:.65rem .4rem;letter-spacing:.09em;clip-path:var(--trapezoid)}
+.contracts button.active{border-color:#ffbd65;color:#ffda9f;background:#5b2b1fcf}
+#panel.brief .briefFleet{margin:.78rem 0}
+#panel.brief h2{font-size:3.7rem}
+#panel.brief .briefSupply{margin-bottom:.37rem}
+#panel.brief .cargo{min-height:3.5rem;padding:.49rem .97rem}
+#panel.brief .briefOrders{font-size:1.09rem}
+#panel .tag,#panel .engTitle small{color:#ff9468}
+#panel:not(.brief):before{background:repeating-linear-gradient(112deg,#ff663e 0 .46rem,transparent .46rem .59rem)}
+#panel:not(.brief){border-top-color:#9e6651}
+#menu .cmd{height:3.56rem;font-size:1.29rem}
+#menu .cmd.primary:before,#panel .cmd.primary:before{background:linear-gradient(113deg,#f2562f,#b42d1a)}
+@media(pointer:coarse){
+#hud #spin button{height:2.64rem;min-width:2.8rem}#hud .minor,#hud #broadside{height:2.7rem}#hud #arsenal .weapon{height:4.8rem}
+#hud #autoguns,#hud #bomb,#hud #broadside{bottom:calc(2.9% + 5.1rem)}
+#hud #broadside{font-size:1.02rem}
+}
+
+#hud #spin #follow{font:500 .71rem Mono;color:#c2e6eb;min-width:5rem}
+#hud #spin #follow.free{background:#903d1d;color:#fff3c5}
+#flightdata{position:absolute;left:0;top:calc(100% + .2rem);font:500 .65rem Mono;color:#b3d8e1;background:#081322ca;padding:.27rem .56rem;white-space:pre}

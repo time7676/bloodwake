@@ -1,0 +1,43 @@
+const hudGlyphs = {
+  play: 'M5.6 3.5Q5.6 2.4 6.6 3L21 11.4Q22 12 21 12.6L6.6 21Q5.6 21.6 5.6 20.5Z',
+  go: 'M4.5 5 11.5 12 4.5 19M12.5 5 19.5 12 12.5 19',
+  dock: 'M3 7 6 5.5 12.5 6 22 11 22 13 12.5 18 6 18.5 3 17 5 14H2V10H5ZM5 10H12L16 12 12 14H5M8 6 9 10M8 18 9 14',
+  book: 'M12 6Q8 3.3 2 4.5V18Q8 16.8 12 20 16 16.8 22 18V4.5Q16 3.3 12 6V20M5.5 8.5 8.5 9M15.5 9 18.5 8.5',
+  gear: 'M10 2H14L14.7 4.6 16.8 5.8 19.4 5.1 21.4 8.6 19.5 10.5V13.5L21.4 15.4 19.4 18.9 16.8 18.2 14.7 19.4 14 22H10L9.3 19.4 7.2 18.2 4.6 18.9 2.6 15.4 4.5 13.5V10.5L2.6 8.6 4.6 5.1 7.2 5.8 9.3 4.6ZM15.3 12A3.3 3.3 0 1 1 8.7 12A3.3 3.3 0 1 1 15.3 12Z',
+  trophy: 'M6 3H18V8C18 12 15 15 12 15S6 12 6 8ZM6 5H2V7Q2 11 7 11M18 5H22V7Q22 11 17 11M12 15V19L8 21H16L12 19',
+  sound: 'M2 9H6L11 5V19L6 15H2ZM15 8.5Q18.5 12 15 15.5M18 5Q25 12 18 19',
+  mute: 'M2 9H6L11 5V19L6 15H2ZM15 9 21 15M21 9 15 15',
+  full: 'M3 9V3H9M15 3H21V9M21 15V21H15M9 21H3V15',
+  exitfull: 'M3 9H9V3M15 3V9H21M21 15H15V21M9 21V15H3',
+  pause: 'M5 4H10V20H5ZM14 4H19V20H14Z',
+  close: 'M5 5 19 19M19 5 5 19',
+  hull: 'M3 5H21L19 14 12 20 5 14ZM7 9H17L16 12 12 15.5 8 12ZM12 5V9M12 15.5V20',
+  shield: 'M12 2 21 5V10C21 15 18 19.5 12 22 6 19.5 3 15 3 10V5ZM12 6V17.5',
+  cannon: 'M3 16 6 13 11 18 8 21H3ZM6 13 14 5M8.5 15.5 19.5 4.5M11 18 19 10M13 4 15 6M18.5 3.5 20.5 5.5M18 9 20 11',
+  rocket: 'M6 13 13 6Q16 3 21 3 21 8 18 11L11 18ZM8.5 10.5 4.5 11 2 14 7.5 14.5M13.5 15.5 13 19.5 10 22 9.5 16.5M13 6 18 11M3 21 6.5 17.5',
+  torpedo: 'M8.5 15V8Q8.5 4.5 12 2 15.5 4.5 15.5 8V15L18 19H6ZM8.5 8H15.5M8.5 15H15.5M10 22V19M14 22V19',
+  arc: 'M14.5 2 4 13H11L9.5 22 20 10H13Z',
+  rail: 'M4 17 16 5 22 2 19 8 7 20ZM3 12 9 6M12 21 18 15M2 22 4.5 19.5',
+  pulse: 'M3 10V5L12 2 21 5V10M4 15Q6 19 12 22 18 19 20 15M2 12H8L10.5 8 13.5 16 16 12H22',
+  mech: 'M4 8 8 4H16L20 8V16L16 20H8L4 16ZM4 10 2 6V14L4 15M20 10 22 6V14L20 15M7 10 12 11.5 17 10 16 13H8ZM9 20 10 16H14L15 20M12 4V7',
+  turret: 'M20 12A8 8 0 1 1 4 12A8 8 0 1 1 20 12ZM12 2V7M12 17V22M2 12H7M17 12H22M11 12H13',
+  wing: 'M12 2 14 6 14.5 10 22 15V17L14 15V18L16 21 12 20 8 21 10 18V15L2 17V15L9.5 10 10 6Z',
+  credit: 'M12 2 21 7V17L12 22 3 17V7ZM8 10H16M8 14H16',
+  check: 'M4 12 9.5 17.5 20 6.5',
+  back: 'M10 5 3 12 10 19M3 12H21',
+  redo: 'M20 9A8.5 8.5 0 1 0 20 15M20 3V9H14',
+  up: 'M5 14 12 7 19 14M5 20 12 13 19 20',
+  menu: 'M3 5H21M3 12H21M3 19H21',
+  repair: 'M21.5 6.8A6.2 6.2 0 0 1 14 14.5L7.4 21.1A3.2 3.2 0 0 1 2.9 16.6L9.5 10A6.2 6.2 0 0 1 17.2 2.5L13 6.7 17.3 11Z',
+  target: 'M3 8V4L4 3H8M16 3H20L21 4V8M21 16V20L20 21H16M8 21H4L3 20V16M16 12A4 4 0 1 1 8 12A4 4 0 1 1 16 12ZM12 11.5V12.5'
+};
+
+function icon(name) {
+  const solid = name === 'play' || name === 'pause';
+  const d = Object.prototype.hasOwnProperty.call(hudGlyphs, name) ? hudGlyphs[name] : '';
+  return `<svg viewBox="0 0 24 24" width="1em" height="1em" aria-hidden="true" focusable="false" fill="${solid ? 'currentColor' : 'none'}" stroke="${solid ? 'none' : 'currentColor'}" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="${d}"/></svg>`;
+}
+
+function paintIcons(root = document) {
+  for (const el of root.querySelectorAll('[data-icon]')) el.innerHTML = icon(el.dataset.icon);
+}

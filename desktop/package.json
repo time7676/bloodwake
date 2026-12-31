@@ -1,0 +1,16 @@
+{
+  "name": "bloodwake",
+  "productName": "Bloodwake",
+  "version": "1.0.0",
+  "description": "Lead the Pacific Guard through an atmospheric defense campaign, from coastal cities to orbit.",
+  "private": true,
+  "main": "main.cjs",
+  "scripts": {
+    "start": "electron .",
+    "package": "node package.mjs"
+  },
+  "devDependencies": {
+    "@electron/packager": "20.3.1",
+    "electron": "45.8.3"
+  }
+}

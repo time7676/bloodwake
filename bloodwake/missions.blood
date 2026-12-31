@@ -1,0 +1,19 @@
+namespace bloodwake
+
+priv fn mission_rules(mut s: Flagship) {
+    if s.phase == 3 { return }
+    if s.sector == 1 {
+        let limit: u32 = match s.difficulty { 0 => 540, 1 => 420, _ => 340 }
+        if s.ruins >= limit { s.phase = 3 }
+    } else if s.sector == 2 {
+        let grace: f32 = match s.difficulty { 0 => 36.0, 1 => 26.0, _ => 18.0 }
+        if s.phase == 2 {
+            if s.elapsed <= s.duration + 12.0 { s.score += 3200 }
+        } else if s.elapsed >= s.duration + grace { s.phase = 3 }
+    } else if s.sector == 3 {
+        let breach: f32 = match s.difficulty { 0 => 210.0, 1 => 180.0, _ => 150.0 }
+        if s.phase == 4 {
+            if s.elapsed <= 105.0 { s.score += 3200 }
+        } else if s.elapsed >= breach { s.phase = 3 }
+    }
+}

@@ -1,0 +1,95 @@
+namespace bloodwake
+
+@export("bw_tier")
+pub fn tier(p: Profile, index: u32) -> u32 {
+    if index == 0 { return 1 }
+    if index > 3 || p.clearances < index || p.hull < index * 2 - 1 { return 0 }
+    if index > 1 && p.wing < index - 1 { return 0 }
+    1
+}
+
+@export("bw_orders")
+pub fn orders(mut s: Flagship, p: Profile, index: u32, districtID: u32) -> u32 {
+    if s.elapsed > 0.0 || s.quiet > 0.0 || districtID > 7 || tier(p, index) == 0 { return 0 }
+    s.escalation = index
+    s.districtID = districtID
+    1
+}
+
+@export("bw_commission")
+pub fn commission(mut p: Profile, slot: u32) -> u32 {
+    if slot > 2 || p.level < 2 + slot * 2 || p.hull < slot + 1 { return 0 }
+    let mask = 1u32 << slot
+    let cost = 1000 + slot * 850
+    if p.division & mask != 0 || p.credits < cost { return 0 }
+    p.division = p.division | mask
+    p.credits -= cost
+    1
+}
+
+@export("bw_escort_sight")
+pub fn escort_sight(mut s: Flagship, id: u32) { s.supportLock = id }
+
+priv fn squadron(mut s: Flagship, mut enemies: [Alien], mut events: [Signal], dt: f32) {
+    if s.division == 0 || s.disruption > 0.0 { return }
+    s.escortCycle -= dt
+    if s.escortCycle > 0.0 { return }
+    let slot = s.squadTurn % 3
+    s.squadTurn += 1
+    s.escortCycle = 0.56
+    if (s.division & (1u32 << slot)) == 0 { return }
+    let priority = if slot == 0 && s.saboteur > 0 { s.saboteur } else { s.lock }
+    let i = choose(enemies, s.x, s.y, priority, false, s)
+    if i >= enemies.len() { return }
+    let bonus = rated(s, 6) * (1.0 + s.wingRank.to_f32() * 0.18) * (if s.bus == 2 { 1.45 } else { 1.0 }) * (if s.ship == 5 { 2.15 } else if s.ship == 2 { 1.80 } else { 1.0 })
+    let e = enemies[i]
+    if s.tracking != 0 && s.supportLock != e.id {
+        s.escortCycle = 0.20
+        return
+    }
+    let power: f32 = match slot { 0 => 106.0, 1 => 32.0, _ => 228.0 }
+    if slot == 1 { s.shield = std.f32.min(s.capacity, s.shield + 24.0 * bonus) }
+    if slot == 2 {
+        for a in mut enemies {
+            if a.kind != 0 && a.incoming == 0 && std.f32.hypot(a.x - e.x, a.y - e.y) < 180.0 {
+                strike(mut a, power * bonus)
+            }
+        }
+    } else {
+        strike(mut enemies[i], power * bonus)
+    }
+    send(mut s, mut events, 43, s.x, s.y, e.x, e.y, slot.to_f32())
+}
+
+test "commissions require trained captains and upgraded hulls, charge only once and persist into orbit" {
+    let p = Profile { credits: 3000, level: 2 }
+    assert commission(mut p, 0) == 0
+    p.hull = 1
+    assert commission(mut p, 0) == 1 && commission(mut p, 0) == 0 && p.credits == 2000
+    let enemies = [Alien {}; 3]
+    let shots = [Shell {}; 4]
+    let s = Flagship {}
+    launch(mut s, mut enemies, mut shots, 1, p, 0)
+    assert s.rating == 1 && s.division == 1
+    assert orders(mut s, p, 1, 4) == 0
+    p.clearances = 1
+    assert orders(mut s, p, 1, 4) == 1
+    s.phase = 2
+    assert refit(mut s, mut enemies, mut shots, 1, 1) == 1
+    assert s.districtID == 4 && s.escalation == 1 && s.division == 1
+}
+
+test "strike escort guards relay, shield tender restores charge and jam suspends division firing" {
+    let s = Flagship { lock: 2, saboteur: 1, shield: 10.0, division: 7, disruption: 1.0 }
+    let events = [Signal {}; 12]
+    let enemies = [Alien { id: 1, kind: 2, hp: 500.0, x: 1100.0 }, Alien { id: 2, kind: 1, hp: 230.0, x: 1000.0 }]
+    squadron(mut s, mut enemies, mut events, 2.0)
+    assert s.signals == 0
+    s.disruption = 0.0
+    squadron(mut s, mut enemies, mut events, 1.0)
+    assert enemies[0].hp < 500.0 && enemies[1].hp == 230.0
+    squadron(mut s, mut enemies, mut events, 1.0)
+    assert s.shield > 10.0 && s.signals == 2
+    squadron(mut s, mut enemies, mut events, 1.0)
+    assert enemies[1].hp <= 0.0 && enemies[0].hp < 200.0
+}
