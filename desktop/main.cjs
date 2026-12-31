@@ -41,11 +41,12 @@ async function openGame(){
   await win.loadFile(html);
   if(!testing)return;
   if(view.session.isPersistent())throw Error('Flight test session must be isolated');
+  const waitFor=`async fn=>{for(let i=0;i<1100;i++){if(fn())return;await new Promise(r=>setTimeout(r,100))}throw Error('Flight check timed out waiting for '+String(fn))}`;
+  await view.executeJavaScript(`(${waitFor})(()=>typeof ready!=='undefined'&&ready)`);
+  console.log('Flight: bridge ready');
+  // Loading on software graphics can outlast transient user activation. Grant it at the actual keypress.
   const ok=await view.executeJavaScript(`(async()=>{
-    const wait=async fn=>{for(let i=0;i<1100;i++){if(fn())return;await new Promise(r=>setTimeout(r,100))}throw Error('Flight check timed out waiting for '+String(fn))};
-    console.log('Flight: game file loaded');
-    await wait(()=>ready);
-    console.log('Flight: bridge ready');
+    const wait=${waitFor};
     if(!fx || !document.createElement('canvas').getContext('webgl2'))return false;
     const pressF=()=>document.dispatchEvent(new KeyboardEvent('keydown',{code:'KeyF',key:'f',bubbles:true}));
     pressF();
