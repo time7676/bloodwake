@@ -51,6 +51,18 @@ jobs:
         run: |
           npm run package -- darwin x64
           codesign --force --deep --sign - dist/Bloodwake-darwin-x64/Bloodwake.app
-      - name: Launch, toggle fullscreen, enter combat
+      - name: Verify Intel signature, packaged simulation and checkpoint
         working-directory: desktop
-        run: dist/Bloodwake-darwin-x64/Bloodwake.app/Contents/MacOS/Bloodwake --test-flight
+        run: |
+          app=dist/Bloodwake-darwin-x64/Bloodwake.app
+          codesign --verify --deep --strict "$app"
+          lipo "$app/Contents/MacOS/Bloodwake" -verify_arch x86_64
+          node check-mac.mjs "$app"
+      - name: Run 3D flight on Metal-capable machines
+        working-directory: desktop
+        run: |
+          if system_profiler SPDisplaysDataType | grep -Eq 'Metal (Support|Family).*: (Supported|Metal|Apple|macOS)'; then
+            CI=false dist/Bloodwake-darwin-x64/Bloodwake.app/Contents/MacOS/Bloodwake --test-flight
+          else
+            echo "::notice::No Metal device. Only the native simulation and package checks ran on Intel."
+          fi
