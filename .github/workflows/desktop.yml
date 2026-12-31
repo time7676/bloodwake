@@ -58,11 +58,19 @@ jobs:
           codesign --verify --deep --strict "$app"
           lipo "$app/Contents/MacOS/Bloodwake" -verify_arch x86_64
           node check-mac.mjs "$app"
-      - name: Run 3D flight on Metal-capable machines
+      - name: Launch, toggle fullscreen, enter combat
         working-directory: desktop
         run: |
+          app=dist/Bloodwake-darwin-x64/Bloodwake.app
           if system_profiler SPDisplaysDataType | grep -Eq 'Metal (Support|Family).*: (Supported|Metal|Apple|macOS)'; then
-            CI=false dist/Bloodwake-darwin-x64/Bloodwake.app/Contents/MacOS/Bloodwake --test-flight
+            CI=false "$app/Contents/MacOS/Bloodwake" --test-flight
           else
-            echo "::notice::No Metal device. Only the native simulation and package checks ran on Intel."
+            # A hosted VM has no Metal device. Expose Electron's bundled SwiftShader to ANGLE in a temporary copy.
+            testApp="$RUNNER_TEMP/Flight.app"
+            ditto "$app" "$testApp"
+            framework="$testApp/Contents/Frameworks/Electron Framework.framework/Versions/A"
+            ln -s libvk_swiftshader.dylib "$framework/Libraries/libvulkan.dylib"
+            ln -s Libraries/libvk_swiftshader.dylib "$framework/libvk_swiftshader.dylib"
+            codesign --force --deep --sign - "$testApp"
+            "$testApp/Contents/MacOS/Bloodwake" --test-flight --use-angle=swiftshader --enable-unsafe-swiftshader
           fi
