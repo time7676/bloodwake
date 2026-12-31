@@ -62,14 +62,14 @@ function makeRelay(T,scene,world,c,project,pos,metro,collapse,blast,wave,tip){
     }else if(kind===38){
       site=size===1?pos(x,y,8):pos(x,y,relayHeight);
       if(size===1){
-        collapse(site,112);blast(site,91,true);wave(site,198,'#ff8646',.92,true);
+        collapse(site,112);blast(site,91,true);wave(site,198,.92,true);
         tip('Bomber struck the city',2.2);
       }else{
-        blast(site,38);wave(site,172,'#ff5e75',.82);
+        blast(site,38);wave(site,172,.82);
         tip('Relay jammed. Fighter guns offline for '+Math.ceil(b)+'s.',3);
       }
     }else if(kind===39){
-      wave(pos(x,y),129,ice,.74);
+      wave(pos(x,y),129,.74);
       tip((size===1?'Bomber intercepted':'Relay protected')+'   +'+Math.round(b)+' points',2.2);
     }
   }

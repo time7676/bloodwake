@@ -54,7 +54,8 @@ function damageControl(){
   for(let i=1;i<8;i++)if(s['hp'+i]<(damaged?s['hp'+damaged]:100))damaged=i;
   engineering(damaged);
 }
-let pivot=null,spin=0,way=null,early=null;
+let pivot=null,spin=0,way=null,early=null,barrageTap=null;
+let gestureScale=0,wheelTime=-Infinity,panScroll=false;
 let ready=false,orb,fx,width=0,height=0,turned=false,pressed=new Set(),aim=null,stick=null,focus=false,fire=0,swipe=null;
 let last=0,elapsed=0,skip=0,endDelay=0,impact=false,earnings=0,accum=0,alertText='',alertEnd=0;
 const format=n=>String(n).padStart(6,'0');
@@ -96,7 +97,8 @@ function resize(){
 }
 const cmd=(action,name,ic='go',primary=false)=>`<button data-action="${action}" class="cmd ${primary?'primary':''}">${name}${badge(ic)}</button>`;
 function release(){
-  targeting=paint=false;edge=dragMap=mark=null;barrage=0;canvas.style.cursor='';tapped=null;designate=null;pivot=null;spin=0;pressed.clear();focus=false;aim=stick=swipe=null;fire=0;
+  gestureScale=0;wheelTime=-Infinity;barrageTap=null;
+  targeting=paint=false;edge=dragMap=mark=null;barrage=0;canvas.style.cursor=mode==='battle'?'none':'';tapped=null;designate=null;pivot=null;spin=0;pressed.clear();focus=false;aim=stick=swipe=null;fire=0;
 }
 function screen(state){
   if(state!=='battle')stopIntro();
@@ -152,21 +154,32 @@ function back(){
   screen(mode);
 }
 function help(){
-  const rows=[
-    ['WASD','Steer','Drag left on touch. Scroll to zoom. Shift-drag or middle drag to pan. H follows ship.'],
-    ['Z / X','Rotate','Turn the camera, or drag with the right mouse button. Tap 360° to reset.'],
-    ['Click','Mark and fire','Click a contact to pin it. The cannon keeps shooting after a gun 1 lock. L clears it.'],
-    ['Aim','Target parts','Hover over a large contact. Click a marked head, arm, engine or gun array to focus fire. Use rail or laser fire on the core.'],
-    ['T','Auto fire','Toggle the ballistic cannon. Gatling and flak are automatic. Laser fires on your mark.'],
-    ['1 – 5','Main guns','Select a battery. Click to fire. Aim missiles and torpedoes at a contact to guide them.'],
-    ['Space','Full barrage','Aim first. Tap for a volley at that point or hold and steer with your cursor.'],
-    ['Q','Sub guns','Cycle to laser. Hold on the orange diamond for a core hit. A rail hit can sink a cruiser.'],
-    ['E / R','Defend / deploy','Block hits for 2.4s or launch a giant mech for 12s.'],
-    ['B','Bombing run','Select a strike, then tap a point. Five bombs hit in sequence. Press B again to cancel.'],
-    ['K / V','Repair','K restores up to 165 hull instantly. V pauses for a system repair.'],
-    ['C / G','Orbit / Earth' ,'Circle the kaiju or issue flight orders from Earth view. Esc pauses.']
+  const guide=[
+    ['wing','Flight',[
+      ['WASD','Steer with WASD or arrows. On touch, drag the left side.'],
+      ['Zoom','Scroll, pinch the trackpad or press + and −.'],
+      ['Pan','Shift-drag, middle-drag or click a radar blip to pan. H follows your ship.'],
+      ['Z / X','Rotate the camera or right-drag. Press 0 to reset.'],
+      ['C / G','C circles a boss. G opens the tactical map. Click its grid to fly there.']
+    ]],
+    ['target','Gunnery',[
+      ['Click','Aim and fire. Click a contact to mark it. L clears the mark.'],
+      ['1 – 5','Choose a gun. The cannon tracks a mark. Aim the other guns yourself.'],
+      ['Parts','Hover to find weak points. Hit the orange core with the railgun or laser.'],
+      ['Space','Tap to fire a barrage. Hold to direct each shot with your cursor.'],
+      ['Q / T','Q cycles gatling, flak and laser. Hold to fire laser. T toggles auto cannon.']
+    ]],
+    ['shield','Support',[
+      ['E','Block damage for 2.4 seconds. Watch for red strike warnings.'],
+      ['R','Deploy a mech for 12 seconds. Mark a target to focus allied fire.'],
+      ['B','Click a zone to drop five bombs. B cancels. Spare the city.'],
+      ['K / V','K repairs up to 165 hull. V opens damage control to fix a system.'],
+      ['Esc','Pause to save and return to the title. Load game resumes your flight.']
+    ]]
   ];
-  dialog('help','Fleet manual  /  01','How to play',rows.map(([a,b,d])=>`<div class="row"><kbd>${a}</kbd><strong>${b}</strong><span>${d}</span></div>`).join('')+cmd('back','Got it','check',true),'wide');
+  const cards=guide.map(([ic,title,rows])=>`<section><h3>${badge(ic)}${title}</h3>${rows.map(([key,copy])=>`<div><kbd>${key}</kbd><span>${copy}</span></div>`).join('')}</section>`).join('');
+  dialog('help','Pacific Guard   /   Flight manual','How to play',
+    `<div class="flightGuide">${cards}</div><div class="guideFoot"><span>Enter skips arrival &nbsp; / &nbsp; ? opens controls</span>${cmd('back',mode==='pause'?'Back to pause':'Got it','check',true)}</div>`,'wide');
 }
 function options(key,labels,pos,locked=false){
   return `<div class="options">${labels.map((v,i)=>`<button class="option ${i===pos?'active':''}" data-action="option" data-key="${key}" data-value="${i}" ${locked?'disabled':''}>${v}</button>`).join('')}</div>`;
@@ -301,8 +314,8 @@ function refresh(){
   textAt('bomb',s.bomb>0?'B / Bombs  '+Math.ceil(s.bomb)+'s':targeting?'Cancel run':'B / Bombing run');
   $('bomb').disabled=s.bomb>0;
   $('bomb').classList.toggle('active',targeting);
-  missionHUD();bridgeHud();
-  textAt('score',format(s.score));textAt('combo',s.chain>2?'×'+s.chain+' CHAIN':'');
+  missionHUD();bridgeHud();battleInstruments();
+  textAt('score',format(s.score));textAt('combo',s.chain>0?s.chain+' CHAIN':'');
   textAt('sector','MISSION 0'+s.sector+' / 03');textAt('place',missions[current].zone);
   bar('hp',s.hull/s.armor);bar('sp',s.shield/s.capacity);
   textAt('life',Math.ceil(s.hull)+' / '+s.armor);textAt('barrier',Math.ceil(s.shield)+' / '+s.capacity);
@@ -325,6 +338,7 @@ function refresh(){
   $('follow').classList.toggle('free',fx.free());
   const speed=Math.round(Math.hypot(s.vx,s.vy/.55));
   textAt('flightdata',(fx.free()?'PAN':'NAV')+'   '+Math.round(s.x)+' '+Math.round(s.y)+'   /   '+speed+' u/s');
+  $('clearMark').hidden=!s.pinned;
   $('autoguns').classList.toggle('enabled',!!(auto||fx.hasPin()));
   textAt('zoomRate',Math.round(fx.zoom()/.47*100)+'%');
   slots.forEach(([key,ic,label,bit,stat,base],i)=>{
@@ -343,7 +357,7 @@ function refresh(){
   const danger=s.boss>0&&s.threat!==0&&s.beam<=2.2&&s.beam>0;
   const warning=['','Strike locked  /  Evade or shield','District targeted  /  Rail hit interrupts','Quake incoming  /  Gain distance'][s.threat];
   $('notice').classList.toggle('alert',danger);
-  textAt('notice',targeting?'Tap the strike zone   /   B cancels':paint?'Aim barrage   /   Click to fire':danger?warning:s.elapsed+s.transit<alertEnd?alertText:s.quiet>0?(touch?'Scout   /   Tap to engage':'Cruising    /    Steer with WASD    /    Enter to skip'):s.gate>0?'Warp signature    /    '+s.gate.toFixed(1)+'s':s.boss&&!s.lock?'Target out of range   /   C to pursue':s.windup>0&&s.windup<.002?'Aligning railgun':'');
+  textAt('notice',targeting?'Tap the strike zone   /   B cancels':paint?'Aim barrage   /   Click to fire':danger?warning:s.elapsed+s.transit<alertEnd?alertText:s.quiet>0?(touch?'Cruising   /   Tap right to engage':'Cruising   /   Enter to skip'):s.gate>0?'Warp signature    /    '+s.gate.toFixed(1)+'s':s.boss&&!s.lock?'Target out of range   /   C to pursue':s.windup>0&&s.windup<.002?'Aligning railgun':'');
 }
 function step(){
   let dx=Number(pressed.has('KeyD')||pressed.has('ArrowRight'))-Number(pressed.has('KeyA')||pressed.has('ArrowLeft'));
@@ -360,15 +374,15 @@ function step(){
   if(fire&512)way=null;
   let direct=!designate&&(tapped||focus&&aim);
   const hold=pressed.has('Space')&&aim&&!targeting&&!designate&&!dragMap;
-  const pointAt=targeting||dragMap||designate?null:tapped||aim;
+  const pointAt=targeting||dragMap||designate?null:tapped||barrageTap||aim;
   const solution=fx.sight(pointAt,!!(tapped||focus&&pointAt||hold||((fire&117)===117&&pointAt)),!!direct&&battery===0);
   if((fire&117)===117){
     fire&=~117;
-    if(aim&&!designate&&!targeting){
+    if(solution){
       mark=solution;barrage=117;paint=false;
     }else if(!designate&&!targeting)paint=!paint;
   }
-  if(hold)mark=solution;
+  if(hold){mark=solution;paint=false}
   spacing=Math.max(0,spacing-1/60);
   let bits=fire|(tapped?4096:0);
   let point=designate;
@@ -385,7 +399,12 @@ function step(){
     }
   }else if(((auto&&!s.quiet)||fx.hasPin())&&!designate&&!spacing&&!s.salvos&&!s.salvoLeft&&!s.windup&&s.lock&&s.cannon<=0&&!barrage&&!hold)bits|=16;
   const [tx,ty]=point||(aim?fx.screen(aim.x,aim.y):[s.x+500,s.y]);
-  designate=null;tapped=null;
+  designate=null;tapped=barrageTap=null;
+  if(prefs.tutorial&&lesson<4){
+    if(dx||dy)lessonInput|=1;
+    if(direct&&s.pinned)lessonInput|=2;
+    if((bits&117)&&point&&point===mark)lessonInput|=4;
+  }
   const priorLantern=s.lantern;
   fx.fireControl(1/60);fx.beforeDamage();core.tick(dx,dy,tx,ty,bits);fx.afterDamage();fire=0;
   if(bits&128)tip(s.sub===2?'Laser   /   Hold fire over target':subs[s.sub]+'   /   Ballistic defense online');
@@ -510,7 +529,8 @@ function act(key,b){
       else if(core.buy(shipItem(yardView.id))){sfx.play('buy');save();yardRead()}
       break;
     case 'archive':archive(v||0);break;
-    case 'help':help();break;
+    case 'clearMark':fx.clearMark();tip('Target released',.9);break;
+    case 'help':if(mode==='battle')pause();help();break;
     case 'settings':if(mode==='battle'||mode==='overview')pause();settings();break;
     case 'dock':resumePage=page;fleetPage=+(p.selected>=3);dock();break;
     case 'back':back();break;
@@ -518,7 +538,7 @@ function act(key,b){
     case 'cancel':if(mode==='map')screen('map');else pauseMenu();break;
     case 'option':
       if(b.dataset.key==='difficulty'&&!activeRun)auto=v===0;
-      if(b.dataset.key==='tutorial'&&v){lesson=0;lessonDelay=0;lessonClick=false}
+      if(b.dataset.key==='tutorial'&&v){lesson=0;lessonDelay=0;lessonInput=0}
       if(b.dataset.key==='voice'&&!v)stopRadio();
       prefs[b.dataset.key]=b.dataset.key==='motion'?!!v:v;save();
       if(b.dataset.key==='resolution')resize();
@@ -557,6 +577,13 @@ document.addEventListener('fullscreenchange',()=>{
   button('full').innerHTML=badge(f?'exitfull':'full');paintIcons(button('full'));
   button('full').title=f?'Exit fullscreen':'Fullscreen (F)';resize();
 });
+// Ending the approach with a blind shot can strand the ship beyond lock range.
+function advanceToContact(){
+  if(!s.quiet||s.quiet+s.transit>=11)return false;
+  if(core.enemies.some(e=>e.kind&&!e.incoming&&Math.hypot(e.x-s.x,e.y-s.y)<=1650))return false;
+  fire|=8192;
+  return true;
+}
 function arm(bit){
   if(bit===117){paint=!paint;targeting=false;barrage=0;return}
   if(bit&117){
@@ -577,7 +604,7 @@ document.addEventListener('keydown',e=>{
   audioStart();
   if(key==='KeyM'){mute();return}
   if(key==='KeyF'){full();return}
-  if(key==='Escape'&&(targeting||paint||barrage)){targeting=paint=false;barrage=0;return}
+  if(key==='Escape'&&(targeting||paint||barrage)){targeting=paint=false;barrage=0;pressed.delete('Space');return}
   if(key==='Escape'||key==='KeyP'){
     if(page==='quit')act('cancel');
     else if(page)back();
@@ -586,10 +613,19 @@ document.addEventListener('keydown',e=>{
     else if(mode==='map')act('return');
     return;
   }
+  if((key==='Slash'||e.key==='?')&&['battle','pause','map'].includes(mode)){
+    if(page==='help')back();
+    else if(!page||page==='pause')act('help');
+    return;
+  }
   if(page==='refit'&&key==='Enter'){act('next');return}
   if(page==='brief'&&key==='Enter'){act('launch');return}
   if(page==='engineering'&&mode==='pause'&&key==='KeyV'){back();return}
   if(page)return;
+  if(mode==='map'||mode==='overview'){
+    const camera={Equal:'more',NumpadAdd:'more',Minus:'less',NumpadSubtract:'less',Digit0:'track'};
+    if(camera[key]){act(camera[key]);return}
+  }
   if(key==='KeyG'&&(mode==='battle'||mode==='overview')){openTactical();return}
   if(key==='Enter'){
     if(mode==='battle'&&s.quiet){fire|=8192;return}
@@ -597,11 +633,13 @@ document.addEventListener('keydown',e=>{
     return;
   }
   if(mode==='battle'){
+    if(['KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowDown','ArrowRight','ArrowLeft'].includes(key))lessonInput|=1;
     if(key==='KeyK'){quickRepair();return}
     const control={KeyH:'follow',KeyT:'autoguns',KeyV:'damage',Equal:'zoomIn',NumpadAdd:'zoomIn',Minus:'zoomOut',NumpadSubtract:'zoomOut',Digit0:'north'};
     if(control[key]){act(control[key]);return}
-    if(key==='KeyL'){fx.clearMark();tip('Target released');return}
+    if(key==='KeyL'){act('clearMark');return}
     if(key==='KeyB'){act('bomb');return}
+    if(key==='Space'&&!targeting&&advanceToContact())return;
     pressed.add(key);
     const code={Space:117,Digit1:16,Digit2:1,Digit3:32,Digit4:64,Digit5:4,KeyQ:128,KeyE:2,KeyR:256,KeyC:512};
     if(code[key]){
@@ -638,14 +676,14 @@ document.addEventListener('pointerdown',e=>{
   if(mode==='battle'&&(e.button===1||e.shiftKey&&e.button===0)){
     e.preventDefault();edge=aim=null;focus=false;dragMap={x,y,id:e.pointerId};canvas.style.cursor='grabbing';return;
   }
-  if(mode==='home'||mode==='battle'&&e.button===2){
-    pivot={x,id:e.pointerId};return;
+  if(mode==='home'||mode==='battle'&&(e.button===2||e.ctrlKey&&e.button===0)){
+    e.preventDefault();pivot={x,id:e.pointerId};edge=aim=null;canvas.style.cursor='grabbing';return;
   }
   if(mode==='battle'){
-    if(paint){mark=fx.screen(x,y);barrage=117;paint=focus=false;aim={x,y,id:e.pointerId};return}
+    if(paint){barrageTap=aim={x,y,id:e.pointerId};fire|=117;paint=focus=false;return}
     if(targeting){designate=fx.strikePoint(x,y);fire|=1024;targeting=false;focus=false;return}
     if(e.pointerType==='touch'&&x<640){stick={x,y,ox:x,oy:y,id:e.pointerId}}
-    else {aim={x,y,id:e.pointerId};tapped=aim;focus=true;if(lesson===1)lessonClick=true}
+    else if(!advanceToContact()){aim={x,y,id:e.pointerId};tapped=aim;focus=true}
   }
 });
 canvas.addEventListener('pointermove',e=>{
@@ -670,12 +708,15 @@ canvas.addEventListener('pointermove',e=>{
   }else if(aim?.id===e.pointerId||e.pointerType==='mouse')aim={x,y,id:e.pointerId};
 });
 function lift(e){
-  if(dragMap?.id===e.pointerId){dragMap=null;canvas.style.cursor='none'}
-  if(pivot?.id===e.pointerId)pivot=null;
+  if(dragMap?.id===e.pointerId||pivot?.id===e.pointerId){
+    dragMap=pivot=null;
+    canvas.style.cursor=mode==='battle'?'none':'grab';
+    if(mode==='battle'&&e.type==='pointerup'&&e.pointerType==='mouse')aim={...local(e),id:e.pointerId};
+  }
   if(e.target.closest('[data-spin]'))spin=0;
   if(e.pointerId===swipe)swipe=null;
   if(stick?.id===e.pointerId)stick=null;
-  if(aim?.id===e.pointerId){focus=false;if(e.pointerType!=='mouse')aim=null}
+  if(aim?.id===e.pointerId){focus=false;if(e.pointerType!=='mouse'||e.type==='pointercancel')aim=null}
   if((mode==='map'||mode==='overview')&&e.target===canvas&&!page){
     const {x,y}=local(e),i=orb.up(x,y);
     if(i>=10){act('port',{dataset:{value:i-10}});return}
@@ -684,11 +725,46 @@ function lift(e){
 }
 document.addEventListener('pointerup',lift);document.addEventListener('pointercancel',lift);
 canvas.addEventListener('pointerleave',()=>{edge=null;if(!focus)aim=null});
+function cameraZoom(factor){
+  if(mode==='battle'){
+    const {requested}=fx.flightPose();
+    fx.magnify(requested*(factor-1));
+  }else orb.zoom(factor-1);
+}
+const cameraActive=()=>ready&&!page&&!intro&&['map','overview','battle'].includes(mode);
 canvas.addEventListener('wheel',e=>{
-  if(page)return;
-  if(mode==='map'||mode==='overview')orb.zoom(-e.deltaY*.0016);
-  if(mode==='battle')fx.magnify(clamp(-e.deltaY*.0012,-.145,.145));
+  if(!cameraActive())return;
   e.preventDefault();
+  if(gestureScale||dragMap||pivot)return;
+  const unit=e.deltaMode===1?24:e.deltaMode===2?240:1;
+  const x=e.deltaX*unit,y=e.deltaY*unit;
+  edge=null;
+  if(mode==='battle'&&!e.ctrlKey){
+    // Keep one gesture on the same axis as its momentum tails off.
+    if(e.shiftKey||e.timeStamp-wheelTime>160)panScroll=e.shiftKey||Math.abs(x)>Math.abs(y)*1.5;
+    wheelTime=e.timeStamp;
+    if(panScroll){
+      if(x||y)fx.pan(x*1600/width,y*900/height);
+      return;
+    }
+  }else wheelTime=-Infinity;
+  const gain=e.ctrlKey ? .01 : mode==='battle' ? .0017 : .0015;
+  cameraZoom(Math.exp(clamp(-y*gain,-.24,.24)));
+},{passive:false});
+// Safari sends trackpad magnification as a cumulative scale rather than a wheel delta.
+canvas.addEventListener('gesturestart',e=>{
+  if(!cameraActive())return;
+  e.preventDefault();edge=null;gestureScale=1;wheelTime=-Infinity;
+},{passive:false});
+canvas.addEventListener('gesturechange',e=>{
+  if(!gestureScale||!cameraActive()||!Number.isFinite(e.scale)||e.scale<=0)return;
+  e.preventDefault();
+  cameraZoom(clamp(e.scale/gestureScale,.65,1.55));
+  gestureScale=e.scale;
+},{passive:false});
+canvas.addEventListener('gestureend',e=>{
+  if(gestureScale)e.preventDefault();
+  gestureScale=0;
 },{passive:false});
 canvas.addEventListener('contextmenu',e=>e.preventDefault());
 window.addEventListener('resize',resize);

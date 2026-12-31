@@ -1,0 +1,22 @@
+name: Native Safari flight check
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  rendering:
+    runs-on: macos-15
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+      - name: Start Safari automation on the temporary test Mac
+        run: |
+          safaridriver --version
+          sudo safaridriver --enable
+      - name: Run Tokyo combat and destruction regressions on Safari
+        run: node tests/safari-driver.cjs

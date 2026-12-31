@@ -289,7 +289,8 @@ priv fn resolve(mut s: Flagship, mut enemies: [Alien], mut events: [Signal]) {
         let points = reward * (9 + s.chain) * (3 + s.difficulty) / 40
         s.score += points
         s.kills += 1
-        s.charge = std.f32.min(1.0, s.charge + 0.026)
+        let bonus: f32 = if s.chain == 3 || s.chain == 6 || s.chain == 9 { 0.12 } else { 0.0 }
+        s.charge = std.f32.min(1.0, s.charge + 0.026 + bonus)
         send(mut s, mut events, 3, e.x, e.y, points.to_f32(), e.kind.to_f32(), e.size)
         if e.kind == 4 { s.boss = 0.0 }
         e.kind = 0
@@ -302,6 +303,43 @@ priv fn resolve(mut s: Flagship, mut enemies: [Alien], mut events: [Signal]) {
         s.phase = 2
         s.score += 1000
     }
+}
+
+test "rail charge rewards only the third, sixth and ninth kills in a chain" {
+    let s = Flagship { charge: 0.0 }
+    let enemies = [Alien {}; 1]
+    let events = [Signal {}; 16]
+    for i in 1u32..13u32 {
+        enemies[0] = Alien { kind: 1, id: i }
+        resolve(mut s, mut enemies, mut events)
+        let milestones = std.num.min(3u32, i / 3)
+        let expected = i.to_f32() * 0.026 + milestones.to_f32() * 0.12
+        assert std.f32.abs(s.charge - expected) < 0.00001
+    }
+    assert s.chain == 10 && s.kills == 12
+}
+
+test "the 2.4 second chain window expires before a late kill" {
+    let s = Flagship { charge: 0.0 }
+    let enemies = [Alien { kind: 1, id: 1 }; 2]
+    let events = [Signal {}; 8]
+    resolve(mut s, mut enemies, mut events)
+    for _ in 0..143 { steer(mut s, 1.0 / 60.0, 0.0, 0.0) }
+    assert s.chain == 2 && s.combo > 0.0
+    for _ in 0..2 { steer(mut s, 1.0 / 60.0, 0.0, 0.0) }
+    let before = s.charge
+    enemies[0] = Alien { kind: 1, id: 3 }
+    resolve(mut s, mut enemies, mut events)
+    assert s.chain == 1 && std.f32.abs(s.charge - before - 0.026) < 0.00001
+}
+
+test "a simultaneous triple kill caps the rail bonus at full charge" {
+    let s = Flagship { difficulty: 0, charge: 0.86 }
+    let enemies = [Alien { kind: 1, id: 1 }; 3]
+    let events = [Signal {}; 8]
+    resolve(mut s, mut enemies, mut events)
+    assert s.charge == 1.0 && s.chain == 3 && s.kills == 3
+    assert s.score == 247 && s.signals == 3
 }
 
 @export("bw_tick")

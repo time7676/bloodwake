@@ -72,16 +72,19 @@ function makeTracers(T,scene){
     n++;
   }
   const a=new T.Vector3(),b=new T.Vector3(),v=new T.Vector3(),u=new T.Vector3(),w=new T.Vector3();
-  function ray(r){
+  function ray(r,dt){
     const {from,to,kind,width}=r,f=max(0,min(1,r.t/r.life)),c=color(r.color);
     if(f>=1)return;
     const alpha=sqrt(1-f),size=width*(1-f*.6);
     if(kind===0){
-      const lead=min(1,.25+f*2.4);
+      // Flak and Gatling impacts land 128 ms after firing, including the launch frame.
+      const delayed=width>=2.1;
+      const lead=delayed?min(1,(r.t+dt)/.128):min(1,.25+f*2.4);
+      const trail=delayed?min(1,max(0,(.19-r.t-dt)/.062)):1;
       b.lerpVectors(from,to,lead);
       a.lerpVectors(from,to,max(0,lead-.33*(1-f)));
-      segment(from,b,size*.54,size*.89,c,alpha*.21);
-      segment(a,b,width*.41,width*2.31,c,alpha);
+      segment(from,b,size*.54,size*.89,c,alpha*.21*trail);
+      segment(a,b,width*.41,width*2.31,c,alpha*trail);
       return;
     }
     v.subVectors(to,from);
@@ -141,7 +144,7 @@ function makeTracers(T,scene){
         float t=cycle.x, phase=origin.w;
         float pulse=sin(phase*2.7+t*6.);
         float turn=phase+t*4.8;
-        float size=mix(14.,52.,pow(t,.81))*(1.+.15*pulse)*cycle.z;
+        float size=mix(13.,47.,pow(t,.81))*(1.+.21*pulse)*cycle.z;
         vec3 drift=vec3(24.*t+9.*sin(turn),24.+11.*cos(turn),7.*sin(turn*.7)-14.*t)*t;
         vec4 mv=modelViewMatrix*vec4(origin.xyz+drift,1.);
         float a=sin(phase)*.64+t*(cos(phase)+.21);
@@ -159,7 +162,7 @@ function makeTracers(T,scene){
       void main(){
         float t=tint.x;
         vec4 sampleColor=texture2D(atlas,tc);
-        float alpha=sampleColor.a*(1.-smoothstep(.12,1.,t))*tint.w;
+        float alpha=sampleColor.a*(1.-smoothstep(.12,1.,t))*tint.w*(.85+.13*tint.z);
         if(alpha<.018)discard;
         vec3 vapor=sampleColor.rgb*mix(vec3(1.,.98,.95),vec3(.76,.95,1.14),tint.y);
         vec3 fire=mix(vec3(1.,.63,.27),vec3(.3,.83,1.),tint.y);
@@ -297,7 +300,7 @@ function makeTracers(T,scene){
         if(echoes.length>31)echoes.shift();
         echoes.push({...r,from:r.from.clone(),to:r.to.clone(),tint:color(r.color)});
       }
-      ray(r);
+      ray(r,dt);
     }
     for(let i=echoes.length-1;i>=0;i--){
       const echo=echoes[i];

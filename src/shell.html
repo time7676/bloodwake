@@ -67,26 +67,32 @@
       <button data-action="return" class="minor"><i data-icon="back"></i>Main menu</button>
     </div>
     <section id="mapExtras"><button data-action="archive" data-value="0">Fleet archive</button><button data-action="help">How to play</button></section>
-    <div id="mapHelp">Drag to rotate &nbsp; / &nbsp; Scroll to zoom</div>
+    <div id="mapHelp">Drag to rotate &nbsp; / &nbsp; Scroll or pinch to zoom</div>
     <div id="mapControls"><button class="minor" data-action="less" aria-label="Zoom out">−</button><button class="minor" data-action="track" aria-label="Center target"><i data-icon="target"></i></button><button class="minor" data-action="more" aria-label="Zoom in">+</button></div>
   </div>
   <div id="hud" hidden>
     <aside id="radio" hidden><span><b>KUROSE &nbsp; / &nbsp; COMMS</b><strong id="radioText"></strong></span></aside>
     <div class="opticalFrame" aria-hidden="true"></div>
     <div class="mission">
+      <div class="insignia" aria-hidden="true"><svg viewBox="0 0 96 76" fill="currentColor">
+        <path d="M48 1 60 25 48 48 36 25ZM2 12H29L34 21H12ZM15 25H35L40 34H25ZM28 38H41L46 47H38ZM94 12H67L62 21H84ZM81 25H61L56 34H71ZM68 38H55L50 47H58Z"/>
+        <path d="M10 42 35 52H45L48 60 51 52H61L86 42 62 60 48 75 34 60Z"/>
+      </svg><span lang="ja">作戦</span></div>
       <div class="tiny"><span id="sector"></span><span id="distance"></span></div>
       <div id="place"></div><div class="objective"><div id="goal"></div><span id="ruins"></span></div><div class="line"><u id="progress"></u></div>
     </div>
     <div id="district"><span>District damage</span><b id="districtCount"></b><div><u id="districtBar"></u></div></div>
     <button id="kitNow" data-action="quickRepair"><kbd>K</kbd><i data-icon="repair"></i><span id="kitLabel"></span><b id="kitStock"></b></button>
     <div id="damageAlarm" hidden></div>
-    <section id="lesson" hidden><b id="lessonCount"></b><span id="lessonText"></span><button data-action="endLesson" title="Skip tutorial">Skip</button></section>
+    <section id="lesson" hidden><b id="lessonCount"></b><span id="lessonText"></span><button data-action="endLesson" title="Skip tutorial">Skip</button><button data-action="help" title="Flight controls (?)" aria-label="Flight controls">?</button></section>
     <aside id="rescueTrack">
       <div><b>LANTERN 06</b><span id="lanternPips"><i></i><i></i><i></i></span></div>
       <strong id="lanternGoal"></strong>
       <div id="wingLine"><b id="wingCrew"></b><span id="wingStatus"></span></div>
+      <button id="clearMark" hidden data-action="clearMark" title="Release marked target (L)"><kbd>L</kbd>Clear mark</button>
     </aside>
-    <div class="points"><div class="tiny">Score</div><strong id="score"></strong><span id="combo"></span></div>
+    <div class="points"><div class="tiny">Score</div><strong id="score"></strong><span id="combo"></span><i class="chainTimer"><u></u></i><span id="feedRail" hidden></span></div>
+    <button id="scope" title="Select a contact to pan • Center or H to follow" aria-label="Battle radar. Point at a contact to center the camera. Press H to follow your ship."><canvas width="320" height="320" id="scopeFace"></canvas></button>
     <div class="gauges">
       <div id="hullName"></div>
       <div class="hrow"><i data-icon="hull"></i>Hull <b id="life"></b></div>
@@ -97,8 +103,8 @@
     </div>
     <div id="arsenal">
     </div>
-    <button data-fire="512" id="circle" class="minor">C &nbsp; Orbit</button><button class="minor" id="tactics" data-action="tactics">G / Earth</button><div id="spin"><button data-spin="-1" title="Rotate left (Z)" aria-label="Rotate camera left">↶</button><button data-action="north" title="Reset view" aria-label="Reset camera">360°</button><button data-spin="1" title="Rotate right (X)" aria-label="Rotate camera right">↷</button>
-      <button data-action="zoomOut" title="Zoom out (−)" aria-label="Zoom battle out">−</button><span id="zoomRate"></span><button data-action="zoomIn" title="Zoom in (+)" aria-label="Zoom battle in">+</button><button id="follow" title="Follow ship (H) • Pan with Shift-drag, middle drag or screen edge" data-action="follow">H / Ship</button><output id="flightdata"></output>
+    <button data-fire="512" id="circle" class="minor">C &nbsp; Orbit</button><button class="minor" id="tactics" data-action="tactics">G / Earth</button><div id="spin"><button data-spin="-1" title="Rotate left (Z)" aria-label="Rotate camera left">↶</button><button data-action="north" title="Reset camera (0)" aria-label="Reset camera">360°</button><button data-spin="1" title="Rotate right (X)" aria-label="Rotate camera right">↷</button>
+      <button data-action="zoomOut" title="Zoom out (−) or scroll" aria-label="Zoom battle out">−</button><span id="zoomRate"></span><button data-action="zoomIn" title="Zoom in (+) or pinch the trackpad" aria-label="Zoom battle in">+</button><button id="follow" title="Follow ship (H) • Pan with Shift-drag, middle drag or screen edge" data-action="follow">H / Ship</button><output id="flightdata"></output>
     </div>
     <button class="minor" data-action="damage" id="damage" title="Damage control (V)">V / Repair</button>
     <button class="minor" data-action="autoguns" id="autoguns" title="Toggle automatic ballistic cannon (T)">T / Manual</button>
@@ -115,7 +121,7 @@
     <button data-action="sound" title="Mute (M)" aria-label="Mute"><i data-icon="sound"></i></button>
     <button data-action="settings" title="Settings" aria-label="Settings"><i data-icon="gear"></i></button>
     <button data-action="full" title="Fullscreen (F)" aria-label="Fullscreen"><i data-icon="full"></i></button>
-    <button data-action="pause" title="Pause (Esc)" aria-label="Pause" hidden><i data-icon="pause"></i></button>
+    <button data-action="pause" title="Pause (Esc) · Controls (?)" aria-label="Pause" hidden><i data-icon="pause"></i></button>
   </div>
   <div id="overlay" hidden><section id="panel" aria-modal="true" role="dialog" aria-labelledby="heading"></section></div>
 </main>

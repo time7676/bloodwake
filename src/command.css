@@ -64,3 +64,39 @@
 #wingStatus{color:#99f3f9}
 #rescueTrack .saved{color:#91ffd3}
 #rescueTrack .jam{color:#ff8972}
+
+#panel[data-page=help]{
+  width:72rem;max-width:94%;max-height:94%;overflow:auto;touch-action:pan-y;scrollbar-width:thin;
+}
+.flightGuide{display:grid;grid-template-columns:repeat(3,1fr);gap:1.5rem}
+.flightGuide h3{
+  display:flex;align-items:center;gap:.6rem;margin:0 0 .4rem;color:#a0f7e4;
+  text-transform:uppercase;font:600 1.44rem/1 Head;letter-spacing:.08em;
+}
+.flightGuide i{width:1.35rem;height:1.35rem}
+.flightGuide section>div{
+  padding:.93rem .12rem;border-bottom:1px solid #a8cbe42b;color:#dce6ef;font:500 1rem/1.34 Text;
+  display:grid;grid-template-columns:4.13rem 1fr;gap:.65rem;align-items:start;min-height:5.1rem;
+}
+.flightGuide kbd{
+  text-align:center;background:#182836;border:1px solid #5e7c89;color:#f6f7f9;
+  padding:.26rem 0;font:500 .86rem/1.1 Mono;white-space:nowrap;
+}
+.guideFoot{margin-top:1.15rem;display:flex;align-items:center;justify-content:space-between}
+.guideFoot span{font:500 .84rem Mono;letter-spacing:.055em;color:#ffc289;text-transform:uppercase}
+#panel .guideFoot .cmd{margin:0;width:15.5rem}
+#lesson{max-width:49%;min-height:2.55rem}
+#lesson b,#lesson button{white-space:nowrap;flex-shrink:0}
+#lesson button{min-height:1.67rem}
+#lesson button+button{margin-left:-.5rem;width:1.7rem;font:600 1rem Head}
+#rescueTrack #clearMark{
+  margin-top:.46rem;width:100%;display:flex;justify-content:space-between;align-items:center;
+  background:#21191a;border:1px solid #ff986471;color:#ffd0a4;padding:.36rem .42rem;
+  font:600 .9rem/1 Head;letter-spacing:.07em;
+}
+#clearMark kbd{font:500 .76rem/1 Mono;color:#ffad6f}
+#rescueTrack #clearMark:hover{background:#713821;color:white}
+#mapHelp{white-space:nowrap;font-size:.76rem}
+@media(pointer:coarse){
+  #rescueTrack #clearMark,#lesson button{min-height:2.17rem}
+}

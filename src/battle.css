@@ -1,0 +1,197 @@
+/* Pacific Guard bridge, with a clear line of sight across the middle of the field. */
+#hud{
+  --left:1.42rem;--pad:1.06rem;--phosphor:#81ffca;--warning:#ff612a;--egg:#fff7db;
+  --glass:linear-gradient(110deg,#090a14f5,#0c101edc);
+  --cutR:polygon(0 0,100% 0,100% calc(100% - .62rem),calc(100% - .62rem) 100%,0 100%);
+  --slash:polygon(.63rem 0,100% 0,calc(100% - .63rem) 100%,0 100%);
+  --tape:repeating-linear-gradient(120deg,#fc562a 0 .28rem,#190e1c .28rem .46rem);
+  --teeth:repeating-linear-gradient(90deg,black 0 calc(5% - .12rem),transparent calc(5% - .12rem) 5%);
+  background:linear-gradient(#0906149c,transparent 16%,transparent 77%,#060711bf);
+  color:var(--egg)
+}
+#hud .opticalFrame{inset:.69rem .8rem;color:#ffac79;opacity:.82}
+#hud .mission{
+  top:var(--pad);left:var(--left);width:20.5rem;height:5.32rem;padding:.49rem 1.25rem .45rem 3.92rem;
+  background:var(--scan),linear-gradient(106deg,#0f1018fa 65%,#120e19d9);
+  clip-path:polygon(0 0,100% 0,100% 42%,95% 78%,95% 100%,20% 100%,17% 88%,0 88%);
+  border:0;border-top:.12rem solid var(--warning)
+}
+#hud .mission:after{right:0;top:0;width:2.7rem;height:.25rem;background:var(--tape)}
+#hud .insignia{
+  position:absolute;display:flex;flex-direction:column;align-items:center;justify-content:center;
+  background:var(--warning);color:#15101a;left:0;top:0;width:3.57rem;height:4.56rem;
+  gap:.17rem;clip-path:polygon(0 0,100% 0,100% 72%,78% 100%,0 100%);text-shadow:none
+}
+#hud .insignia svg{width:2.1rem}
+#hud .insignia span{font:900 .99rem/1 var(--mincho);letter-spacing:.12em}
+#hud .mission .tiny{font:500 .63rem/1.1 Mono;letter-spacing:.094em}
+#hud #sector,#hud #distance{color:#ff9e68}
+#hud #place{font:900 1.67rem/1.1 var(--mincho);letter-spacing:-.065em;transform:scaleX(.81);margin:.17rem 0 .23rem;color:var(--egg)}
+#hud #goal{color:var(--egg);font:600 .92rem/1 Head;letter-spacing:.067em;margin:0}
+#hud .objective{padding-right:.5rem}
+#hud .mission .line{height:.16rem;margin-top:.35rem}
+#hud:has(#district:not([hidden])) .mission :is(#ruins,.line){display:none}
+#hud #district{
+  top:calc(var(--pad) + 5.12rem);left:calc(var(--left) + 2.8rem);padding:.29rem 1.2rem .34rem 1.06rem;
+  width:16.68rem;background:linear-gradient(105deg,#3c1411f2,#100915df);border:0;
+  clip-path:polygon(0 0,100% 0,100% 63%,95% 100%,5% 100%);color:#ffb386;gap:.19rem
+}
+#hud #district div{height:.23rem;background:#e47c523d;mask-image:var(--teeth)}
+#hud #district b{color:var(--egg)}
+#hud #spin{top:calc(var(--pad) + 5.62rem);left:var(--left);gap:.12rem;align-items:center}
+#hud:has(#district:not([hidden])) #spin{top:calc(var(--pad) + 7.33rem)}
+#hud #spin button,#hud #spin #follow{height:1.72rem;background:#070c15cf;border:1px solid #b7dbc659;border-radius:0;color:#cbf2df;clip-path:var(--cutR);padding:0 .3rem}
+#hud #spin #follow.free{background:#9c3617;color:#ffefbf}
+#hud #spin button:hover,#hud #spin #follow:hover{background:#246156}
+#hud #zoomRate{color:#afffe3;background:#10171fbd}
+#hud #flightdata{letter-spacing:.065em;color:#99e1bc;padding:.23rem .5rem;background:linear-gradient(90deg,#070b13e0,#070b13ab);border-left:2px solid #7be5b3}
+#hud #radio,#hud:has(#district:not([hidden])) #radio{
+  top:calc(var(--pad) + 11rem);left:var(--left);width:18.8rem;clip-path:var(--cutR);
+  background:var(--scan),var(--glass);border:0;border-left:.2rem solid #ff7b35
+}
+#hud #radio:before{width:3.65rem}
+#hud #radio strong{font-size:.87rem;line-height:1.22}
+#hud #boss,#hud #hostile{
+  left:47%;transform:translateX(-50%);top:0;width:24.1rem;
+  padding:.8rem 2.44rem .61rem 2.55rem;clip-path:polygon(0 0,100% 0,92% 100%,8% 100%);
+  background:var(--scan),linear-gradient(90deg,#3f0a11ee,#160811ea 28% 70%,#4c1116ef);
+  border:0;border-bottom:.11rem solid #ff693c
+}
+#hud #boss:before,#hud #boss:after{content:'';position:absolute;inset:0 auto 0 0;width:2.55rem;background:var(--tape);transform:skew(31deg) translateX(-.95rem)}
+#hud #boss:after{left:auto;right:0;transform:skew(-31deg) translateX(.95rem)}
+#hud #boss .tiny:before{content:'標的';margin-right:.55rem;background:#ec4720;transform:none;color:#1e0a0d;width:auto;height:auto;padding:.13rem .21rem;font:900 .76rem/1 var(--mincho);letter-spacing:.06em;text-shadow:none}
+#hud #bossName{font:700 1.15rem/1 Head;color:#ffedcb;letter-spacing:.09em}
+#hud #bossValue{color:#ffa35c;font:500 .89rem/1 Mono}
+#hud #boss .line{height:.46rem;transform:skew(-23deg)}
+#hud #bossHp{background:linear-gradient(90deg,#e63021,#ff7643)}
+#hud #hostile{top:3.58rem;width:18rem;padding:.31rem 1.89rem .39rem}
+#hud #notice{top:5.8rem;max-width:44rem;padding:.47rem 1.36rem;font:600 .95rem/1 Head;letter-spacing:.075em;text-align:center}
+#hud #notice.alert{clip-path:var(--slash);padding:.42rem 1.68rem}
+#stage:has(#hud:not([hidden])) #tools{top:var(--toolInset,1.07rem);right:1.45rem;gap:.22rem}
+#stage:has(#hud:not([hidden])) #tools button{background:#0c0d17e8;clip-path:var(--plate);border-color:#ffb98169;width:2rem;height:2rem;color:#ffca99}
+#stage:has(#hud:not([hidden])) #tools button:hover{color:white;background:#922c1b}
+#hud .points{right:11.05rem;top:1.01rem;background:none;text-align:right;width:9rem}
+#hud .points strong{font:700 1.59rem/1 Head;letter-spacing:.075em;color:#ffe7bc;margin:.06rem 0;text-shadow:.05rem .1rem #1b0916,0 0 .51rem #070914}
+#hud .points .tiny{color:#ffc894;letter-spacing:.25em;font-size:.59rem}
+#hud #combo{position:absolute;right:7.35rem;top:.32rem;white-space:nowrap;color:#ffce72;font:700 1.16rem/1 Head}
+#hud .chainTimer{position:absolute;right:7.35rem;top:1.8rem;width:4.4rem;height:.18rem;background:#21141c}
+#hud .chainTimer u{display:block;height:100%;background:#ffaf35;width:100%;transform-origin:right}
+#hud #feedRail{font:600 .8rem/1 Head;position:absolute;right:7.35rem;top:2.17rem;color:var(--phosphor);white-space:nowrap;text-transform:uppercase}
+#hud #rescueTrack{top:3.87rem;right:var(--left);border:0;border-right:.2rem solid #ff923c;border-top:1px solid #ff923c99;width:15.6rem;clip-path:polygon(10% 0,100% 0,100% 100%,0 100%,0 1.52rem);padding:.48rem .63rem .54rem 1.56rem;background:var(--scan),linear-gradient(104deg,#120f1ad9,#080d15ef);filter:var(--cast)}
+#hud #rescueTrack #wingLine{font-size:.69rem;color:#c4ffe2}
+#hud #wingStatus{color:var(--phosphor)}
+#hud #wingStatus.jam{color:#ff713a}
+#hud #rescueTrack strong{font-size:1.03rem;margin:.25rem 0 .45rem;line-height:1}
+#hud #rescueTrack strong.saved{color:var(--phosphor)}
+#hud #scope{
+  position:absolute;bottom:.88rem;left:1.14rem;width:8.65rem;height:8.65rem;
+  padding:0;border-radius:50%;cursor:crosshair;filter:drop-shadow(0 .25rem .3rem #010416c9);z-index:1
+}
+#scopeFace{width:100%;height:100%;display:block}
+#hud #scope:hover{filter:drop-shadow(0 0 .3rem #7eead8)}
+#hud .gauges{
+  left:7rem;bottom:1.13rem;width:18.72rem;background:var(--scan),var(--glass);
+  padding:.62rem 1.1rem .68rem 3.18rem;height:6.52rem;clip-path:polygon(0 0,92% 0,100% 20%,100% 72%,90% 100%,0 100%);border:0;border-block:.09rem solid #77eccc99
+}
+#hud .gauges:after{top:auto;bottom:.5rem;right:0;width:2.5rem;height:.53rem;background:var(--tape)}
+#hud #hullName{font:600 .84rem/1 Head;letter-spacing:.096em;padding-bottom:.35rem;white-space:nowrap;color:var(--phosphor)}
+#hud .hrow{font:700 .84rem/1 Head;color:#fff0d8}
+#hud .hrow b{font:500 .76rem/1 Mono;letter-spacing:0}
+#hud .hrow.blue{color:#93f9ee;margin-top:.37rem}
+#hud .hrow i{width:.9rem;height:.9rem}
+#hud .gauges .gauge{height:.54rem;margin-top:.16rem;transform:skew(-24deg);mask-image:var(--teeth);background:#54636e91}
+#hud .gauges .shield{height:.35rem}
+#hud #sp{background:#4bffbd}
+#hud .systems{height:.26rem;margin-top:.43rem;width:86%}
+#hud .minor,#hud #kitNow{background:#080f1bef;color:#e8eadb;border:.06rem solid #8ebab66b;font:600 .87rem/1 Head;letter-spacing:.054em}
+#hud #kitNow{left:9.19rem;width:14.78rem;bottom:7.82rem;height:1.95rem;clip-path:var(--cutR);padding-left:1.1rem}
+#hud #kitNow:disabled{color:#a6b9ba}
+#hud #kitNow.urgent,#hud #damageAlarm{background:#8a1a12;color:#fff6cf;border-color:#ff9560}
+#hud #damageAlarm{bottom:12.23rem;left:1.42rem;width:20.3rem;clip-path:var(--slash)}
+#hud #circle,#hud #tactics,#hud #damage{bottom:9.96rem;left:var(--left);width:6.15rem;height:1.82rem;clip-path:var(--cutR);padding:.25rem}
+#hud #tactics{left:7.8rem}
+#hud #damage{left:14.16rem;width:6.5rem}
+#hud #circle[hidden]+#tactics{left:var(--left)}
+#hud #circle[hidden]~#damage{left:7.8rem}
+/* Five staggered main stations, with sub systems on the inboard bank. */
+#hud #arsenal{right:1.24rem;bottom:1.1rem;width:31.2rem;height:9.55rem;display:block;pointer-events:none}
+#hud #arsenal .weapon{
+  --shape:polygon(17% 0,83% 0,100% 23%,100% 77%,83% 100%,17% 100%,0 77%,0 23%);
+  position:absolute;top:auto;bottom:0;left:calc(var(--n) * 5.04rem);
+  width:4.92rem;height:4.74rem;margin:0;clip-path:var(--shape);isolation:isolate;
+  border:0;background:#819792;padding:.35rem .15rem .44rem;gap:.14rem;
+  font:600 .88rem/.94 Head;letter-spacing:.04em;color:#f4f5e7;pointer-events:auto
+}
+#hud #arsenal .weapon:nth-child(1){--n:0}
+#hud #arsenal .weapon:nth-child(2){--n:1}
+#hud #arsenal .weapon:nth-child(3){--n:2}
+#hud #arsenal .weapon:nth-child(4){--n:3}
+#hud #arsenal .weapon:nth-child(5){--n:4}
+#hud #arsenal .weapon:nth-child(-n+5){left:calc(6.02rem + var(--n)*5.04rem)}
+#hud #arsenal .weapon:nth-child(n+6){bottom:4.72rem;height:4.14rem;width:4.87rem;font-size:.79rem}
+#hud #arsenal .weapon:nth-child(6){left:13.6rem}
+#hud #arsenal .weapon:nth-child(7){left:18.64rem}
+#hud #arsenal .weapon:nth-child(8){left:23.68rem}
+#hud #arsenal .weapon:before{
+  content:'';position:absolute;inset:.065rem;background:var(--scan),linear-gradient(124deg,#101722,#080915);clip-path:var(--shape);z-index:-1
+}
+#hud #arsenal .weapon i{height:1.52rem;width:1.52rem}
+#hud #arsenal .weapon:nth-child(n+6) i{height:1.16rem;width:1.16rem}
+#hud #arsenal .weapon em{font:500 .61rem/1 Mono;color:var(--phosphor);letter-spacing:.02em;margin-top:.22rem}
+#hud #arsenal .weapon kbd{top:.53rem;left:.38rem;right:auto;font:700 .95rem/.94 Head;color:#f9f1cd;opacity:1}
+#hud #arsenal .weapon u{bottom:.22rem;left:0;height:.18rem;background:var(--phosphor);mask:repeating-linear-gradient(90deg,black 0 calc(10% - .075rem),transparent calc(10% - .075rem) 10%)}
+#hud #arsenal .weapon.armed{background:#ff9034;color:#ffeab2}
+#hud #arsenal .weapon.armed:before{inset:.13rem;background:var(--scan),linear-gradient(106deg,#91250d,#33151c)}
+#hud #arsenal .weapon.armed:after{top:.16rem;left:1.14rem;width:2.56rem;height:.24rem;background:var(--tape)}
+#hud #arsenal .weapon.armed u{background:#ffab49}
+#hud #arsenal .weapon.armed :is(kbd,em){color:#ffd395}
+#hud #arsenal .weapon:is(:hover,:focus-visible):before{background:#124947}
+#hud #arsenal .weapon.wait{background:#616878}
+#hud #arsenal .weapon.wait.armed{background:#ffa15a}
+#hud #arsenal .weapon.worn{background:#ff422d}
+#hud #autoguns,#hud #bomb,#hud #broadside{
+  clip-path:var(--slash);min-width:0;right:19.2rem;width:9.45rem;bottom:6.45rem;padding:.28rem .9rem;height:1.72rem;font-size:.83rem
+}
+#hud #autoguns{bottom:8.34rem;right:19.05rem;width:8.77rem}
+#hud #autoguns.enabled{color:#8bffce;background:linear-gradient(120deg,#184440,#091c25);border-color:#6ae7b9}
+#hud #broadside{
+  right:26.58rem;width:7.8rem;height:4.54rem;bottom:1.2rem;display:flex;flex-direction:column;
+  gap:.23rem;letter-spacing:.02em;clip-path:polygon(13% 0,100% 0,100% 100%,0 100%,0 25%);
+  padding:0 .2rem;font:700 .97rem/1 Head;border:0
+}
+#hud #broadside:not(.disabled){background:var(--scan),linear-gradient(115deg,#cb3f16,#85220f)}
+#hud #broadside:after{position:absolute;content:'';bottom:0;left:0;width:100%;height:.37rem;background:var(--tape)}
+#hud #broadside kbd{color:#fff4c2;font:500 .72rem/1 Mono;padding:.18rem .48rem;border:.07rem solid #ffdf96}
+#hud #broadside i{display:none}
+#hud .minor:hover,#hud #kitNow:enabled:hover,#hud #broadside:hover{background:#14554c;color:#fff}
+#hud :is(#circle.active,#bomb.active){background:#8b2515;border-color:#ff9a4a;color:#ffe3b1}
+#hud #lesson{bottom:11rem;max-width:38rem;gap:.6rem;clip-path:var(--cutR)}
+#hud #lesson b{white-space:nowrap}
+#hud #lesson span{font-size:.91rem}
+#hud #lesson button{min-width:2rem}
+@media (max-aspect-ratio: 3/2){
+  #hud #radio strong{font-size:.97rem}
+  #hud #arsenal .weapon{font-size:.98rem}
+  #hud #arsenal .weapon em{font-size:.7rem}
+  #hud #notice{top:6.1rem}
+}
+@media (pointer:coarse){
+  #hud #spin button,#hud #spin #follow{height:2.82rem;min-width:2.99rem}
+  #hud #spin #follow{width:5.46rem}
+  #hud #radio,#hud:has(#district:not([hidden])) #radio{top:calc(var(--pad) + 12.22rem)}
+  #hud #arsenal .weapon kbd{display:none}
+  #hud #circle,#hud #tactics,#hud #damage{height:2.78rem;bottom:10.72rem}
+  #hud #kitNow{height:2.56rem}
+  #hud #damageAlarm{bottom:13.8rem}
+  #hud #autoguns,#hud #bomb{height:2.49rem;right:19.12rem;min-width:10rem}
+  #hud #bomb{bottom:6rem}
+  #hud #autoguns{bottom:8.63rem}
+  #stage:has(#hud:not([hidden])) #tools button{width:2.8rem;height:2.8rem}
+  #hud .points{right:14.17rem}
+  #hud #rescueTrack{top:4.16rem}
+  #hud #feedRail{top:2.32rem}
+  #hud #arsenal .weapon em{font-size:.71rem}
+  #hud #arsenal .weapon span{font-size:.97rem}
+  #hud #lesson button{min-height:2.25rem}
+  #hud #lesson{bottom:11rem}
+}

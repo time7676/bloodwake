@@ -840,7 +840,9 @@ function makeTheater(T,canvas,images,world,prefs){
   }
   const pressure={count:0,values:new Float32Array(20)};
   function wave(point,r,duration,flat=false){
-    if(!prefs.motion||!point||r<=0)return;
+    // One invalid front can turn every sample in the refraction pass into the same texel.
+    if(!prefs.motion||!point||!Number.isFinite(r)||r<=0||!Number.isFinite(duration)||duration<=0)return;
+    if(!Number.isFinite(point.x)||!Number.isFinite(point.y)||!Number.isFinite(point.z))return;
     const last=ripples[ripples.length-1];
     if(last&&last.t<.055&&last.point.distanceToSquared(point)<900){
       if(last.r>=r)return;
@@ -856,11 +858,12 @@ function makeTheater(T,canvas,images,world,prefs){
       const w=ripples[i];
       w.t+=dt;
       const q=w.t/w.duration;
-      if(q>=1){ripples.splice(i,1);continue}
+      if(!Number.isFinite(q)||q<0||q>=1){ripples.splice(i,1);continue}
       if(pressure.count===5)continue;
       const [x,y]=project(w.point);
       const end=clamp(w.r*scale,36,560);
       const radius=end*(1-(1-q)**2.15);
+      if(!Number.isFinite(x)||!Number.isFinite(y)||!Number.isFinite(radius))continue;
       if(x+radius<-44||x-radius>1644||y+radius<-44||y-radius>944)continue;
       const strength=clamp(end*.083,2.8,12)*Math.min(q*13,1)*(1-q)**1.35;
       const j=pressure.count++*4;

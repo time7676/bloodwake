@@ -183,7 +183,7 @@ function makeWreck(T,scene,prefs,fx){
     fx.blast(p,force,'wreck');
     fx.ink.hit(p,force*1.2,core?'breakup':floor?'quake':r>51?'bomb':'kill');
     if(core||floor){
-      fx.wave(p,force*(floor?2.1:2.58),'#ff9855',core?1.57:.92,floor);
+      fx.wave(p,force*(floor?2.1:2.58),core?1.57:.92,floor);
       fx.shake((core?8:4)*(w.primary?1:.6));
       fx.sound(core?'boom':'stomp');
     }else if(i===0||i===4||i===8||i===13){

@@ -40,7 +40,7 @@ function launchPanel(){
   textAt('firstWatch',registry[ship]+'   /   '+ships[ship][1]+'     ·     '+playerName);
   textAt('planText',planning?'Quick launch':'Mission setup');
   textAt('mapObjective',!planning&&!current?
-    ['Stop '+strainNames[strain],'Destroy Red Crown','Destroy '+strainNames[strain]+' and the cruiser'][operation]+' before '+theaterLimits[prefs.difficulty].city+' buildings fall. Save the ferries.':missions[current].objective);
+    ['Stop '+strainNames[strain],'Destroy Red Crown','Destroy '+strainNames[strain]+' and the cruiser'][operation]+' before '+theaterLimits[prefs.difficulty].city+' buildings fall. Protect Mina’s ferry, Lantern Six.':missions[current].objective);
   button('deploy').innerHTML=badge('play')+(planning?'Mission briefing':'Launch mission')+badge('go');
   paintIcons(button('deploy'));
   fx.prime(current+1,ship,operation);
@@ -70,21 +70,21 @@ async function radioVoice(i){
     voiceNode=line;
   }catch{voiceFile=null}
 }
-let seen=0,lesson=0,lessonDelay=0,lessonClick=false,alarmAt=0,nextCall=0,readiness=0,warned=false;
+let seen=0,lesson=0,lessonDelay=0,lessonInput=0,alarmAt=0,nextCall=0,readiness=0,warned=false;
 function bridgeSave(){return {seen,lesson,warned}}
 function resetBridge(data){
   signalTime=repairTime=wingTime=-1;wingPrevious=s.reloadWing;
   seen=data?.seen|0;lesson=data?.lesson|0;warned=!!data?.warned;
-  lessonDelay=0;lessonClick=false;alarmAt=0;nextCall=7;readiness=0;
+  lessonDelay=0;lessonInput=0;alarmAt=0;nextCall=7;readiness=0;
   radioEnd=-1;$('radio').hidden=true;
 }
 function endLesson(){
   lesson=4;prefs.tutorial=0;$('lesson').hidden=true;save();
 }
 const instructions=[
-  ['Steer with W A S D. Move before opening fire.','Drag on the left to steer your ship.'],
-  ['Point at an enemy and click to fire.','Tap an enemy to fire the selected gun.'],
-  ['Aim at an enemy and hold Space for a barrage.','Tap Aim barrage, then tap the enemy.'],
+  ['Steer with WASD or arrows. Scroll or pinch to zoom.','Drag on the left to steer your ship.'],
+  ['Point at an enemy. Click a marked part to fire.','Tap a contact on the right to aim and fire.'],
+  ['Hold Space to fire all ready guns at your cursor.','Tap Aim barrage, then tap the enemy.'],
   ['Press E to block incoming fire for 2.4 seconds.','Tap Shield to block fire for 2.4 seconds.']
 ];
 function bridgeHud(){
@@ -106,7 +106,7 @@ function bridgeHud(){
   $('lesson').hidden=!(mode==='battle'&&prefs.tutorial&&lesson<4&&!low);
   if(!$('lesson').hidden){
     textAt('lessonCount','Flight 0'+(lesson+1)+' / 04');
-    textAt('lessonText',lesson===1&&s.quiet&&s.transit<6?'Cruise ahead. Watch for movement on the horizon.':lesson===1&&!touch?'Hover over a target. Click a marked part to fire.':instructions[lesson][+touch]);
+    textAt('lessonText',lesson===1&&s.quiet&&s.transit<6?(touch?'Watch for the first contact.':'Shift-drag to pan. Press H to follow your ship.'):instructions[lesson][+touch]);
   }
 }
 function quickRepair(){
@@ -159,10 +159,14 @@ function bridgeTick(dt){
     });
     if(target){introduce(target);return}
   }
-  lessonDelay+=dt;
-  if(prefs.tutorial&&lesson<4&&lessonDelay>.65){
-    const done=[stick||['KeyW','KeyS','KeyA','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].some(k=>pressed.has(k)),focus||lessonClick,(pressed.has('Space')&&aim)||barrage,s.pulse>0][lesson];
-    if(done){lessonDelay=0;lessonClick=false;if(++lesson===4)endLesson()}
+  if(prefs.tutorial&&lesson<4){
+    lessonDelay+=dt;
+    if(s.pulse>0)lessonInput|=8;
+    if(!s.quiet&&lesson===0)lessonInput|=1;
+    if(lessonDelay>.65&&(lessonInput&(1<<lesson))){
+      lessonDelay=0;
+      if(++lesson===4)endLesson();
+    }
   }
   const now=+(s.cannon<=0)+2*(s.salvo<=0)+4*(s.charge>=1)+8*(s.fish<=0&&s.arc<=0);
   const readyNow=now&~readiness;

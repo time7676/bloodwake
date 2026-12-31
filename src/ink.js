@@ -30,6 +30,7 @@ function makeInk(c,prefs={}){
   const shard=new Path2D('M-1 -.1L-.56 -.89L.53 -.72L1 .26L.46 .77L-.66 .53Z');
   const chip=new Path2D('M-1 -.1L-.56 -.89L.53 -.72L.15 -.11L-.61 .12Z');
   function hit(point,radius,kind){
+    if(!point?.isVector3||![point.x,point.y,point.z,radius].every(Number.isFinite))return;
     if(kind==='cannon'&&radius>100)kind='torpedo';
     const ruin=kind==='ruin'||kind==='quake',grand=kind==='breakup';
     const r=max(7,min(radius,186)),merge=ruin?76:kind==='cannon'?46:23;
@@ -180,6 +181,29 @@ function makeInk(c,prefs={}){
     }
     return best;
   }
+  function bridgeContact(f,x,y,project,scale){
+    const kind=f.kind==='missile'?2:f.kind==='torpedo'?4:f.kind==='cannon'?3:0;
+    if(!kind||f.t>=.092||!full())return;
+    if(!f.t&&!f.tail){
+      // The simulation retires a round on entering the collision volume. Carry its last visible
+      // trail to the actual impact without stealing a trail from a round still in flight.
+      let near=180*180;
+      for(const p of prior){
+        if(p.kind!==kind||p.used||history.some(o=>o.path===p.path))continue;
+        const d=p.head.distanceToSquared(f.p);
+        if(d<near){near=d;f.tail=p}
+      }
+      if(f.tail)f.tail.used=true;
+    }
+    if(!f.tail)return;
+    const [u,v]=project(f.tail.head),dx=x-u,dy=y-v,length=Math.hypot(dx,dy);
+    if(length<2.4||length>min(150,183*scale))return;
+    f.dir=Math.atan2(dy,dx);
+    const fade=(1-f.t/.092)**1.45;
+    const width=min(6,max(1.7,(kind===4?10:7)*scale));
+    dash(u-x,v-y,f.dir,length,width*1.96,colors[f.kind][1],fade*.84);
+    dash(u-x,v-y,f.dir,length,width,colors[f.kind][2],fade);
+  }
   function energy(ray,project,scale){
     const {kind,from,to,t,life,width}=ray;
     if(!kind||!from||!to)return;
@@ -300,7 +324,6 @@ function makeInk(c,prefs={}){
     let birth=tracks.get(path);
     if(birth===undefined){
       birth=time;tracks.set(path,time);
-      if(kind>0&&kind<5&&path.length<5)muzzleFlash(path[path.length-1],path[0],kind);
     }
     // Anchor the exhaust behind the actual warhead. Leave the fins and nose visible.
     c.save();c.translate(x,y);c.rotate(heading);c.scale(scale,scale);
@@ -318,7 +341,7 @@ function makeInk(c,prefs={}){
       imprint(rocket,'#fe2716',.95);c.scale(.64,.51);imprint(rocket,'#ffd7a4');
     }
     c.restore();
-    if(kind!==1)history.push({x,y,angle:heading});
+    if(kind!==1)history.push({x,y,angle:heading,kind,head:path[0],path});
     if(missile||heavy){
       const flash=(time-birth)*6;
       if(flash<1){
@@ -397,6 +420,7 @@ function makeInk(c,prefs={}){
         const detail=live.length-i>13?3:live.length-i>8?2:1;
         c.save();c.translate(x,y);
         if(f.dir===null)f.dir=direction(x,y,f);
+        bridgeContact(f,x,y,project,scale);
         contact(f,r,detail);
         c.restore();
       }
