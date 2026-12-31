@@ -334,7 +334,7 @@ function makeInk(c,prefs={}){
 
     }else if(missile||heavy){
       const shade=heavy?colors.torpedo:colors.missile;
-      c.translate(heavy?-23:-14,0);c.scale((heavy?.87:.46)*(1+.14*sin(floor(time*24)*3.7)),heavy?.72:.46);
+      c.translate(heavy?-23:-14,0);c.scale((heavy?.87:.34)*(1+.14*sin(floor(time*24)*3.7)),heavy?.72:.32);
       imprint(rocket,shade[0],.82);c.scale(.92,.72);imprint(rocket,shade[1]);c.scale(.86,.56);imprint(rocket,shade[2]);
     }else if(kind===1){
       c.scale(.71,.63);
@@ -345,7 +345,7 @@ function makeInk(c,prefs={}){
     if(missile||heavy){
       const flash=(time-birth)*6;
       if(flash<1){
-        dash(u,v,heading+PI,scale*(heavy?84:42),8*(1-flash),heavy?'#6aeaff':'#ffcc92',1-flash);
+        dash(u,v,heading+PI,scale*(heavy?84:30),(heavy?8:4.5)*(1-flash),heavy?'#6aeaff':'#ffcc92',1-flash);
       }
     }
   }

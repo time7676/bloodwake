@@ -153,6 +153,10 @@ priv fn allies(mut s: Flagship, mut enemies: [Alien], mut events: [Signal], dt: 
         }
     }
     if s.mech > 0.0 && s.mech < 11.25 && s.partner <= 0.0 {
+        if s.frame == 3 || s.frame == 4 {
+            support_volley(mut s, mut enemies, mut events, bonus)
+            return
+        }
         let i = choose(enemies, s.x, s.y, s.lock, true, s)
         if i < enemies.len() {
             let e = enemies[i]

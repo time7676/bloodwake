@@ -1,4 +1,4 @@
-# Bloodwake 1.2.3 flight manual
+# Bloodwake 1.3.0 flight manual
 
 [Play online](https://time7676.github.io/bloodwake/) · [Back to Bloodwake](README.md) · [First flight](#play-offline) · [Controls](#controls) · [Missions](#missions-and-contracts) · [Shipyard](#shipyard-and-engineering) · [Save slots](#saves-and-limits) · [Build from source](#build-from-source)
 
@@ -44,7 +44,7 @@ The game includes the music, radio audio, fonts and artwork. For the browser ver
 2. On Earth, select **Launch mission** to go straight into city defense. New pilots start on **Cadet** with automatic cannon fire. If you want to customize the flight, open **Mission setup**. Drag Earth to rotate and scroll to zoom. Choose mission **1** for the full campaign or jump to **2** or **3**. For a first flight, try **JP** and **First watch**.
 3. For more options, choose **Mission setup → Mission briefing**. Pick **Kaiju**, keep **Ash Titan** and try **Overdrive** to speed up your opening volley. Then select **Launch mission**. Each briefing offers one free [supply package](#mechs-power-and-armory).
 4. Fly with **WASD** or press **C** to circle the boss. Press **1** and click it to lock the cannon. Press **2** and click again to guide your missiles. Aim and hold **Space** for a barrage. It can spend your rail charge, so keep **5** in reserve if a district strike is imminent.
-5. Watch your hull and the **District damage** meter separately. Press **5** and click the kaiju while it charges a district strike. A railgun hit before the countdown ends protects the city. If your hull drops to 35% or less, an alarm reminds you to press **K** to repair.
+5. Watch your hull and the **District health** meter separately. Press **5** and click the kaiju while it charges a district strike. A railgun hit before the countdown ends protects the city. If your hull drops to 35% or less, an alarm reminds you to press **K** to repair.
 
 **Flight tutorial.** Four prompts cover steering, firing, barrage and shielding. Finish the prompts or select **Skip** to turn them off for this pilot. To repeat them, open **Settings → Flight tutorial → On** on Earth or from the pause menu.
 
@@ -74,7 +74,9 @@ The game includes the music, radio audio, fonts and artwork. For the browser ver
 | T | Toggle automatic cannon fire. If Gun lock is active, T releases it and turns automatic fire off. Weapons 2–5 require your aim. |
 | Q | Cycle automatic Gatling, automatic flak and manual laser. Hold fire over a contact to use the laser. |
 | E | Refill the shield, clear incoming shots and block damage for 2.4 seconds. |
-| R | Launch the equipped mech for 12 seconds. |
+| U or Fleet bay | Pause to inspect units, choose support or deploy. Also available on Earth and from the pause menu. |
+| R | Launch the equipped unit for 12 seconds. |
+| I or Mark | Mark a visible contact in range for the cannon. Press I again to cycle. |
 | B, then click | Mark a five-bomb run. Press B again or Esc to cancel before committing. |
 | K | Spend one repair kit immediately for up to 165 hull. A full hull uses no kit. |
 | V | Pause for damage control. Click a station or subsystem to repair with a kit. Press V again to return. |
@@ -95,6 +97,10 @@ The game includes the music, radio audio, fonts and artwork. For the browser ver
 **Upper right.** The chain bar counts down 2.4 seconds from each kill. Keep it alive with small targets. Kills three, six and nine each add 12 percentage points of rail charge, capped at full. Try **4** against a tight formation while **5** is recharging. Look for **Rail boost** or **Rail ready**. The three Lantern marks above the wing readout track the rescue across missions.
 
 ### Targets and weak points
+
+**Cannon tracking.** Press I with a clear view. The first mark favors the gold threat, then exposed contacts, then capital ships. Further presses cycle through visible contacts within 1,650 m. Hold the cannon trigger on a part to keep tracking while the ship or camera moves. Drag away to aim freely. Press L to release. Missiles, torpedoes, arc and railgun still require a firing order.
+
+**Hit feedback.** Numbers show damage actually taken, limited by remaining hull. Quick hits on the same contact add together. A cross marks a hit, CORE HIT identifies a precision hit and DOWN confirms a kill. Open armor gives a separate 2.5× BREACH cue with a short metallic crack. Turn off damage numbers to retain just the cross and sound. Disable cinematic motion to remove camera shake and screen ripples.
 
 **Mark a contact.** Hover over an enemy to see its name and health. RANGE means you need to move closer. Click to fire and pin it. The white rings turn red over a contact. Brackets close around the mark and the label changes from ENEMY to TGT. A mark made with gun **1** also keeps that cannon firing after you let go. Use **L** to clear the mark, or fire at another contact to change targets. With automatic fire enabled by **T**, the cannon can find another target on its own.
 
@@ -146,7 +152,7 @@ Losing the hull ends the mission. An intact flagship can still lose the city or 
 | Pacific Arc clearance time after the 40-second defense | 36 s | 26 s | 18 s |
 | Sunda Rift breach deadline from engagement | 210 s | 180 s | 150 s |
 
-**City defense.** District damage counts lost buildings. Reach the limit and the evacuation fails, even if you have full hull. The bonus is a separate goal. Finish with fewer than 220 buildings lost for 200 CR. Footsteps, strikes, heavy impacts and your own bombs can level buildings. Operational ground batteries intercept inbound fire. Allied fighters and ground crews support your attack. Up to 16 tanks fire from roads during kaiju encounters. Their shots are cosmetic and never change damage or score.
+**City defense.** District health starts at 100%. Each fallen building consumes one point of the remaining loss allowance. At zero the evacuation fails, even if you have full hull. The bonus is a separate goal. Finish with fewer than 220 buildings lost for 200 CR. Footsteps, strikes, heavy impacts and your own bombs can level buildings. Operational ground batteries intercept inbound fire. Allied fighters and ground crews support your attack. Up to 16 tanks fire from roads during kaiju encounters. Their shots are cosmetic and never change damage or score.
 
 | Contract | Objective |
 | --- | --- |
@@ -247,10 +253,10 @@ Choose **Line fleet** for the first three ships or **Specialists** for the last 
 | --- | ---: | ---: | ---: | ---: | ---: | --- |
 | Vanguard | 1 | Starter | 1,100 | 200 | 100% | Balanced speed and firepower |
 | Ironclad | 1 | 1,800 CR | 1,420 | 200 | 79% | 19% more ship weapon damage and reduced recoil |
-| Skylance | 1 | 2,400 CR | 880 | 255 | 122% | 80% more allied damage and 18-second mech cooldown |
+| Skylance | 1 | 2,400 CR | 880 | 255 | 122% | 80% more allied damage and 18-second support cooldown |
 | Vesper | 3 | 3,150 CR | 1,020 | 275 | 132% | 7.5% more ship weapon damage, 28% more rail damage and 32% shorter rail recharge |
 | Citadel | 5 | 4,250 CR | 1,810 | 320 | 72% | 15% more ship weapon damage, 22% more cannon damage, 15% shorter cannon reload and reduced recoil |
-| Eidolon | 7 | 5,400 CR | 1,210 | 310 | 106% | 2.15× allied damage and 15-second mech cooldown |
+| Eidolon | 7 | 5,400 CR | 1,210 | 310 | 106% | 2.15× allied damage and 15-second support cooldown |
 
 ### Escorts
 
@@ -262,9 +268,26 @@ Choose **Line fleet** for the first three ships or **Specialists** for the last 
 | Lumen · Shield tender | 4 | 2 | 1,850 CR | Restores 24 shield and deals 32 damage per pulse against a target. |
 | Maul · Siege destroyer | 6 | 3 | 2,700 CR | Deals 228 damage to a target and nearby enemies. |
 
-### Mechs, power and armory
+### Fleet bay
 
-- **Mech bay** offers Raptor for rapid single-target fire, Bastion for area damage and Kestrel for 9 shield restored per hit.
+Press **U**. Select a unit and choose **Equip** for a later launch. In battle, **Deploy** or **R** launches immediately when ready. Use the number keys or arrows to browse, **Enter** to equip, and **Esc** or **U** to return. Select **Inspect 3D** to rotate any of the 27 entries and **Action** to see it move.
+
+Each launch lasts 12 seconds including arrival. The shared timer runs from launch for 24 seconds, 18 with Skylance or 15 with Eidolon. You can change units once the previous team withdraws. Switching preserves the timer. All five units are available to new pilots. Permanent escorts still require commissioning.
+
+| Reserve | Base attack | When to launch |
+| --- | --- | --- |
+| Raptor | 41 every 0.21 s | Pin a fast, lightly armored target. |
+| Bastion | 109 every 0.78 s | Catch contacts within 320 m of a blast. Bastion switches to flight propulsion in orbit. |
+| Kestrel | 52 every 0.50 s | Recover 9 shield per hit while you focus on survival. |
+| Halberd | 3 × 84 every 1.40 s | Mark a subsystem for a concentrated broadside. Without a mark the frigate seeks a capital ship. |
+| Petrel | 3 × 56 every 0.90 s | Split three corvettes across up to three contacts. Each deals double damage to the gold threat and half to capital ships. |
+
+![Petrel taking station in low orbit](docs/wing.jpg)
+
+**Watch the enemy.** Tetsu plants its legs to fire and cannot engage inside 360 m. Tsubame dives, fires a pair and turns away. Hōrai fires three guns in succession before reloading. Hit these units during **OPEN ×2.5** to exploit their exposed armor. Time the arrival of your shells. Walking enemies stay on the surface.
+
+### Power and armory
+
 - **Power routing** gives one bonus. Gunnery adds 10% gun damage, Barrier adds 135 shield capacity and Command adds 45% allied damage.
 - **System blueprints** open eight stations. Inspect rotates the selected hull or component. Cutaway shows its location, condition and stats. Drag the schematic or focus it and use the left and right arrows.
 - **Fleet upgrades** have five ranks per system, costing 300, 520, 740, 960 and 1,180 CR. Check the next-rank preview before spending credits. Upgrades, installed weapon models and station condition carry across hulls. Buying a model unlocks it for that station. Reinstalling an owned model is free.
@@ -330,6 +353,9 @@ From the repository root, install Playwright for tests. The game itself runs off
 
     npm install --no-save --package-lock=false playwright@1.59.1
     npx playwright install --with-deps chromium webkit
+    node tests/formation.cjs
+    node tests/rivals.cjs
+    node tests/sortie.cjs
     node tests/slots.cjs
     node tests/targeting.cjs
     node tests/lantern.cjs
@@ -340,6 +366,8 @@ From the repository root, install Playwright for tests. The game itself runs off
     node tests/guard.cjs
     node tests/refit.cjs
     node tests/recovery.cjs
+
+The formation and rivals tests run with Node alone. They cover animated mounts, fracture cycles, hostile firing patterns, exposed hulls, replays and two campaign routes. The sortie test renders the fleet directory, issues orders, switches units, restores a live deployment and measures district health.
 
 Use `node tests/slots.cjs chrome` to test an installed copy of Google Chrome. Use `node tests/targeting.cjs chrome` to verify head and engine locks with mouse clicks. Each run uses isolated browser storage. The suite exercises pilot switching, checkpoints, camera recovery, active shots, refits and damaged saves.
 

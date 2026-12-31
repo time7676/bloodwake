@@ -7,7 +7,7 @@ const sfx = (() => {
     hover:.05, gun:.105, rail:.47, missile:.12, enemy:.11, burst:.114, gore:.13,
     impact:.15, shield:.16, alarm:.7, radio:.17, cannon:.37, torpedo:.29,
     deploy:.4, arc:.16, laser:.11, roar:1.8, buy:.095, flak:.17,
-    railCharge:.72, railHit:.56, stomp:.41, armorHit:.135, boom:.51
+    railCharge:.72, railHit:.56, stomp:.41, armorHit:.135, breach:.34, boom:.51
   };
   const clamp = (v, min = 0) => Math.min(1, Math.max(min, Number(v) || 0));
   const adjust = (node, v, time) => {
@@ -282,6 +282,14 @@ const sfx = (() => {
         for(const t of [.09,.151,.228,.293]){
           hiss(2470*j,420,.204,.245-t*.52,t,.003,1.6,'bandpass');
         }
+        break;
+      case 'breach':
+        clang(.74);
+        sweep(158*j,39,.29,.26,0,.004);
+        hiss(3380,640,.145,.41,.008,.002);
+        sweep(1100*j,530*j,.19,.08,.032,.002,'triangle');
+        sweep(1640*j,815*j,.16,.042,.081,.002,'triangle');
+        rumble(.37,.048,1.26);
         break;
       case 'armorHit':
         clang(1);

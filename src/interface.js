@@ -53,7 +53,7 @@ function bridge(wasm,layout) {
       const get=name=>buffers[0][ship.fields.findIndex(([k])=>k===name)];
       const modules=get('modules');
       if(modules>31||((modules&16)&&(kind!=='battle'||get('sector')!==3||get('lantern')!==7)))return false;
-      if(get('lantern')>7||get('phase')!==(kind==='refit'?2:1)||![1,2,3].includes(get('sector'))||get('ship')>5||get('difficulty')>2||get('strain')>2||get('districtID')>7)return false;
+      if(get('lantern')>7||get('phase')!==(kind==='refit'?2:1)||![1,2,3].includes(get('sector'))||get('frame')>4||get('ship')>5||get('difficulty')>2||get('strain')>2||get('districtID')>7)return false;
       groups.forEach((g,i)=>new Uint32Array(api.memory.buffer,g.ptr,g.n*g.width).set(buffers[i]));
       return true;
     },
@@ -67,6 +67,8 @@ function bridge(wasm,layout) {
       if(data.clearances==null&&p.victories)mem[profile.fields.findIndex(([k])=>k==='clearances')]=1;
       if(p.gunnery+p.fortify+p.flux+p.helm>p.level)api.bw_train(profile.ptr,4);
     },
+    support:id=>api.bw_support(ship.ptr,id),
+    exposed:i=>api.bw_exposed(aliens.ptr+i*aliens.width*4),
     points:()=>api.bw_points(profile.ptr),
     train:i=>api.bw_train(profile.ptr,i),
     armor:i=>api.bw_armor(profile.ptr,i),

@@ -91,7 +91,7 @@ function engSpecs(data,delta=0,model=engState.model){
     'Aim to guide three heavy warheads to one target.',
     'Aim first. Chains to six more targets. Deals '+Math.round(386*damage*power)+' damage to bosses.',
     'Pierces every target along the firing line.',
-    'Deploy a mech every '+(hull===5?15:hull===2?18:24)+' seconds. Lost units return after 14 seconds.',
+    'Deploy support every '+(hull===5?15:hull===2?18:24)+' seconds. Lost units return after 14 seconds.',
     'Gatling and flak fire automatically. Aim to fire the laser.'
   ];
   if(!battle&&i===0&&p.fortify===3)details[i]+=' Bulkhead adds 20 hull per rank.';

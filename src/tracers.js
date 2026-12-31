@@ -233,10 +233,10 @@ function makeTracers(T,scene){
     for(let i=0;i<min(emitted,limit);i++){
       const p=residues[i];
       if(p.t>1)continue;
-      const f=p.t+=dt/(p.heavy?1.15:1.56);
+      const f=p.t+=dt/(p.heavy?1.15:.76);
       if(f>=1)continue;
       smokePos.setXYZW(size,p.x,p.y,p.z,p.phase);
-      smokePhase.setXYZW(size,f,p.heavy?1:0,p.heavy?1.22:1,p.heavy?.69:.8);
+      smokePhase.setXYZW(size,f,p.heavy?1:0,p.heavy?1.22:.61,p.heavy?.69:.57);
       size++;
     }
     exhaust.visible=size>0;driftGeo.instanceCount=size;
@@ -310,10 +310,10 @@ function makeTracers(T,scene){
     for(const {path,kind} of shots){
       if(!path?.length)continue;
       const last=path.length-1,tone=tones[kind]||tones[3],jet=kind===2||kind===4;
-      const radius=kind===1?8.8:kind===2?8.4:kind===4?14:7.6;
+      const radius=kind===1?8.8:kind===2?4.9:kind===4?14:7.6;
       if(jet)emit(path,kind===4);
       else if(kind===3||kind===1)shellMark(path,kind);
-      const span=kind===4?148:kind===2?93:kind===1?122:176;
+      const span=kind===4?148:kind===2?58:kind===1?122:176;
       let d=0;
       for(let i=0;i<last&&n<count&&d<span;i++){
         const head=path[i],tail=path[i+1],dist=head.distanceTo(tail);

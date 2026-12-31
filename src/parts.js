@@ -173,13 +173,14 @@ function makeParts(T,c,project,prefs){
     const dots=[];
     for(const m of units.values()){
       const incoming=m.id===raidID;
-      if(m.e.kind>3||m.id===pinned||m.id===under||(!incoming&&m.id===autoID))continue;
+      if(m.e.kind>3||m.id===pinned||m.id===under||(!incoming&&!m.exposed&&m.id===autoID))continue;
       const {x,y}=m;
       if(x<0||x>1600||y<0||y>900||!incoming&&dots.some(p=>hypot(p.x-x,p.y-y)<34))continue;
       dots.push(m);
       const r=clamp(m.e.size*scale*.45,11,22);
       c.save();c.globalAlpha=incoming?1:.79;
-      diamond(x,y,incoming?r+5:r,incoming?"#ffc048":white,incoming);
+      diamond(x,y,incoming?r+5:r,incoming?"#ffc048":m.exposed?"#ffe19d":white,incoming||m.exposed);
+      if(m.exposed&&x>100&&x<1500&&y>102&&y<735)caption(x,y-r-5,'OPEN','×2.5','#ffb147',m.e.hp/max(m.e.armor,1));
       c.restore();
     }
   }
@@ -321,7 +322,7 @@ function makeParts(T,c,project,prefs){
     }
     const hp=e.hp/max(1,e.armor);
     const labelY=y0-(big?20:30)-slide*6;
-    const label=name;
+    const label=m.exposed?name+'  ×2.5':name;
     if(!secondary&&cx>10&&cx<1590)caption(cx,labelY<92?y1+46:labelY,status,label,far?muted:orange,e.kind===4?null:hp);
     if(id&&big&&!secondary&&focus.x>0&&focus.x<1600&&focus.y>0&&focus.y<900){
       const dead=health[id]===0;
@@ -340,5 +341,5 @@ function makeParts(T,c,project,prefs){
     }
     c.restore();
   }
-  return {bridge,zones,pick,draw,watch,pointer,autoLock};
+  return {bridge,zones,pick,draw,watch,pointer,autoLock,tags};
 }

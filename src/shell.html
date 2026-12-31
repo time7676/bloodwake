@@ -66,7 +66,7 @@
       </section>
       <button data-action="return" class="minor"><i data-icon="back"></i>Main menu</button>
     </div>
-    <section id="mapExtras"><button data-action="archive" data-value="0">Fleet archive</button><button data-action="help">How to play</button></section>
+    <section id="mapExtras"><button data-action="sortie" class="bayLink">Fleet bay &nbsp; U</button><button data-action="archive" data-value="0">Fleet archive</button><button data-action="help">How to play</button></section>
     <div id="mapHelp">Drag to rotate &nbsp; / &nbsp; Scroll or pinch to zoom</div>
     <div id="mapControls"><button class="minor" data-action="less" aria-label="Zoom out">−</button><button class="minor" data-action="track" aria-label="Center target"><i data-icon="target"></i></button><button class="minor" data-action="more" aria-label="Zoom in">+</button></div>
   </div>
@@ -81,7 +81,7 @@
       <div class="tiny"><span id="sector"></span><span id="distance"></span></div>
       <div id="place"></div><div class="objective"><div id="goal"></div><span id="ruins"></span></div><div class="line"><u id="progress"></u></div>
     </div>
-    <div id="district"><span>District damage</span><b id="districtCount"></b><div><u id="districtBar"></u></div></div>
+    <div id="district"><span>District health</span><b id="districtCount"></b><div role="meter" aria-label="District health" aria-valuemin="0" aria-valuemax="100"><u id="districtBar"></u></div></div>
     <button id="kitNow" data-action="quickRepair"><kbd>K</kbd><i data-icon="repair"></i><span id="kitLabel"></span><b id="kitStock"></b></button>
     <div id="damageAlarm" hidden></div>
     <section id="lesson" hidden><b id="lessonCount"></b><span id="lessonText"></span><button data-action="endLesson" title="Skip tutorial">Skip</button><button data-action="help" title="Flight controls (?)" aria-label="Flight controls">?</button></section>
@@ -90,7 +90,9 @@
       <strong id="lanternGoal"></strong>
       <div id="wingLine"><b id="wingCrew"></b><span id="wingStatus"></span></div>
       <div id="guardState" hidden><span>Mina’s guard</span><b>Armed</b></div>
+      <button id="supportOrder" data-action="sortie" title="Choose support and inspect hostile units (U)"><kbd>U</kbd><span>Fleet bay</span><b id="reserveName"></b></button>
       <div id="contactKeys">
+        <button id="markNext" hidden data-action="markNext" title="Cycle visible contacts for the ballistic gun (I)"><kbd>I</kbd> Mark</button>
         <button id="scout" hidden data-action="scout" title="Inspect the next contact without firing (J)"><kbd>J</kbd><span id="scoutText">Scout</span></button>
         <button id="clearMark" hidden data-action="clearMark" title="Release marked target (L)"><kbd>L</kbd>Clear mark</button>
       </div>
@@ -117,6 +119,7 @@
     <div id="hostile" hidden><span>HELIX  /  KAGERŌ</span><div class="line"><u id="hostileHp"></u></div></div>
     <div id="boss" hidden><div class="tiny"><span id="bossName">Onyx</span> <b id="bossValue"></b></div><div class="line"><u id="bossHp"></u></div></div>
   </div>
+  <div id="deployStrip" hidden><div class="unitImage" id="launchImage"></div><div><small>Unit launched</small><strong id="unitCall"></strong><span id="unitRole"></span></div></div>
   <button id="encounter" hidden type="button" data-action="skipIntro" aria-label="Skip enemy introduction">
     <div class="introTop">PACIFIC GUARD &nbsp; // &nbsp; CONTACT REPORT</div>
     <div class="introBand"><small id="introClass"></small><strong id="introName"></strong><span id="introKana" lang="ja"></span><em id="introIntel"></em></div>

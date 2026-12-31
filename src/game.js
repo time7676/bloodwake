@@ -16,10 +16,10 @@ const prefs={...initialPrefs,...saved?.prefs};
 const ships=[
   ['iso','Vanguard','1,100 hull. Balanced power and handling.'],
   ['heavy','Ironclad','1,420 hull. +19% damage, −21% speed.'],
-  ['carrier','Skylance','880 hull. +22% speed, +80% allied damage. Mech reloads in 18s.'],
+  ['carrier','Skylance','880 hull. +22% speed, +80% allied damage. Support reloads in 18s.'],
   ['vesper','Vesper','+28% rail damage. Rail charges in 68% of normal time.'],
   ['citadel','Citadel','+22% cannon damage. 15% shorter reload. Heavy armor.'],
-  ['eidolon','Eidolon','Allies deal 115% more damage. Mech reloads in 15s.']
+  ['eidolon','Eidolon','Allies deal 115% more damage. Support reloads in 15s.']
 ];
 const chassis=[
   ['Interceptor',7,22,36,[77,82,56]],['Siege carrier',11,22,144,[100,65,56]],['Flight carrier',8,20,36],
@@ -37,7 +37,7 @@ const slots=[
   ['5','rail','Railgun',4,'charge',1,'Piercing beam through the target'],
   ['Q','turret','Sub guns',128,'sub',1,'Gatling and flak auto • laser on aimed fire'],
   ['E','pulse','Shield',2,'pulse',13,'Clear shots and block damage for 2.4 seconds'],
-  ['R','mech','Mech',256,'drop',24,'Deploy a giant robot for 12 seconds']
+  ['R','mech','Support',256,'drop',24,'R to deploy for 12 seconds. U to change unit.']
 ];
 const mods=[['cannon','Hot barrels','+25% damage from ship weapons.'],['shield','Bulwark','+250 hull and +160 shield capacity.'],['rocket','Swarm bay','18 missiles every 6s instead of 12 every 8s.'],['wing','Escort wing','Two extra fighters cover your flanks.']];
 const subs=['Gatling','Flak','Laser'];
@@ -105,6 +105,7 @@ function screen(state){
   if(state!=='battle')stopIntro();
   if(state!==mode)stopRadio();
   mode=state;release();
+  if(mode!=='battle')$('deployStrip').hidden=true;
   $('mapUI').classList.toggle('live',state==='overview');
   button('deploy').innerHTML=badge(state==='overview'?'target':'play')+(state==='overview'?'Back to battle':'Mission briefing')+badge('go');
   paintIcons(button('deploy'));
@@ -135,10 +136,11 @@ function pause(){
 }
 function pauseMenu(){
   dialog('pause','Mission 0'+s.sector+'  /  '+missions[s.sector-1].zone,'Paused',
-   cmd('resume','Resume','play',true)+cmd('damage','Damage control','repair')+cmd('help','How to play','book')+cmd('settings','Settings','gear')+cmd('saveHome','Save & return','credit')+cmd('quit','Abandon campaign','back'));
+   cmd('resume','Resume','play',true)+cmd('sortie','Fleet bay','mech')+cmd('damage','Damage control','repair')+cmd('help','How to play','book')+cmd('settings','Settings','gear')+cmd('saveHome','Save & return','credit')+cmd('quit','Abandon campaign','back'));
 }
 function back(){
   sfx.play('back');
+  if(page==='sortie'){closeBay();return}
   if(page==='pilotName'||page==='resetPilot'){profileMenu();return}
   if(page==='dock'&&resumePage==='academy'){academy();return}
   if(page==='academy'&&mode==='end'){results();return}
@@ -164,7 +166,7 @@ function help(){
       ['C / G','C circles a boss. G opens the tactical map. Click its grid to fly there.']
     ]],
     ['target','Gunnery',[
-      ['Click','Aim and fire. Click a contact to mark it. L clears the mark.'],
+      ['Click / I','Click to mark and fire. I cycles cannon marks. L clears.'],
       ['1 – 5','Choose a gun. The cannon tracks a mark. Aim the other guns yourself.'],
       ['Parts','Hover to find weak points. Hit the orange core with the railgun or laser.'],
       ['Space','Tap to fire a barrage. Hold to direct each shot with your cursor.'],
@@ -172,7 +174,7 @@ function help(){
     ]],
     ['shield','Support',[
       ['E','Block damage for 2.4 seconds. Watch for red strike warnings.'],
-      ['R','Deploy a mech for 12 seconds. Mark a target to focus allied fire.'],
+      ['U / R','U opens the fleet bay. R deploys selected support for 12s.'],
       ['B','Click a zone to drop five bombs. B cancels. Spare the city.'],
       ['K / V','K repairs up to 165 hull. V opens damage control to fix a system.'],
       ['Raid','Keep the gold target marked until destroyed to gain 2.4 s of protection.']
@@ -239,7 +241,7 @@ function dock(){
     <div class="dockTitle">System blueprints <small>+5% per extra matching custom model &nbsp; / &nbsp; +8% at 3 total main ranks with all guns ≥75%</small></div>
     <div class="ranks">${upgrades}</div>
     <div class="row bus"><label>Power routing</label>${options('bus',buses,prefs.bus)}<span class="fine">${busText[prefs.bus]}</span><b>${fleetPower(p.selected,p.fit).toFixed(2)}× GUNS</b></div>
-    <div class="row"><label>Mech bay</label>${options('frame',['Raptor','Bastion','Kestrel'],prefs.frame)}<span class="fine">${['Rapid fire on one target.','Blast rounds hit groups.','Restores 9 shield per hit.'][prefs.frame]}</span><button class="minor afford" data-action="back">Done</button></div>`,'dock');fx.preview();
+    <div class="row"><label>Support</label><button class="minor afford" data-action="sortie">Fleet bay &nbsp; / &nbsp; ${reserveUnit().name} &nbsp; ▸</button><span class="fine">${reserveUnit().role} &nbsp; / &nbsp; 12s deployment</span><button class="minor afford" data-action="back">Done</button></div>`,'dock');fx.preview();
 }
 function commendation(){
   const g=core.grade();
@@ -440,6 +442,7 @@ function frame(now){
 function runFlightFrame(now){
   const dt=clamp((now-last)/1000,0,.083);last=now;elapsed+=dt;
   if(mode==='home'&&!page)fx.title(elapsed);
+  if(page==='sortie'){renderBay(dt);requestAnimationFrame(frame);return}
   if(page==='hangar'){
     fx.dryDock($('serviceBay'),yardView,elapsed,dt);yardRead();
   }
@@ -495,6 +498,8 @@ function act(key,b){
   audioStart();
   if(key!=='back')sfx.play('select');
   const v=Number(b?.dataset.value);
+  if(key==='sortie'){openBay();return}
+  if(key.startsWith('unit-')){unitAction(key,v);return}
   if(key.startsWith('learn-')&&academyAction(key,v))return;
   if(key.startsWith('eng-')&&engineerAction(key,v))return;
   switch(key){
@@ -524,6 +529,7 @@ function act(key,b){
     case 'tactics':openTactical();break;
     case 'bomb':if(mode==='battle'&&!s.bomb){targeting=!targeting;paint=focus=false}break;
     case 'north':edge=null;fx.resetAngle();break;
+    case 'markNext':fx.cycleMark();break;
     case 'scout':case 'scoutRaid':scoutContact(key==='scoutRaid');break;
     case 'follow':edge=null;if(fx.free())tip('Following flagship',1.1);fx.follow();break;
     case 'deploy':if(mode==='overview')deploy();else if(mode==='map'){if(planning)briefing();else act('launch')};break;
@@ -612,6 +618,7 @@ function advanceToContact(){
   return true;
 }
 function arm(bit){
+  if(bit===256&&s.drop>0){tip(reserveUnit().name+'   /   '+(s.mech>0?'Deployed':'Ready in '+Math.ceil(s.drop)+'s'),1.25);return}
   if(bit===117){paint=!paint;targeting=false;barrage=0;return}
   if(bit&117){
     selectGun(bit);targeting=paint=false;barrage=0;
@@ -646,6 +653,8 @@ document.addEventListener('keydown',e=>{
     else if(!page||page==='pause')act('help');
     return;
   }
+  if(page==='sortie'){bayKeys(key);return}
+  if(key==='KeyU'&&['map','battle','pause'].includes(mode)&&(!page||['brief','dock','pause'].includes(page))){act('sortie');return}
   if(page==='refit'&&key==='Enter'){act('next');return}
   if(page==='brief'&&key==='Enter'){act('launch');return}
   if(page==='engineering'&&mode==='pause'&&key==='KeyV'){back();return}
@@ -662,6 +671,7 @@ document.addEventListener('keydown',e=>{
   }
   if(mode==='battle'){
     if(['KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowDown','ArrowRight','ArrowLeft'].includes(key))lessonInput|=1;
+    if(key==='KeyI'){if(!focus&&!targeting&&!paint&&!dragMap)fx.cycleMark();return}
     if(key==='KeyK'){quickRepair();return}
     if(key==='KeyJ'){act('scout');return}
     const control={KeyH:'follow',KeyT:'autoguns',KeyV:'damage',Equal:'zoomIn',NumpadAdd:'zoomIn',Minus:'zoomOut',NumpadSubtract:'zoomOut',Digit0:'north'};

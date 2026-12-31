@@ -202,15 +202,28 @@ function makeTheater(T,canvas,images,world,prefs){
   const precision=new Map(),parts=makeParts(T,c,project,prefs);
   let lockedPart=0;
   const partHealth=e=>[1,e.hp/max(1,e.armor),1-e.jaw,1-e.left,1-e.right,1-e.drives,1-e.turrets];
-  const partSpot=(id,zone)=>zone?precision.get(id)?.zones.find(z=>z.id===zone)?.spot:null;
+  const partSpot=(id,zone)=>zone?precision.get(id)?.zones.find(z=>z.id===zone)?.spot:precision.get(id)?.mount;
+  function cycleMark(){
+    if(s.phase!==1||s.quiet&&s.transit<6||mode!=='battle'||page||intro)return;
+    const list=[...precision.values()].filter(m=>m.e.id===m.id&&m.e.hp>0&&m.x>0&&m.x<1600&&m.y>0&&m.y<900&&hypot(m.e.x-s.x,m.e.y-s.y)<=1650);
+    if(!list.length){tip('No contacts in view within 1,650 m',1.3);return}
+    const rank=m=>m.id===s.saboteur?0:m.exposed?1:m.e.kind>=4?2:3;
+    const top=list.reduce((a,b)=>rank(a)<rank(b)||rank(a)===rank(b)&&hypot(a.x-800,a.y-450)<hypot(b.x-800,b.y-450)?a:b);
+    const idx=list.findIndex(m=>m.id===tracked);
+    const m=idx<0?top:list[(idx+1)%list.length];
+    tracked=m.id;lockedPart=weakTrack=0;gunPin=true;confirm=age+.32;
+    world.sight(tracked,0,0);sfx.play('select');tip(contactTitle(m.e)+'   /   Cannon marked   ·   L to clear',1.2);
+  }
+  let triggerAnchor=null;
   function clearMark(){
+    triggerAnchor=null;
     tracked=weakTrack=lockedPart=0;gunPin=false;world.sight(0,0);
   }
   function contacts(){
     precision.clear();
-    for(const e of world.enemies){
+    for(const [i,e] of world.enemies.entries()){
       if(!e.kind||e.incoming||e.hp<=0||(e.id===s.gateID&&e.age<1.25))continue;
-      let model=null,spot,body=pos(e.x,e.y);
+      let model=null,spot,mount,body=pos(e.x,e.y);
       if(e.kind===4&&titan.root.visible){
         model=titan.root;spot=anchor(titan.core);
       }else if(e.kind===5||e.kind===4&&s.sector===1){
@@ -218,10 +231,11 @@ function makeTheater(T,canvas,images,world,prefs){
       }else{
         const f=forces.foes.find(a=>a[3]===e.id);
         spot=f?.[4]||f?.[1]||body;
+        if(f&&[104,172,208].includes(e.size))body=mount=f[1];
       }
       const [x,y]=project(body),[u,w]=project(spot);
       const r=clamp(e.size*scale*.135,7,e.kind===4?18:12);
-      const m={id:e.id,e,x,y,u,w,spot,body,r,model};
+      const m={id:e.id,e,x,y,u,w,spot,body,r,model,mount,exposed:e.kind<4&&!!world.exposed(i)};
       m.zones=parts.zones(m,model===titan.root?titan:model===hostile.root?hostile:null,scale);
       precision.set(e.id,m);
     }
@@ -235,19 +249,27 @@ function makeTheater(T,canvas,images,world,prefs){
       const zone=parts.pick(contact,p);
       const d=hypot(x-p.x,y-p.y),core=hypot(p.x-u,p.y-w),exact=!!zone;
       const radius=e.size*scale;
-      if(!exact&&core>r+9&&d>max(18,radius*(model?1:.56)))continue;
+      if(!exact&&core>r+9&&d>max(touch?33:scale<.36?22:18,radius*(model?1:.56)))continue;
       if(model&&!exact&&d>max(26,radius*.21)&&core>r+9){
         cursorRay.setFromCamera({x:p.x/800-1,y:1-p.y/450},camera);
         if(!cursorRay.intersectObject(model,true).length)continue;
       }
-      const weight=exact?hypot(p.x-zone.x,p.y-zone.y)-120:min(d,core);
+      const weight=(exact?hypot(p.x-zone.x,p.y-zone.y)-120:min(d,core))+(hypot(e.x-s.x,e.y-s.y)>1650?10:0);
       if(weight>=score)continue;
       score=weight;found={...contact,zone,exact:zone?.id===1,range:hypot(e.x-s.x,e.y-s.y)};
     }
     return found;
   }
   function sight(p,commit,cannon){
-    hover=acquire(p);
+    if(!cannon||!commit)triggerAnchor=null;
+    // A held cannon follows a moving hull. Dragging away hands aim back to the pointer.
+    const keep=triggerAnchor&&p&&tracked===triggerAnchor.id&&hypot(triggerAnchor.x-p.x,triggerAnchor.y-p.y)<(touch?17:9)?precision.get(tracked):null;
+    if(keep&&keep.e.id===tracked&&keep.e.hp>0){
+      hover={...keep,zone:keep.zones.find(z=>z.id===lockedPart),range:hypot(keep.e.x-s.x,keep.e.y-s.y)};
+    }else{
+      hover=acquire(p);
+      triggerAnchor=null;
+    }
     if(tracked&&!world.enemies.some(e=>e.kind&&e.id===tracked&&e.hp>0))clearMark();
     const inRange=hover&&hover.range<=1650;
     if(commit){
@@ -261,7 +283,7 @@ function makeTheater(T,canvas,images,world,prefs){
         tracked=hover.id;
         const z=hover.zone?.id||0;
         lockedPart=partHealth(hover.e)[z]>0?z:0;
-        if(cannon)gunPin=true;
+        if(cannon){gunPin=true;triggerAnchor??={id:tracked,x:p.x,y:p.y}}
       }
     }
     if(lockedPart&&precision.has(tracked)&&partHealth(precision.get(tracked).e)[lockedPart]<=0)lockedPart=0;
@@ -277,7 +299,7 @@ function makeTheater(T,canvas,images,world,prefs){
       if(!m)return;
       const {e,x,y}=m;
       const far=hypot(e.x-s.x,e.y-s.y)>1650;
-      const name=e.id===s.saboteur?(s.sector===1?'IBIS BOMBER':'IBIS RAIDER'):['','KITE','IBIS','OSPREY',s.sector===1?s.contract===1?'RED CROWN':strainNames[s.strain].toUpperCase():'DEVOURER','KAGERŌ'][e.kind];
+      const name=contactTitle(e).toUpperCase();
       if(selected&&e.kind!==4)bearingMarker(x,y,'TGT','#ffac65');
       parts.draw(m,{name,selected,snap:confirm-age,hot:hovered?hover?.zone?.id||0:0,lock:selected?lockedPart:0,
         far,age,vent:s.vent,health:partHealth(e),scale,hovered,secondary:!hovered&&!!under});
@@ -285,7 +307,20 @@ function makeTheater(T,canvas,images,world,prefs){
     if(tracked&&tracked!==under)draw(precision.get(tracked),true,false);
     if(under)draw(precision.get(under),tracked===under,true);
   }
-  const hitReadout=makeReadout(world,c,prefs,project,pos);
+  const hitReadout=makeReadout(world,c,prefs,project,pos,e=>precision.get(e.id)?.spot||pos(e.x,e.y),breachHit);
+  function breachHit(point,e){
+    const [x,y]=project(point);
+    if(x<0||x>1600||y<0||y>900)return;
+    wave(point,118,.50);
+    blast(point,31,true);
+    ink.hit(point,42,'cannon');
+    if(e.hp>0){
+      const scar=fire(point.clone(),12);
+      scar.life=2.3;scar.id=e.id;scar.zone=0;
+    }
+    shake=max(shake,2.2);
+    sfx.play('breach',clamp((x-800)/780,-1,1));
+  }
   const support=makeSupport(T,world,scene,pos,ships);
   function fireControl(dt){
     support.track(dt);
@@ -298,7 +333,7 @@ function makeTheater(T,canvas,images,world,prefs){
       const goal=metro.target(gx,gy,n>1080?615:890)||[gx-245,gy+131];
       world.objective(goal[0],goal[1]-DECK*H);
     }
-    const autoGoal=target?pos(target.x,target.y):null;
+    const autoGoal=target?partSpot(target.id,0)||pos(target.x,target.y):null;
     const primary=s.salvos>0?(partSpot(s.volleyTarget,s.volleyZone)||skyGoal(s.volleyX,s.volleyY)):pointerGoal||(s.direct?skyGoal(s.aimX,s.aimY):autoGoal);
     const rail=s.windup?(partSpot(s.railContact,s.railZone)||precision.get(s.railMark)?.spot||skyGoal(s.railX,s.railY)):pointerGoal||(s.direct?skyGoal(s.aimX,s.aimY):null);
     const track=(target?.id===tracked&&partSpot(target?.id,s.aimZone))||(target&&target.kind===4&&titan.root.visible?anchor(titan.core):autoGoal);
@@ -336,6 +371,20 @@ function makeTheater(T,canvas,images,world,prefs){
   }
   function enqueue(o){
     const e={...o};
+    if(o.kind===19||o.kind===47||o.kind===48||o.kind===3){
+      const loss=o.kind===3;
+      let best=110,chosen=null;
+      for(const m of precision.values()){
+        const d=hypot(m.e.x-(loss?o.x:o.a),m.e.y-(loss?o.y:o.b));
+        if(d<best){best=d;chosen=m}
+      }
+      if(loss){
+        if(chosen?.mount)e.emit=chosen.mount.clone();
+      }else{
+        e.dest=((o.kind===47&&chosen?.id===s.pinned&&partSpot(s.pinned,s.aimZone))||chosen?.spot||pos(o.a,o.b)).clone();
+        forces.volley(o.kind===19?0:o.size,e.dest);
+      }
+    }
     if(o.kind===13){
       const k=o.size>1.8?4:o.size>1.25?3:2;
       for(const [idx,track] of trails){
@@ -648,7 +697,7 @@ function makeTheater(T,canvas,images,world,prefs){
       if(kind===39)comms('Interception confirmed. Good shot, Captain.',2.25);
       relay.event({kind,x,y,a,b,size});return}
     const play=name=>sfx.play(name,clamp((x-s.x)/900,-1,1));
-    const start=pos(x,y),end=pos(a,b),boss=titan.root.visible;
+    const start=kind===3&&emit?emit:pos(x,y),end=pos(a,b),boss=titan.root.visible;
     if(kind===1||kind===21||kind===41){
       const from=hero.muzzle('aa',size),laser=kind===41;hero.kick(size,'aa');
       const dest=goal&&boss&&goal.distanceTo(titan.root.position)<580?armorContact(from,goal):goal||end;
@@ -793,7 +842,7 @@ function makeTheater(T,canvas,images,world,prefs){
         if(size>1.8){wave(hit,158,.87);collapse(start,102);play('boom');shake=max(shake,5)}
         else if(size>1.25){wave(hit,74,.44);shake=max(shake,2.8);play('armorHit')}
         else{wave(hit,78,.39);play('burst')}break;}
-      case 14:play('deploy');break;
+      case 14:play('deploy');announceDeploy();break;
       case 15:{
         const gun=hero.muzzle('gun',size);
         slots.forEach((i,j)=>{
@@ -817,11 +866,18 @@ function makeTheater(T,canvas,images,world,prefs){
         const pt=pos(x,y,s.sector===1?8:DECK);
         ink.hit(pt,162,"bomb");blast(pt,108,true);wave(pt,222,1.13,true);collapse(pt,size);shake=5;play('boom');break;
       }
-      case 19:if(forces.mech){
-        const tint=s.frame===2?'#54ffbd':s.frame?'#ff6234':'#32c9ff';
-        ray(forces.mech,end,tint,s.frame?9:4,.22,1);
-        pop(forces.mech,26,tint,.13);blast(end,s.frame?54:18);play('laser')
-      }break;
+      case 19:case 47:case 48:{
+        const port=kind===19?0:size,from=forces.sortiePorts[port];
+        if(!from||!forces.mech)break;
+        const target=goal||end,tint=['#80d4ff','#ff8b4c','#59ffcd','#ffb569','#93e4ff'][s.frame];
+        const heavy=s.frame===1||kind===47,beam=s.frame===2;
+        ray(from,target,tint,beam?5:heavy?3.6:2.25,.205,beam?1:0);
+        ink.muzzle?.(from,target,0);pop(from,heavy?20:11,tint,.096);
+        if(beam)impacts.strike(target,14);
+        else delayedHits.push({delay:.128,point:target.clone(),heavy:heavy&&port===0});
+        if(!port)play(beam?'laser':heavy?'flak':'gun');
+        break;
+      }
     }
   }
   function titanX(){return groundXY(titan.root.position)[0]}
@@ -1040,12 +1096,12 @@ function makeTheater(T,canvas,images,world,prefs){
         trails.set(i,data);
       }
       const data=trails.get(i),path=data.line;
-      if(fresh&&k===3&&p.zone){
+      if(fresh&&k===3){
         const goal=partSpot(p.id,p.zone);
         if(goal){
           data.end=goal.clone();
           const m=precision.get(p.id);
-          data.delta=goal.clone().sub(m.body);
+          data.delta=goal.clone().sub(pos(m.e.x,m.e.y));
         }
       }
       data.last=p.age;
@@ -1064,11 +1120,11 @@ function makeTheater(T,canvas,images,world,prefs){
         const e=h*h*(3-2*h),lift=h*(1-h)*(1-h)*(1+2*h);
         q.lerp(data.origin,1-e).addScaledVector(data.axis,(k===2?536:350)*lift);
       }else if(data.offset&&p.age<data.crossAt)q.addScaledVector(data.offset,1-p.age/data.crossAt);
-      if((k===2||k===4)&&p.zone){
+      if(k===2||k===4){
         const point=partSpot(p.id,p.zone);
         if(point){
           const m=precision.get(p.id);
-          q.lerp(point,clamp(1-q.distanceTo(m.body)/max(180,m.e.size*1.25),0,1));
+          q.lerp(point,clamp(1-q.distanceTo(pos(m.e.x,m.e.y))/max(180,m.e.size*1.25),0,1));
         }
       }
       const dir=q.clone().sub(path[0]);
@@ -1292,7 +1348,13 @@ function makeTheater(T,canvas,images,world,prefs){
     plumes();
     for(let i=delayedHits.length-1;i>=0;i--){
       const hit=delayedHits[i];hit.delay-=dt;
-      if(hit.delay<=0){impacts.strike(hit.point,10);delayedHits.splice(i,1)}
+      if(hit.delay<=0){
+        if(hit.heavy){
+          ink.hit(hit.point,41,'cannon');wave(hit.point,84,.48);shake=max(shake,1.7);
+          sfx.play('armorHit');
+        }else impacts.strike(hit.point,10);
+        delayedHits.splice(i,1);
+      }
     }
     impacts.update(dt*.70);
     const paths=traceOrdnance(dt);
@@ -1338,7 +1400,7 @@ function makeTheater(T,canvas,images,world,prefs){
       support.labels(c,project,forces,scale,age);
       markHUD();
     }
-    hitReadout.draw(dt);
+    hitReadout.draw(dt,parts.tags);
     if(targeting&&aim){
       const [x,y]=strikePoint(aim.x,aim.y);
       c.save();c.setLineDash([8,5]);c.strokeStyle='#ffdaa8';c.lineWidth=2;
@@ -1396,7 +1458,7 @@ function makeTheater(T,canvas,images,world,prefs){
     }
     escortScene.add(craft);
   }
-  let inspectYaw=-.82;
+  let inspectYaw=-.82,gallery;
   function preview(){
     const thumbs=[...document.querySelectorAll('.hullPreview')];
     if(!thumbs.length)return;
@@ -1462,5 +1524,6 @@ function makeTheater(T,canvas,images,world,prefs){
     dryDock:(...args)=>(yard??=buildDock(T,renderer,ships))(...args),prime,lossDuration,transition:(v,t)=>ink.transition?.(v,t),pan,follow,free:()=>free,projectTarget:(x,y)=>project(pos(x,y)),
     targetParts:id=>precision.get(id)?.zones.map(z=>({id:z.id,x:z.x,y:z.y,name:z.name}))||[],beforeDamage:hitReadout.before,afterDamage:hitReadout.after,sight,clearMark,hasPin:()=>gunPin&&tracked&&tracked===s.lock,corePoint:id=>{const m=precision.get(id);return m?[m.u,m.w]:null},
     graphicsLost:()=>gpu.isContextLost(),event:enqueue,fireControl,magnify:v=>requested=clamp(requested+v,WIDE,CLOSE),zoom:()=>max(WIDE,zoom*framing),turn:v=>turning=v,rotate:v=>angle+=v,
+    unitPreview:(...args)=>(gallery??=makeGallery(T,renderer,catalog,hostile))(...args),cycleMark,
     inspect:v=>inspectYaw+=v,resetAngle:()=>{follow();angle=0;requested=BASE;inspectYaw=-.82},angle:()=>angle};
 }

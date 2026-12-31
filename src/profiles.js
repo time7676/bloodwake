@@ -12,7 +12,7 @@ function pilotBook(){
         const data=JSON.parse(raw);
         if(!data?.fleet)throw Error();
         const prefs={};
-        for(const [key,max] of Object.entries({voice:1,tutorial:1,volume:100,music:100,frame:2,bus:2,difficulty:2,resolution:2,damageNumbers:1})){
+        for(const [key,max] of Object.entries({voice:1,tutorial:1,volume:100,music:100,frame:4,bus:2,difficulty:2,resolution:2,damageNumbers:1})){
           const value=data.prefs?.[key];
           if(Number.isInteger(value)&&value>=0&&value<=max)prefs[key]=value;
         }

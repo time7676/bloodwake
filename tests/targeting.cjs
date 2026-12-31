@@ -60,6 +60,25 @@ async function run(engine){
       assert(end.hp<before);
       assert.equal(end[part],1,JSON.stringify(end));
       assert.equal(end.left+end.right+end.turrets,0,'Unexpected damage to another part');
+      await tab.keyboard.press('Digit1');
+      const other=contract?6:3;
+      const pin=await tab.evaluate(id=>fx.targetParts(bossUnit().id).find(z=>z.id===id),other);
+      await tab.mouse.move(b.x+pin.x*b.width/1600,b.y+pin.y*b.height/900);
+      await tab.mouse.down();
+      const delta=await tab.evaluate(id=>{
+        advance(2);
+        const original=s.aimZone,first=fx.targetParts(bossUnit().id).find(z=>z.id===id);
+        fx.rotate(.72);
+        advance(6);
+        const now=fx.targetParts(bossUnit().id).find(z=>z.id===id);
+        return [original,s.aimZone,Math.hypot(now.x-first.x,now.y-first.y)];
+      },other);
+      assert.deepEqual(delta.slice(0,2),[other,other],'held cannon must track the same part');
+      assert.ok(delta[2]>18,'selected part must have moved out from under the pointer');
+      await tab.mouse.move(b.x+b.width*.26,b.y+b.height*.28);
+      await tab.evaluate(()=>advance(2));
+      await tab.mouse.up();
+      assert.equal(await tab.evaluate(()=>s.aimZone),0,'dragging away releases tracking');
       assert.deepEqual(errors,[]);
       console.log(engine,part,'disabled',before,'→',end.hp);
       await tab.close();

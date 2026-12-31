@@ -1,0 +1,155 @@
+namespace bloodwake
+
+test "first city escort is a Tetsu and leaves the Ibis raid intact across contracts" {
+    for contract in 0u32..3u32 {
+        for district in 0u32..8u32 {
+            let s = Flagship { sector: 1, bossSeen: 1, boss: 1.0, difficulty: contract, contract, districtID: district }
+            let enemies = [Alien {}; 12]
+            let events = [Signal {}; 24]
+            camera(mut s, s.x, s.y, 0.74, 0.2961)
+            encounters(mut s, mut enemies, mut events, 1.0 / 60.0)
+            assert enemies[0].kind == 2 && enemies[0].size == 172.0 && enemies[0].incoming == 1
+            assert enemies[1].kind == 2 && enemies[1].size == 142.0 && enemies[1].id == s.saboteur
+            assert enemies[1].armor > enemies[0].armor && s.channel < 0.0
+            assert !entered_view(s, enemies[0]) && !entered_view(s, enemies[1])
+            assert events[0].kind == 31 && s.wave == 1 && s.signals == 1
+        }
+    }
+}
+
+test "corridor and Rift wings mix interceptors and frigates without deploying walkers" {
+    for sector in 2u32..4u32 {
+        for route in 1u32..3u32 {
+            let frigate = false
+            let interceptor = false
+            for w in 0u32..12u32 {
+                let s = Flagship { sector, route, wave: w, difficulty: 0, warship: 1, bossSeen: if sector == 3 { 1 } else { 0 } }
+                let enemies = [Alien {}; 12]
+                let events = [Signal {}; 32]
+                encounters(mut s, mut enemies, mut events, 1.0 / 60.0)
+                for e in enemies {
+                    if e.kind == 0 { continue }
+                    assert e.size != 172.0 && e.incoming == 1 && !entered_view(s, e)
+                    if e.kind == 3 && e.size == 208.0 { frigate = true }
+                    if e.kind == 1 && e.size == 104.0 { interceptor = true }
+                    if e.id == s.saboteur { assert e.kind == 2 && e.size == 142.0 }
+                }
+            }
+            assert frigate && interceptor
+        }
+    }
+}
+
+test "grounded Tetsu stays beyond the side edge when the camera turns" {
+    for edge in 0u32..2u32 {
+        let yaw: f32 = if edge == 0 { -1.5707963 } else { 1.5707963 }
+        let s = Flagship { sector: 1, camYaw: yaw, camZoom: 0.2961, camX: 480.0, camY: 105.0 }
+        let enemies = [Alien {}; 2]
+        let events = [Signal {}; 8]
+        assert deploy_contact(mut s, mut enemies, mut events, 2, edge, 0.21, 0.0, 0.0, 1, true)
+        let e = enemies[0]
+        let dz = (e.y - s.camY + (35.0 * 1.32 - 318.0) * 0.8351647) / 0.55
+        let x = std.f32.cos(yaw) * (e.x - s.camX) - std.f32.sin(yaw) * dz
+        assert (std.f32.abs(x) - e.size * 0.68) * s.camZoom > 800.0
+    }
+}
+
+test "Tsubame pincer announces both offscreen approaches and preserves the wing cap" {
+    let s = Flagship { bossSeen: 1, wave: 1, difficulty: 0 }
+    let enemies = [Alien {}; 4]
+    let events = [Signal {}; 8]
+    camera(mut s, s.x, s.y, 0.0, 0.47)
+    encounters(mut s, mut enemies, mut events, 1.0 / 60.0)
+    assert enemies[0].size == 104.0 && enemies[1].size == 104.0 && enemies[2].kind == 0
+    assert (enemies[0].y - s.y) * (enemies[1].y - s.y) < 0.0
+    assert s.signals == 2 && events[0].kind == 31 && events[1].kind == 31
+    assert events[0].b == 1.0 && events[1].b == 1.0
+}
+
+test "weak hulls take 2.5x only during their active timer windows" {
+    let fleet = [
+        Alien { kind: 1, size: 104.0, timer: 3.9, hp: 300.0 },
+        Alien { kind: 2, size: 172.0, timer: 0.9, hp: 300.0 },
+        Alien { kind: 3, size: 208.0, timer: 4.5, hp: 300.0 }
+    ]
+    for e in mut fleet {
+        assert exposed(e) == 1
+        strike(mut e, 40.0)
+        assert e.hp == 200.0 && e.flash == 0.15
+        e.incoming = 1
+        assert exposed(e) == 0
+        e.incoming = 0
+        e.timer = match e.kind { 1 => 2.75, 2 => 0.0, _ => 3.2 }
+        assert exposed(e) == 0
+        strike(mut e, 40.0)
+        assert e.hp == 160.0 && e.flash == 0.072
+        e.timer = match e.kind { 1 => 3.0, 2 => 0.4, _ => 3.7 }
+        e.size = match e.kind { 1 => 74.0, 2 => 142.0, _ => 159.0 }
+        assert exposed(e) == 0
+        strike(mut e, 40.0)
+        assert e.hp == 120.0 && e.flash == 0.072
+    }
+}
+
+test "overkill cannot replace a lethal breach with an ordinary hit" {
+    let e = Alien { kind: 2, size: 172.0, hp: 43.0, timer: 0.4 }
+    strike(mut e, 20.0)
+    assert e.hp == -7.0 && exposed(e) == 0 && e.flash == 0.15
+    strike(mut e, 70.0)
+    assert e.hp == -7.0 && e.flash == 0.15
+}
+
+test "Tetsu plants and leads its single shot but cannot hit the ship directly overhead" {
+    let s = Flagship { sector: 1, vy: 86.0 }
+    let enemies = [Alien { kind: 2, id: 18, size: 172.0, timer: 0.88, x: s.x + 920.0, y: s.y, vx: -120.0, hp: 200.0 }]
+    let shots = [Shell {}; 8]
+    let events = [Signal {}; 8]
+    for _ in 0..48 { advance(mut s, mut enemies, mut shots, mut events, 1.0 / 60.0) }
+    assert exposed(enemies[0]) == 1 && std.f32.abs(enemies[0].vx) < 1.0 && shots[0].kind == 0
+    for _ in 0..6 { advance(mut s, mut enemies, mut shots, mut events, 1.0 / 60.0) }
+    assert shots[0].kind == 1 && shots[1].kind == 0 && shots[0].vx < 0.0 && shots[0].vy > 0.0
+    assert events[0].kind == 7 && events[0].a == 18.0 && events[0].x == shots[0].x && events[0].y == shots[0].y
+    assert exposed(enemies[0]) == 0
+    enemies[0].timer = 0.0
+    enemies[0].x = s.x + 45.0
+    enemies[0].y = s.y
+    advance(mut s, mut enemies, mut shots, mut events, 1.0 / 60.0)
+    assert enemies[0].kind == 2 && s.shield == s.capacity && shots[1].kind == 0 && exposed(enemies[0]) == 0
+}
+
+test "Tsubame breaks across the beam after firing paired rounds" {
+    let s = Flagship { sector: 2 }
+    let enemies = [Alien { kind: 1, id: 11, size: 104.0, x: s.x + 715.0, y: s.y, hp: 120.0 }]
+    let events = [Signal {}; 12]
+    let shots = [Shell {}; 8]
+    advance(mut s, mut enemies, mut shots, mut events, 1.0 / 60.0)
+    assert shots[0].kind == 1 && shots[1].kind == 1 && shots[2].kind == 0
+    assert shots[0].x == shots[1].x && shots[0].vx != shots[1].vx && exposed(enemies[0]) == 1
+    let before = enemies[0]
+    for _ in 0..60 { advance(mut s, mut enemies, mut shots, mut events, 1.0 / 60.0) }
+    assert enemies[0].x > before.x && std.f32.abs(enemies[0].y - before.y) > 65.0
+    for _ in 0..15 { advance(mut s, mut enemies, mut shots, mut events, 1.0 / 60.0) }
+    assert exposed(enemies[0]) == 0 && shots[2].kind == 0
+}
+
+test "Horai sweeps three timed shots and a restored volley resumes at the next barrel" {
+    let s = Flagship { sector: 3 }
+    let enemies = [Alien { kind: 3, id: 23, size: 208.0, x: s.x + 856.0, y: s.y, hp: 265.0 }]
+    let events = [Signal {}; 16]
+    let shots = [Shell {}; 8]
+    for _ in 0..10 { advance(mut s, mut enemies, mut shots, mut events, 1.0 / 60.0) }
+    assert shots[0].kind == 1 && shots[1].kind == 0 && exposed(enemies[0]) == 1
+    let restored = [enemies[0]]
+    let state = s.clone()
+    let repeated = [Shell {}; 8]
+    let report = [Signal {}; 16]
+    for _ in 0..32 {
+        advance(mut s, mut enemies, mut shots, mut events, 1.0 / 60.0)
+        advance(mut state, mut restored, mut repeated, mut report, 1.0 / 60.0)
+    }
+    assert s.signals == 3 && state.signals == 3 && shots[2].kind == 1 && shots[3].kind == 0
+    assert repeated[0].vx == shots[1].vx && repeated[1].vy == shots[2].vy && repeated[2].kind == 0
+    assert shots[0].vy > shots[1].vy && shots[1].vy > shots[2].vy
+    for _ in 0..45 { advance(mut s, mut enemies, mut shots, mut events, 1.0 / 60.0) }
+    assert exposed(enemies[0]) == 0 && s.signals == 3
+}

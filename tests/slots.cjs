@@ -177,7 +177,7 @@ async function run(engine){
     assert(!b.hasSave);assert.deepEqual(b.p,fresh.p);assert.deepEqual(b.prefs,fresh.prefs);
     await tab.evaluate(()=>{
       qa.click('start');qa.next();qa.click('academy');qa.click('learn-buy',9);
-      qa.click('dock');qa.opt('frame',1);qa.opt('bus',2);qa.key('Escape');qa.key('Escape');
+      qa.click('dock');qa.click('sortie');qa.click('unit-select',1);qa.click('unit-equip');qa.opt('bus',2);qa.key('Escape');qa.key('Escape');
       qa.launch(false);qa.key('KeyQ');qa.next();qa.key('KeyQ');qa.next();
     });
     const alt=await saveHome();

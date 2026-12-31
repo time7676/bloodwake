@@ -2,6 +2,15 @@
 
 [Game and downloads](README.md) · [Flight manual](GUIDE.md) · [Desktop checks](https://github.com/time7676/bloodwake/actions/workflows/desktop.yml)
 
+## 1.3.0 · Fleet command
+
+- [x] **CLEAR** · Give Tetsu, Tsubame and Hōrai distinct movement, attack, reload and 2.5× damage windows. Keep walkers out of orbit.
+- [x] **CLEAR** · Launch Halberd or Petrel alongside three existing support options. Keep the active unit, cooldown and pilot preferences through save and load.
+- [x] **CLEAR** · Add 27 illustrated entries with live, rotatable 3D inspections. Test deployment, hold, exit and destruction cycles. Verify nine independent support muzzles.
+- [x] **CLEAR** · Add inked armor, cel shadows, gun detail, engine light and layered hull markings. Slim and shorten missile wakes.
+- [x] **CLEAR** · Add visible-contact cannon cycling, held part tracking, localized breach sound, pressure waves, damage aggregation and remaining district health. Keep manual weapons on the pointer.
+- [x] **CLEAR** · Check 82 Blood tests, three new regression suites and the held-lock extension. Keep existing flight and save checks.
+
 ## 1.2.3 · Mina’s guard
 
 - [x] **CLEAR** · Earn one guard by recovering all three Lantern Six transmissions. Block a real hull breach and preserve E. Reload before and after the rescue to rule out a duplicate guard.

@@ -28,8 +28,11 @@ priv fn designated(enemies: [Alien], s: Flagship) -> u64 {
 }
 
 priv fn strike(mut e: Alien, damage: f32) {
-    e.hp -= damage
-    e.flash = 0.072
+    // Later rounds in the same salvo must not overwrite a lethal breach flash.
+    if e.hp <= 0.0 { return }
+    let critical = exposed_hull(e)
+    e.hp -= if critical { damage * 2.5 } else { damage }
+    e.flash = if critical { 0.15 } else { 0.072 }
 }
 
 priv fn main_guns(mut s: Flagship, mut enemies: [Alien], mut events: [Signal], dt: f32, px: f32, py: f32, focus: bool) {
@@ -95,11 +98,7 @@ priv fn main_guns(mut s: Flagship, mut enemies: [Alien], mut events: [Signal], d
 
 priv fn abilities(mut s: Flagship, mut enemies: [Alien], mut shots: [Shell], mut events: [Signal], dt: f32, keys: u32) {
     if keys & 128 != 0 { s.sub = (s.sub + 1) % 3 }
-    if keys & 256 != 0 && s.drop <= 0.0 {
-        s.mech = 12.0
-        s.drop = match s.ship { 5 => 15.0, 2 => 18.0, _ => 24.0 }
-        send(mut s, mut events, 14, s.x, s.y, 0.0, 0.0, 1.0)
-    }
+    if keys & 256 != 0 { deploy_support(mut s, mut events) }
     if keys & 1 != 0 && s.direct != 0 && s.salvo <= 0.0 {
         let mark = designated(enemies, s)
         s.salvoID = if mark < enemies.len() { enemies[mark].id } else { 0 }

@@ -35,12 +35,28 @@ Choose **Start game → Launch mission**. New pilots start on **Cadet** with the
 
 - Enjoy a few seconds of quiet on the way in. Your ship is already moving. Steer with **WASD** or skip the approach with **Enter**.
 - Press **C** to circle the kaiju. Press **2**, aim at it and click to fire guided missiles.
-- Watch **District damage**. When the Titan charges a district strike, press **5** and click the Titan. A railgun hit stops the attack. Keep your bombs away from the buildings.
+- Watch **District health**. It starts full and drops as buildings fall. When the Titan charges a district strike, press **5** and click the Titan. A railgun hit stops the attack. Keep your bombs away from the buildings.
 - Press **E** to block a hit or **K** to spend a repair kit for up to **165 hull**. Want to fire everything? Point at the target and press **Space**.
 
 If you want a little extra armor before you go, open **Upgrades** on Earth. Try **Fortification → Hull → Cannon**. Your first skill point and 600 starting credits cover all three.
 
 **My Tokyo Bay challenge** — Can you get the ferries out with fewer than **220 buildings lost**? You’ll earn 200 extra credits. [Show me your loadout and the damage count](https://github.com/time7676/bloodwake/issues/new).
+
+## Fleet command · 1.3.0
+
+I wanted the little ships around you to do more. Now you get to decide who comes with you.
+
+Try this in Tokyo. Press **U**, choose **Halberd** and equip it. Click Ash Titan’s head with the cannon, then press **R**. Watch where those three guns fire. If you’re struggling to keep the bombers away from Mina, try **Petrel** on the next launch.
+
+![Halberd in the fleet bay, with its three guns firing](docs/fleet.jpg)
+
+There's a little **Inspect 3D** button on every illustration. Drag the model around and hit **Action**. There are 27 entries to explore, including the enemy fleet.
+
+**I** cycles cannon marks. **J** lets you look around without firing. Watch for **OPEN ×2.5** when a walker plants its feet, an interceptor turns or a cruiser reloads. That's your shot.
+
+![Petrel corvettes covering the flagship above Earth](docs/wing.jpg)
+
+[Compare the five support units and three new enemies](GUIDE.md#fleet-bay)
 
 ## [1.2.3 · Mina’s guard](https://github.com/time7676/bloodwake/releases/tag/v1.2.3)
 
@@ -76,7 +92,7 @@ Roll the wheel back to see the whole fight. Move your mouse over a target and cl
 
 I also added a **Hardpoints** view at HQ. Pick a gun on your ship and open its blueprint to see what you can change.
 
-[Read the captain’s story and flight manual](GUIDE.md#player-story) · [Download the illustrated field guide](https://github.com/time7676/bloodwake/releases/download/v1.2.3/Bloodwake-Review.html)
+[Read the captain’s story and flight manual](GUIDE.md#player-story) · [Download the illustrated field guide](https://github.com/time7676/bloodwake/releases/latest/download/Bloodwake-Review.html)
 
 ## What can you do?
 
@@ -88,7 +104,7 @@ I also added a **Hardpoints** view at HQ. Pick a gun on your ship and open its b
 
 - Defend one of eight cities, from Tokyo to Jakarta to Rio. Fight a kaiju, a corporate fleet, or both. Your own bombs can flatten buildings too.
 - Fly around the target. Let the cannons fire while you aim missiles, torpedoes and the railgun. Hit an exposed core and you can take a ship down in one shot.
-- Launch a mech, call in a bombing run or open the hull cutaway to repair a damaged gun mid-fight.
+- Deploy a mech, artillery frigate or corvette wing, call in a bombing run or open the hull cutaway to repair a damaged gun mid-fight.
 - Start with Vanguard and work your way up to six flagships. Upgrade individual weapons, unlock captain skills and bring up to three escort ships into the next fight.
 - Get the evacuation through orbit and close the Sunda Rift. Clear it to unlock a harder run.
 
@@ -98,7 +114,7 @@ I also added a **Hardpoints** view at HQ. Pick a gun on your ship and open its b
 | --- | --- |
 | Combat, AI and progression | [Blood](https://blood-lang.org/) 0.0.28, [WebAssembly](https://webassembly.org/), LLVM wasm-ld from [WASI SDK](https://github.com/WebAssembly/wasi-sdk) |
 | 3D world, effects and cockpit | [Three.js](https://threejs.org/), WebGL 2, JavaScript, HTML, CSS, Canvas 2D and Web Audio |
-| Development and artwork | [Codex](https://openai.com/codex/) with parallel agents, OpenAI image generation for concept art and the radio portrait, Sound for the original music and Lt. Kurose’s Japanese voice |
+| Development and artwork | [Codex](https://openai.com/codex/) with parallel agents, OpenAI image generation for the illustrated fleet bay, concept art and the radio portrait, Sound for the original music and Lt. Kurose’s Japanese voice |
 | Earth and terrain | [NASA Blue Marble](https://science.nasa.gov/earth/earth-observatory/the-blue-marble-true-color-global-imagery-at-1km-resolution/), [night lights](https://science.nasa.gov/earth/earth-observatory/earth-at-night/maps/), [Mapzen Terrain Tiles](https://registry.opendata.aws/terrain-tiles/), Python, NumPy and Pillow |
 | Desktop apps | [Node.js](https://nodejs.org/), npm, [Electron](https://www.electronjs.org/), Electron Packager, macOS codesign and ZIP |
 | Testing and release | Blood tests, [Playwright](https://playwright.dev/), Chrome, Chromium, WebKit, Safari, SwiftShader, Rosetta, Git, GitHub CLI, GitHub Actions and GitHub Pages |

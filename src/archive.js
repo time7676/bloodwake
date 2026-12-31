@@ -1,5 +1,5 @@
 function archive(index=0){
-  const hull=ships[p.selected][1],mech=['Raptor','Bastion','Kestrel'][prefs.frame]||'Raptor';
+  const hull=ships[p.selected][1],mech=reserveUnit().name;
   const routeChart=[{zone:'Tokyo Bay',lon:139.76,lat:35.69},...missions.slice(1)];
   const chapter=[
     ['Situation','The red tide','03 NOV 2186',[

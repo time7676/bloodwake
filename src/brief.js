@@ -57,13 +57,13 @@ function failureReport(){
   if(s.sector===1&&s.contract===1)return s.ruins+' buildings fell. Move the fight away from downtown and use missiles to pursue Red Crown.';
   if(s.sector===1)return s.ruins+' buildings fell. Use a railgun hit to interrupt a district strike and keep bombs away from towers.';
   if(s.sector===2)return 'The transit window closed with hostiles in orbit. Switch to flak and aim arc fire at clustered fighters.';
-  return 'The breach widened before the fleet could seal it. Aim your railgun through the core and call a mech early.';
+  return 'The breach widened before the fleet could seal it. Aim your railgun through the core and deploy support early.';
 }
 
 function briefing(){
   fx.prime(current+1,activeRun?s.ship:p.selected,operation);
   const m=missions[current],ship=ships[activeRun?s.ship:p.selected][1];
-  const mech=['Raptor','Bastion','Kestrel'][activeRun?s.frame:prefs.frame];
+  const mech=reserveUnit().name;
   const difficulty=activeRun?s.difficulty:prefs.difficulty;
   const {city,clear,breach}=theaterLimits[difficulty];
   const budget='Keep losses under '+city+' buildings.';
@@ -94,7 +94,7 @@ function briefing(){
     <div class="briefAlert">${badge(current?'turret':'credit')}${alert}</div>
     <div class="briefFleet">
       <div>${badge('dock')}<span><small>${buses[activeRun?s.bus:prefs.bus]} &nbsp; / &nbsp; +${activeRun?s.kitBonus:core.design(p.fit)}% link</small>${ship}</span></div>
-      <div>${badge('mech')}<span><small>Mech</small>${mech}</span></div>
+      <div><button class="bayLink" data-action="sortie">${badge('mech')}<span><small>Fleet bay &nbsp; / &nbsp; U</small>${mech}</span>${badge('go')}</button></div>
     </div>
     <div class="briefSupply" id="briefSupply">Mission supplies<span>Choose one free</span></div>
     <div class="cargoList" role="group" aria-labelledby="briefSupply">${cargo}</div>

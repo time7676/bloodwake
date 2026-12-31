@@ -1,7 +1,7 @@
 function makeCrown(T,hostile){
   const {sin,cos,PI,min,max}=Math;
-  const ink=0x101320,core=0x2b3040,gun=0x424b60,plate=0x667185,
-    edge=0xa6b0b9,pearl=0xd4d4cb,claret=0x852734,red=0xff2c38,hot=0xffb4a0;
+  const ink=0x101320,core=0x2b3040,gun=0x3d4258,plate=0x5d6076,
+    edge=0x81869a,pearl=0xb8bac7,claret=0xa12433,red=0xff2c38,hot=0xffb4a0;
   const parts=[],shell=hostile.root.children[0].children.find(o=>o.isMesh&&o.castShadow).material;
   const enamel=shell.clone();
   enamel.color.setHex(0xffffff);
@@ -14,12 +14,17 @@ function makeCrown(T,hostile){
     a.name=name;a.position.set(x,y,z);parent.add(a);return a;
   }
   function skin(obj){
-    const mesh=[{p:[],c:[]},{p:[],c:[]}],edges=[];
-    function face(color,a,b,c){
+    const mesh=[{p:[],c:[]},{p:[],c:[]}],edges=[],edgeUV=[];
+    function face(color,a,b,c,d){
       const batch=mesh[+(color===red||color===hot)];
       if(!colors.has(color))colors.set(color,new T.Color(color).toArray());
       const rgb=colors.get(color);
       batch.p.push(...a,...b,...c);batch.c.push(...rgb,...rgb,...rgb);
+      if(d){batch.p.push(...a,...c,...d);batch.c.push(...rgb,...rgb,...rgb)}
+      if(batch===mesh[0]){
+        if(d)edgeUV.push(0,0,255,0,255,255,0,0,255,255,0,255);
+        else edgeUV.push(128,128,128,128,128,128);
+      }
     }
     function loft(color,rings,lines=false){
       const first=rings[0],end=rings[rings.length-1],n=first.length;
@@ -31,7 +36,7 @@ function makeCrown(T,hostile){
         if(lines)edges.push(...first[i],...first[k],...end[i],...end[k]);
         for(let j=1;j<rings.length;j++){
           const u=rings[j-1],v=rings[j];
-          face(color,u[i],v[i],v[k]);face(color,u[i],v[k],u[k]);
+          face(color,u[i],v[i],v[k],u[k]);
           if(lines&&(i===1||i===3||i===6))edges.push(...u[i],...v[i]);
         }
       }
@@ -49,6 +54,7 @@ function makeCrown(T,hostile){
         geo.setAttribute('position',new T.Float32BufferAttribute(b.p,3));
         geo.setAttribute('color',new T.Float32BufferAttribute(b.c,3));
         if(!j){
+          geo.setAttribute('edgeUV',new T.Uint8BufferAttribute(edgeUV,2));
           geo.computeVertexNormals();
           const normal=geo.attributes.normal.array,uv=[];
           for(let i=0;i<b.p.length;i+=3){
@@ -108,6 +114,9 @@ function makeCrown(T,hostile){
     panel(red,[[.04,-.99,-.88,-.18,.42],[.29,-1.045,-.93,-.28,.56],[.76,-1.045,-.93,-.19,.58],[.9,-1.03,-.98,-.08,.27]]);
     panel(red,[[.14,.92,.96,.16,.31],[.37,.97,1.05,.16,.31],[.71,1.01,1.085,.16,.31],[.92,.94,.999,.15,.22]]);
     panel(j%2?claret:core,[[.18,-.1,.08,.82,1],[.39,.17,.41,.89,1.14],[.55,.19,.42,.87,1.14],[.87,.01,.11,.85,1.09]]);
+    panel(ink,[[.13,.41,.55,.74,.81],[.44,.63,.78,.76,1.03],[.66,.62,.76,.76,1.02],[.88,.45,.59,.67,.91]]);
+    panel(j===3||j===0?pearl:claret,[[.23,.58,.65,.8,.94],[.44,.66,.75,.90,1.056],[.66,.63,.73,.87,1.046],[.78,.55,.62,.8,.98]]);
+    panel(pearl,[[.24,-.42,-.38,.85,.98],[.44,-.39,-.335,.94,1.14],[.68,-.41,-.39,.91,1.09]]);
     for(let i=0;i<4;i++){
       const t=.41+i*.072;
       panel(i===3?hot:ink,[[t,-.32,-.21,1.03,1.13],[t+.055,-.21,-.07,1.04,1.15]]);
@@ -119,6 +128,8 @@ function makeCrown(T,hostile){
       stud(core,u,v+4,k,knot*.78,2);
       stud(red,u,v+6,k,knot*.52,1.5);
       stud(ink,u,v+7.5,k,knot*.32,1);
+      panel(ink,[[.16,-.69,-.53,.69,.83],[.33,-.74,-.48,.69,.88],[.52,-.72,-.5,.74,.92]]);
+      panel(red,[[.18,-.65,-.6,.81,.86],[.31,-.67,-.58,.8,.91],[.47,-.65,-.61,.83,.94]]);
       panel(ink,[[.986,-.81,.6,-.5,.39],[1.02,-.72,.58,-.47,.38]]);
       panel(red,[[.985,-.24,.36,.32,.52],[1.015,-.28,.37,.31,.53]]);
     }

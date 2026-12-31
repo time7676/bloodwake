@@ -103,7 +103,7 @@ function scoutContact(raidOnly=false){
   const [x,y]=fx.projectTarget(target.x,target.y);
   edge=null;fx.pan(x-ox,y-oy);
   const raider=s.sector===1?'Gold bomber':'Gold raider';
-  const name=target.id===s.saboteur?raider:target.kind===4?$('bossName').textContent:['','Kite','Ibis','Osprey','','Kagerō'][target.kind];
+  const name=target.id===s.saboteur?raider:target.kind===4?$('bossName').textContent:contactTitle(target);
   tip(name+'   /   '+(live.length>1?'J next   ·   ':'')+'H return',1.6);
   return true;
 }
@@ -114,12 +114,15 @@ const instructions=[
   ['Press E to block incoming fire for 2.4 seconds.','Tap Shield to block fire for 2.4 seconds.']
 ];
 function bridgeHud(){
-  rescueHUD();
+  rescueHUD();reserveHUD();
   const city=s.sector===1,limit=theaterLimits[s.difficulty].city;
   $('district').hidden=!city;
   if(city){
-    textAt('districtCount',s.ruins+' / '+limit);
-    bar('districtBar',s.ruins/limit);
+    const intact=Math.max(0,limit-s.ruins),percent=Math.ceil(100*intact/limit);
+    textAt('districtCount',percent+'%  ·  '+intact+'/'+limit);
+    bar('districtBar',intact/limit);
+    $('districtBar').parentNode.setAttribute('aria-valuenow',percent);
+    $('district').dataset.state=percent<=20?'critical':percent<=50?'warning':'safe';
   }
   const heal=Math.min(165,Math.ceil(s.armor-s.hull));
   const low=s.hull>0&&s.hull<=s.armor*.35&&s.phase===1;
@@ -210,7 +213,7 @@ function bridgeTick(dt){
   if(time<nextCall||s.quiet||time<radioEnd)return;
   let line;
   if(!warned&&s.sector===1&&s.ruins>=theaterLimits[s.difficulty].city*.5){
-    line=[14,'Half the district limit reached. Stop those strikes.'];warned=true;
+    line=[14,'District health at half. Stop those strikes.'];warned=true;
   }else if(readyNow&&now===15)line=[4,touch?'All guns ready. Tap Aim barrage.':'All guns ready. Aim and hold Space.'];
   else if(readyNow&4)line=[3,'Railgun charged. Select 5 and aim for the core.'];
   else if(readyNow&2)line=[2,'Missiles reloaded. Select 2 to launch.'];
