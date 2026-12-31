@@ -115,6 +115,66 @@ function buildDock(T,renderer,vessels){
     plate(ice,tx-side*1.56,y+9.04,z,.18,.31,1.65,0,1);
   }
   const view={yaw:-1.06,pitch:.5,span:498,x:0,y:0,z:0};
+  const mounts=fleet.map(hull=>{
+    const groups=Array.from({length:8},()=>[]);
+    hull.traverse(o=>{
+      const m=/^(gun|Launcher|Torpedo tube|Arc emitter|rail|aa)(?: \d+)?$/.exec(o.name);
+      if(!m)return;
+      const j=yardSlots[['gun','Launcher','Torpedo tube','Arc emitter','rail','aa'].indexOf(m[1])];
+      groups[j].push(o);
+    });
+    return groups;
+  });
+  function leaders(c,v){
+    const points=[];
+    const group=mounts[v.id];
+    const focus=v.pins.find(pin=>pin.el.matches(':hover,:focus-visible'));
+    c.save();c.lineJoin='round';
+    for(const pin of v.pins){
+      const {slot,el}=pin;
+      const lift=slot===1||slot===5||slot===7?13:0;
+      let best=-Infinity;
+      for(const anchor of group[slot]){
+        const q=dummy.set(0,lift,0).applyMatrix4(anchor.matrixWorld).project(cam);
+        if(q.z>1||q.z< -1||Math.abs(q.x)>.97||Math.abs(q.y)>.66)continue;
+        const x=800+800*q.x,y=450-450*q.y;
+        if(focus===pin){
+          c.fillStyle='#ffce77';c.fillRect(x-2,y-2,4,4);
+        }
+        // Prefer the near broadside and keep each leader on the same physical mount while orbiting.
+        const bow=slot===1?1:slot===2||slot===7?-1:0;
+        const score=-q.z*70000+bow*anchor.position.z*.56+(pin.anchor===anchor?56:0)-Math.max(0,Math.abs(x-800)-465);
+        if(score>best){best=score;pin.next=anchor;pin.x=x;pin.y=y}
+      }
+      const visible=best!==-Infinity;
+      if(el.hidden===visible)el.hidden=!visible;
+      if(visible){pin.anchor=pin.next;points.push(pin)}
+    }
+    if(v.empty!==!points.length){
+      v.empty=!points.length;
+      $('bayReturn').hidden=!v.empty;
+    }
+    points.sort((a,b)=>a.x-b.x+((a.ax||800)-(b.ax||800))*.012);
+    const split=Math.max(points.length-3,Math.min(3,points.filter(p=>p.x<800).length));
+    for(const [side,bank] of [[1,points.slice(0,split)],[-1,points.slice(split)]]){
+      bank.sort((a,b)=>a.y-b.y+((a.ay||450)-(b.ay||450))*.055);
+      bank.forEach((pin,i)=>{
+        const {x,y,el}=pin,active=focus===pin;
+        const ax=800-500*side,ay=450+(i-(bank.length-1)/2)*210;
+        if(pin.ax!==ax||pin.ay!==ay){
+          pin.ax=ax;pin.ay=ay;el.style.top=ay/9+'%';el.classList.toggle('starboard',side<0);
+        }
+        const joint=ax+side*Math.max(10,Math.abs(x-ax)-Math.abs(y-ay));
+        c.globalAlpha=focus&&!active?.24:1;
+        c.beginPath();c.moveTo(ax,ay);c.lineTo(joint,ay);c.lineTo(x,y);
+        c.strokeStyle='#010c1cbb';c.lineWidth=active?5:3.4;c.stroke();
+        c.strokeStyle=active?'#ffda83':'#92e7ffdc';c.lineWidth=active?2.6:1.45;c.stroke();
+        c.fillStyle='#001323be';c.beginPath();c.arc(x,y,active?12:7,0,2*PI);c.fill();c.stroke();
+        c.fillStyle=active?'#ffda83':'#c1f4ff';c.fillRect(x-2,y-2,4,4);
+      });
+    }
+    c.restore();
+  }
   function render(canvas,settings,t,dt){
     const {id,goal}=settings;
     const fac=1-Math.exp(-dt*7.4);
@@ -178,10 +238,12 @@ function buildDock(T,renderer,vessels){
       g.addColorStop(0,'#ffffffed');g.addColorStop(.24,'#9dffff79');g.addColorStop(1,'#257cff00');
       c.fillStyle=g;c.fillRect(x-size,y-size,size*2,size*2);
     }
+    if(settings.labels)leaders(c,settings);
   }
   return render
 }
 let yardView;
+const yardSlots=[1,2,3,4,5,7];
 function yardCamera(n){
   const side=[153,154,167,151,187,193][yardView.id];
   const [yaw,pitch,span,x,y,z]=[[-1.11,.61,564,0,0,0],[-.97,.47,74,-side-17,-.5,-95],[-2.42,.42,239,0,1,-220],[-.87,.66,217,0,23,180]][n];
@@ -192,12 +254,25 @@ function hangar(id=p.selected){
   yardView={id,arrival:elapsed,working:0};
   dialog('hangar','Pacific Guard   /   Yokosuka HQ','Dry dock   /   '+ships[id][1],`
     <canvas id="serviceBay" width="1600" height="900" aria-label="Drag to rotate and scroll to zoom the docked ship"></canvas>
-    <div class="bayTop">${['Hull','Crew','Engines','Bow'].map((label,n)=>'<button data-action="bay" data-value="'+n+'">'+label+'</button>').join('')}</div>
+    <div class="bayTop"><button id="bayToggle" aria-pressed="false" aria-controls="bayPins">${badge('target')}Hardpoints</button>${['Hull','Crew','Engines','Bow'].map((label,n)=>'<button data-action="bay" data-value="'+n+'">'+label+'</button>').join('')}</div>
+    <div id="bayPins" hidden>
+      ${yardSlots.map((i,n)=>`<button class="bayPin" hidden data-action="engineer" data-value="${i}">
+        <kbd>${slots[n][0]}</kbd><span>${engNames[i]}<small>${i===7?'3 modes':engModels[(p.fit>>>(i*2))&3]} / LV ${p[tiers[i][2]]}</small></span>${badge(tiers[i][0])}
+      </button>`).join('')}
+      <button id="bayReturn" data-action="bay" data-value="0" hidden>Show all mounts</button>
+    </div>
     <div class="bayBar"><section><div id="yardStatus"></div><span id="yardBill"></span></section>
     <button data-action="yardService"></button>
     <button class="yardExit" data-action="back">${badge('back')}Shipyard</button></div>
     <div class="bayHelp">Drag to rotate &nbsp; / &nbsp; Scroll to zoom</div>`,'hangar');
   yardCamera(0);
+  yardView.pins=Array.from(panel.querySelectorAll('.bayPin'),el=>({el,slot:Number(el.dataset.value)}));
+  $('bayToggle').onclick=()=>{
+    yardView.labels=!yardView.labels;
+    $('bayToggle').setAttribute('aria-pressed',yardView.labels);
+    $('bayPins').hidden=!yardView.labels;
+    sfx.play('select');
+  };
   function move(e){
     const v=yardView.goal;
     v.yaw-=(e.clientX-drag.x)*.009;
@@ -215,6 +290,13 @@ function yardRead(service=false){
   let cost=0,count=0;
   for(let i=1;i<=7;i++){const n=100-p['hp'+i];cost+=n;if(n)count++}
   const item=button('yardService'),id=yardView.id,price=core.price(shipItem(id));
+  if(yardView.equipped!==(id===p.selected)){
+    yardView.equipped=id===p.selected;
+    for(const {el,slot} of yardView.pins){
+      el.disabled=!yardView.equipped;
+      el.title=el.disabled?'Fleet loadout preview':'Open '+engNames[slot].toLowerCase()+' blueprint';
+    }
+  }
   if(id!==p.selected){
     textAt('yardStatus',chassis[id][0]+'  /  Dock preview');
     textAt('yardBill',cash(core.armor(id))+' hull  •  '+cash(fleetShield(id))+' shield');

@@ -17,3 +17,50 @@ priv fn mission_rules(mut s: Flagship) {
         } else if s.elapsed >= breach { s.phase = 3 }
     }
 }
+
+priv fn lantern_signal(mut s: Flagship, bit: u32) {
+    if s.phase != 1 || s.lantern & bit != 0 { return }
+    s.lantern = s.lantern | bit
+    s.score += 1600
+    if s.lantern == 7 { s.score += 3200 }
+}
+
+test "Lantern Six grants one supply per leg and a single full rescue score" {
+    let s = Flagship {}
+    let enemies = [Alien { kind: 4, id: 5, hp: 7000.0, armor: 7000.0 }, Alien { kind: 5, armor: 6000.0 }]
+    let shots = [Shell {}; 2]
+    let events = [Signal {}; 12]
+    impact_zone(mut s, mut enemies[0], mut events, 3, 2000.0)
+    assert s.lantern == 0
+    impact_zone(mut s, mut enemies[0], mut events, 2, 2000.0)
+    impact_zone(mut s, mut enemies[1], mut events, 6, 2000.0)
+    assert s.lantern == 1 && s.score == 1600
+    s.phase = 2
+    assert refit(mut s, mut enemies, mut shots, 1, 1) == 1
+    assert s.sector == 2 && s.kits == 4 && s.lantern == 1
+    s.saboteur = 33
+    let raider = Alien { id: 33, kind: 2 }
+    raidKilled(mut s, mut events, raider)
+    assert s.lantern == 3 && s.score == 3550
+    s.phase = 2
+    assert refit(mut s, mut enemies, mut shots, 2, 2) == 1
+    assert s.sector == 3 && s.kits == 4 && s.lantern == 3
+    let boss = Alien { id: 61, kind: 4, hp: 60000.0, armor: 60000.0 }
+    breach_core(mut s, mut boss, mut events, true)
+    breach_core(mut s, mut boss, mut events, true)
+    assert s.lantern == 7 && s.score == 8350
+    launch(mut s, mut enemies, mut shots, 0, Profile {}, 0)
+    assert s.lantern == 0 && s.kits == 3
+}
+
+test "fighter wing follows a valid manual mark and goes back to patrol on release" {
+    let s = Flagship { pinned: 37, aimZone: 6, contract: 1 }
+    let enemies = [Alien { id: 14, kind: 2, hp: 100.0, x: 500.0, y: 520.0 },
+        Alien { id: 37, kind: 4, hp: 5000.0, armor: 5000.0, x: 1090.0, y: 520.0 }]
+    let events = [Signal {}; 8]
+    allies(mut s, mut enemies, mut events, 0.1)
+    assert enemies[0].hp == 100.0 && enemies[1].hp < 5000.0 && enemies[1].turrets > 0.0
+    sight(mut s, 0, 0)
+    allies(mut s, mut enemies, mut events, 0.55)
+    assert enemies[0].hp < 100.0 && s.lantern == 0
+}

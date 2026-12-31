@@ -195,6 +195,7 @@ pub struct Flagship {
     salvoZone: u32 = 0
     railZone: u32 = 0
     railContact: u32 = 0
+    lantern: u32 = 0
 }
 
 @repr(C) @derive(Copy)
@@ -262,6 +263,7 @@ priv fn reset_zone(mut s: Flagship, mut enemies: [Alien], mut shots: [Shell]) {
     if s.cargo == 1 { s.capacity -= 150.0 }
     let prior = s.clone()
     s = Flagship {
+        lantern: prior.lantern, kits: if (prior.sector == 2 && prior.lantern & 1 != 0) || (prior.sector == 3 && prior.lantern & 2 != 0) { 4 } else { 3 },
         division: prior.division, rating: prior.rating, escalation: prior.escalation, districtID: prior.districtID,
         helm: prior.helm, configured: prior.configured, kitBonus: prior.kitBonus, bus: prior.bus, fit: prior.fit, hp1: prior.hp1, hp2: prior.hp2, hp3: prior.hp3, hp4: prior.hp4, hp5: prior.hp5, hp6: prior.hp6, hp7: prior.hp7,
         armor: prior.armor, hull: prior.hull, capacity: prior.capacity, shield: prior.capacity,

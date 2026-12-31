@@ -21,6 +21,7 @@ priv fn arm_raider(mut s: Flagship, mut enemies: [Alien]) {
 
 priv fn raidKilled(mut s: Flagship, mut events: [Signal], e: Alien) {
     if s.saboteur == 0 || s.saboteur != e.id { return }
+    if s.sector == 2 { lantern_signal(mut s, 2) }
     s.score += 350
     send(mut s, mut events, 39, e.x, e.y, e.id.to_f32(), 350.0, s.sector.to_f32())
     clear_raid(mut s)

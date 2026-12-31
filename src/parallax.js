@@ -304,7 +304,7 @@ function makeOrbit(T,scene){
     if(!group.visible)return;
     n=0;
     const rift=sector===3,x=(center.x-center.z)*A,y=(center.x+center.z)*A;
-    const inv=1/max(.28,scale);
+    const inv=1/max(.21,scale);
     for(const {mesh} of pieces)mesh.count=0;
     function put(item,east,south,h,k,yaw,tilt,roll,seed){
       const {mesh,lights}=item;

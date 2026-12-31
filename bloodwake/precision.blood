@@ -10,6 +10,7 @@ priv fn breach_core(mut s: Flagship, mut e: Alien, mut events: [Signal], rail: b
     let critical = if e.kind == 4 { if rail { 0.125 } else { 0.044 } }
         else if e.kind == 5 && !rail { 0.25 }
         else { 1.0 }
+    if s.sector == 3 && e.kind == 4 { lantern_signal(mut s, 4) }
     strike(mut e, e.armor * critical)
     s.vent = if e.kind == 4 { 3.6 } else if e.kind == 5 { 0.65 } else { 0.0 }
     send(mut s, mut events, 42, e.x, e.y, e.id.to_f32(), critical, e.size)

@@ -33,8 +33,8 @@ function makeWeather(T,district){
   field.minFilter=T.LinearMipmapLinearFilter;
   field.generateMipmaps=true;field.needsUpdate=true;
   const wind={value:0},coverage={value:1},eye={value:new T.Vector3()};
-  const flow={value:new T.Vector2()},strength={value:1};
-  const uniforms={field:{value:field},wind,coverage,eye,flow,strength};
+  const flow={value:new T.Vector2()},strength={value:1},moonlit={value:0};
+  const uniforms={field:{value:field},wind,coverage,eye,flow,strength,moonlit};
   const geo=new T.PlaneGeometry(9984,9984,52,52);
   geo.rotateX(-Math.PI/2);
   function layer(height,low){
@@ -178,9 +178,9 @@ function makeWeather(T,district){
         exposure=mix(exposure,.25*floor(4.*exposure+.5),.44);
         vec3 tint=mix(vec3(.189,.246,.336),vec3(.498,.59,.684),smoothstep(.065,.725,exposure));
         tint=mix(tint,vec3(.982,.959,.921),smoothstep(.547,.975,exposure));
-        gl_FragColor=vec4(tint,alpha*coverage*.57);
+        gl_FragColor=vec4(tint,alpha*coverage*.52);
       }`
-  }),169);
+  }),289);
   bank.name='Rain clouds';bank.frustumCulled=false;bank.renderOrder=-7;
   const matrix=new T.Matrix4(),density=new T.Color();
   bank.setColorAt(0,density);district.add(bank);
@@ -216,15 +216,42 @@ function makeWeather(T,district){
     c.fillStyle=fade;c.fillRect(0,0,1536,384);
     return new T.CanvasTexture(paper);
   }
+  // A faster high-altitude layer thins over the focal area and crosses bank tops.
+  const wisps=new T.Mesh(new T.PlaneGeometry(15400,15400).rotateX(-Math.PI/2),new T.ShaderMaterial({
+    uniforms,transparent:true,depthWrite:false,depthTest:true,toneMapped:false,
+    vertexShader:`
+      varying vec3 place;
+      void main(){
+        place=(modelMatrix*vec4(position,1.)).xyz;
+        gl_Position=projectionMatrix*viewMatrix*vec4(place,1.);
+      }`,
+    fragmentShader:`
+      varying vec3 place;
+      uniform sampler2D field;
+      uniform vec2 flow;
+      uniform float wind,moonlit;
+      void main(){
+        vec2 p=(place.xz-1.56*flow)*.00019;
+        vec3 wash=texture2D(field,p*.68).rgb;
+        vec2 u=mat2(.86,.67,-.28,1.57)*p+.17*(wash.rg-.5);
+        vec3 roll=texture2D(field,u+vec2(.003*wind,0.)).rgb;
+        float vapor=texture2D(field,2.93*u+.18*roll.rg).b;
+        float formation=.53*wash.r+.34*roll.g+.13*vapor;
+        float h=smoothstep(.51,.69,formation);
+        vec3 tone=mix(vec3(.67,.76,.84),vec3(.25,.34,.49),moonlit);
+        gl_FragColor=vec4(tone,.13*h*h*(.87+.37*roll.b));
+      }`
+  }));
+  wisps.frustumCulled=false;wisps.renderOrder=6;district.add(wisps);
   const caps=new T.InstancedMesh(new T.PlaneGeometry(),new T.ShaderMaterial({
     uniforms:{...uniforms,atlas:{value:cloudSheet()}},transparent:true,depthWrite:false,depthTest:true,toneMapped:false,
     vertexShader:`
       varying vec2 tc;
-      varying float weight;
+      varying float weight,phase;
       uniform float wind,coverage;
       void main(){
         vec4 mv=viewMatrix*modelMatrix*vec4(instanceMatrix[3].xyz,1.);
-        float spin=instanceColor.b*6.28;
+        float spin=instanceColor.b*6.28;phase=spin;
         float pulse=sin(wind*.31+spin);
         vec2 size=vec2(instanceMatrix[0].x,instanceMatrix[1].y);
         mv.xy+=position.xy*size*vec2(1.+pulse*.038,1.+.09*pulse);
@@ -236,13 +263,20 @@ function makeWeather(T,district){
       }`,
     fragmentShader:`
       varying vec2 tc;
-      varying float weight;
-      uniform sampler2D atlas;
+      varying float weight,phase;
+      uniform sampler2D atlas,field;
+      uniform float wind,moonlit;
       void main(){
-        vec4 tint=texture2D(atlas,tc);
-        gl_FragColor=vec4(tint.rgb,tint.a*weight);
+        vec2 base=vec2(tc.x*1.05,tc.y*.31)+vec2(phase,wind*.0035);
+        vec3 ridge=texture2D(field,base).rgb;
+        vec3 fall=texture2D(field,base*1.47-ridge.rg*.06).rgb;
+        vec2 uv=tc+vec2(.045,.115)*((ridge.rg-.5)+(fall.rg-.5)*.49);
+        vec4 tint=texture2D(atlas,clamp(uv,vec2(.0,.01),vec2(.99,.99)));
+        float shade=.23+.91*smoothstep(.18,.76,.5*ridge.b+.5*fall.g);
+        float fade=smoothstep(.1,.42,tc.y)*(1.-smoothstep(.88,1.,tc.y));
+        gl_FragColor=vec4(tint.rgb,tint.a*weight*shade*fade*(1.-.32*moonlit));
       }`
-  }),169);
+  }),289);
   caps.name='Painted cloud crests';caps.frustumCulled=false;caps.renderOrder=-6;
   caps.setColorAt(0,density);district.add(caps);
   const precipitation=new T.InstancedBufferGeometry(),strip=new T.PlaneGeometry(1,1);
@@ -299,6 +333,8 @@ function makeWeather(T,district){
   rain.name='Wind and rain';rain.frustumCulled=false;rain.renderOrder=12;district.add(rain);
   function update(t,camera,center){
     wind.value=t;
+    moonlit.value=district.userData.night?1:0;
+    wisps.position.set(center.x,712,center.z);
     eye.value.copy(center);
     strength.value=.77+.2*Math.cos(t*.39)+.12*Math.sin(t*.94);
     flow.value.set(t*42+23*Math.sin(t*.65),-t*18+12*Math.cos(t*.44));
@@ -307,24 +343,24 @@ function makeWeather(T,district){
     if(!terrain)for(const layer of layers){layer.position.x=x;layer.position.z=z;}
     const sx=830,sz=683;
     const cx=Math.round((center.x-flow.value.x)/sx),cz=Math.round((center.z-flow.value.y)/sz);
-    const span=Math.min(6,Math.ceil((1630/camera.zoom+500)/sz));
+    const span=Math.min(8,Math.ceil((1300/camera.zoom+700)/sz));
     caps.count=bank.count=0;
     for(let u=cx-span;u<=cx+span;u++)for(let v=cz-span;v<=cz+span;v++){
       const seed=(u*1597+v*5737)&65535;
       const px=u*sx+(lattice[seed]-.5)*.62*sx+flow.value.x;
       const pz=v*sz+(lattice[seed^453]-.5)*.69*sz+flow.value.y;
       const f=lattice[seed^7171],j=lattice[seed^3234];
-      if(f<.22)continue;
-      matrix.makeScale(476+f*239,71+j*63,316+j*200);
+      if(f<.26)continue;
+      matrix.makeScale(427+f*333,52+j*46,251+j*235);
       matrix.setPosition(px,119+j*61,pz);
       bank.setMatrixAt(bank.count,matrix);
       bank.setColorAt(bank.count++,density.setRGB(.53+f*.51,0,0));
-      if(f>.65){
-        const width=526+f*392+178*lattice[seed^389];
-        matrix.makeScale(width,width*(.26+j*.19),1);
+      if(f>.74){
+        const width=489+f*348+484*lattice[seed^389];
+        matrix.makeScale(width,width*(.105+j*.19),1);
         matrix.setPosition(px+96*(j-.5),138+91*j,pz);
         caps.setMatrixAt(caps.count,matrix);
-        caps.setColorAt(caps.count++,density.setRGB(.22+.34*(f-.61),lattice[seed^151]>.5?1:0,j));
+        caps.setColorAt(caps.count++,density.setRGB(.18+.43*(f-.69),lattice[seed^151]>.5?1:0,j));
       }
     }
     caps.instanceMatrix.needsUpdate=true;caps.instanceColor.needsUpdate=true;

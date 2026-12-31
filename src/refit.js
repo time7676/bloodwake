@@ -37,8 +37,8 @@ function refit(){
       ${selected('route',2,'Siege','More enemies. Deal 25% more damage in the Rift.','target')}
     </div>`:'';
   const mission=first?
-    `Ferries airborne. ${s.ruins} buildings lost.${s.ruins<220?' City bonus of 200 CR included.':''}`:
-    'The last ferry cleared orbit. Its log traces the signal to the Sunda Rift.';
+    `${s.ruins} buildings lost.${s.ruins<220?' +200 CR.':''} ${s.lantern&1?'Mina cleared the harbor. +1 kit in orbit.':'Lantern Six is off the air. Find her signal in orbit.'}`:
+    (s.lantern&2?'The raider carried Mina’s call from the Rift. +1 kit at launch.':'The convoy made it. That old tug call is coming from the Rift.');
   const fitted=refitOrder.filter(i=>s.modules&(1<<i)).map(i=>mods[i][1]);
   const upgrade=choice===1?250:0;
   const limit=s.armor+upgrade;

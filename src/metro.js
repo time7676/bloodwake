@@ -136,7 +136,7 @@ function makeMetro(THREE,scene,k=.45){
     if(u+v<=1)return (1-u-v)*relief(a,b)+u*relief(a+.5,b)+v*relief(a,b+.5);
     return (u+v-1)*relief(a+.5,b+.5)+(1-u)*relief(a,b+.5)+(1-v)*relief(a+.5,b);
   }
-  const divisions=192;
+  const divisions=248;
   const ground=new THREE.PlaneGeometry(1,1,divisions,divisions);
   const earthColor=new THREE.BufferAttribute(new Float32Array(ground.attributes.position.count*3),3);
   ground.setAttribute('color',earthColor);
@@ -242,7 +242,7 @@ function makeMetro(THREE,scene,k=.45){
     });
     return b;
   }
-  const corona=bloom(6200),trail=bloom(3300);
+  const corona=bloom(11000),trail=bloom(3300);
   const neon=[0x94a9b4,0xac8680,0xc7af8b,0x7f849a,0x89a6a5,0xab7964];
   const throat=[0xc9d4d8,0xdac6bc,0xc8b598,0xcacbca,0xb7d5d2,0xdec6af];
   const arterials=[-17,-12,-3,2,17],avenues=[],trainLines=[];
@@ -337,7 +337,8 @@ function makeMetro(THREE,scene,k=.45){
     const m=new Float32Array(16);
     if(rotation) m.set(rotation);else {m[0]=w;m[5]=h;m[10]=d;}
     m[12]=x;m[13]=y;m[14]=z;m[15]=1;
-    parent.push({b,m,c:cityColor(color),slot:-1});
+    const light=scene.userData.night&&(b===lights||b===corona);
+    parent.push({b,m,c:light?tint(color):cityColor(color),slot:-1});
   }
   function beam(p,x,y,z,X,Y,Z,r,color){
     const dir=new THREE.Vector3(X-x,Y-y,Z-z),len=dir.length();
@@ -1020,7 +1021,7 @@ function makeMetro(THREE,scene,k=.45){
   // Wall and roof share one atlas so a small building is a single ten-triangle instance.
   const unitHouse=box.clone(),houseUV=unitHouse.attributes.uv;
   for(let n=0;n<houseUV.count;n++)houseUV.setX(n,(houseUV.getX(n)+(n>=8&&n<12?1:0))*.5);
-  const tenements=batch(90000,unitHouse,{map:texture(256,128,c=>{
+  const tenements=batch(110000,unitHouse,{map:texture(256,128,c=>{
     const r=sequence(379);
     c.fillStyle='#b7bcc1';c.fillRect(0,0,128,128);
     for(let y=0;y<4;y++){
@@ -1209,6 +1210,16 @@ function makeMetro(THREE,scene,k=.45){
     }
     if(arterials.includes(i)){
       const bx=x+125;
+      if(scene.userData.night){
+        for(const s of [-1,1]){
+          part(p,lights,bx+s*10,38,z,2,2,250,0xc67748);
+          for(let v=-3;v<=3;v++){
+            const size=7+abs((j*11+v*7)%19);
+            part(p,lights,bx+s*10,39,z+v*35,6,3,size,s<0?0xffde79:0xff923a);
+          }
+          for(let v=-2;v<=2;v++)part(p,corona,bx+s*10,40,z+v*50,136,94,s<0?0xff9128:0xf45517);
+        }
+      }
       const blue=i===2||i===17||i===-12||abs(i)>23&&i%2;
       for(const a of [-1,1]){
         part(p,blocks,bx,17,z+a*62.5,10,34,8,0x68758d);
@@ -1233,6 +1244,16 @@ function makeMetro(THREE,scene,k=.45){
       }
     }else if(avenues.includes(j)){
       const bz=z+125;
+      if(scene.userData.night){
+        for(const s of [-1,1]){
+          part(p,lights,x,27,bz+s*11,250,2,2,0xc77743);
+          for(let v=-3;v<=3;v++){
+            const size=10+abs((i*17+v*5)%13);
+            part(p,lights,x+v*35,28,bz+s*11,size,3,6,s<0?0xffeb96:0xff9638);
+          }
+          for(let v=-2;v<=2;v++)part(p,corona,x+v*50,28,bz+s*11,125,91,0xff8527);
+        }
+      }
       part(p,blocks,x,22,bz,250,6,36,0x535b61);
       part(p,lights,x,25.4,bz,250,1.2,2,0xffad35);
       for(const a of [-1,1]){
@@ -1249,6 +1270,7 @@ function makeMetro(THREE,scene,k=.45){
             const x2=bx+s*(101-101*cos(b)),z2=bz+side*(101-101*sin(b));
             beam(p,x1,33-l*.8,z1,x2,33-(l+1)*.8,z2,10,0x51526a);
             part(p,lights,x1,38-l*.8,z1,5,2,5,0xffac33);
+            if(scene.userData.night)part(p,lights,x1,39-l*.8,z1,8,3,8,0xffcd64);
           }
         }
       }
@@ -1583,6 +1605,30 @@ function makeMetro(THREE,scene,k=.45){
       attr.clearUpdateRanges();attr.addUpdateRange(0,mesh.count*attr.itemSize);attr.needsUpdate=true;
     }
   }
+  // Beyond the combat strip, batch small roofs directly, retaining full districts
+  // on rivers, transit corridors and any block touched by combat.
+  function outskirts(i,j,key){
+    if(arterials.includes(i)||trainLines.includes(j)||avenues.includes(j))return false;
+    const basin=nearestRiver(i);
+    if(abs(i-basin.at(j))<basin.half(j)+.93)return false;
+    const old=grid.get(key);
+    if(old&&old.lots.some(l=>l.dead||l.collapse))return false;
+    if(!old&&fallen.size)for(let a=0;a<16;a++)if(fallen.has(key*16+a))return false;
+    if(old&&old.props.some(l=>l.dead||l.collapse))return false;
+    if(relief(i,j)>25)return true;
+    const seed=(i*1245577)^(j*417793)^43581^(regionID*31923),r=sequence(seed);
+    const rise=sin(i*.84+j*.23)>.53&&r()>.44;
+    for(let a=-1;a<=1;a++)for(let b=-1;b<=1;b++){
+      const x=ox+i*step+a*69+r()*12-6,z=oz+j*step+b*69+r()*12-6;
+      const tower=rise&&r()>.78;
+      const h=tower?(82+158*r())*place.skyline:9+32*r()*r();
+      const y=slopeHeight((x-ox)/step,(z-oz)/step);
+      if(y>30)continue;
+      const w=tower?32:48+9*r();
+      vehicle(tenements,x,y+h*.47,z,w,h,w+6,roofColors[floor(r()*roofColors.length)]);
+    }
+    return true;
+  }
   let view=.61;
   function refresh(){
     stamp++;wheels.length=0;
@@ -1604,6 +1650,7 @@ function makeMetro(THREE,scene,k=.45){
       if(dx*dx+dz*dz>radius*radius)continue;
       const u=abs(dx*right-dz*forward),v=(dx*forward+dz*right)*pitch;
       if(u>w||v<-h||v>h+205)continue;
+      if((u>2190||abs(v)>1400)&&outskirts(i,j,i*2048+j))continue;
       const d=fillDistrict(i,j);
       const level=view>.92?0:view>.72?1:2;
       d.last=stamp;
@@ -1684,7 +1731,88 @@ function makeMetro(THREE,scene,k=.45){
         if(d.bridge)damageProps(d);
       }
     }
+    if(hits.length)charcoal(px,pz,radius);
     return hits;
+  }
+  const craters=[],scarLimit=256;
+  const scarPlane=new THREE.PlaneGeometry(2,2);
+  scarPlane.rotateX(-PI/2);
+  const scorch=new THREE.InstancedMesh(scarPlane,new THREE.ShaderMaterial({
+    uniforms:{time:neonTime,noiseMap:{value:canopy}},
+    transparent:true,depthWrite:false,depthTest:true,toneMapped:false,
+    vertexShader:`
+      varying vec2 p,seed;
+      varying float age;
+      uniform float time;
+      void main(){
+        p=position.xz;
+        seed=instanceMatrix[3].xz*.0023;
+        age=max(0.,time-instanceColor.r);
+        gl_Position=projectionMatrix*modelViewMatrix*instanceMatrix*vec4(position,1.);
+      }`,
+    fragmentShader:`
+      varying vec2 p,seed;
+      varying float age;
+      uniform sampler2D noiseMap;
+      void main(){
+        float spread=.82+.18*smoothstep(0.,.26,age);
+        vec2 q=p/spread;
+        float rock=texture2D(noiseMap,q*.91+seed).r;
+        float grit=texture2D(noiseMap,q.yx*2.21-seed).r;
+        float r=length(q)+.44*(rock-.5)+.18*(grit-.5);
+        if(r>=1.)discard;
+        float ash=1.-smoothstep(.57,1.,r);
+        float crest=abs(r-.655);
+        float rim=1.-smoothstep(.01,.12,crest);
+        float cracks=smoothstep(.48,.58,rock*.43+grit*.57);
+        float glow=(.12+.91*cracks+.13*sin(age*7.+rock*42.))*(1.-smoothstep(4.,24.,age));
+        float core=rim*glow+.62*smoothstep(.58,.67,grit)*ash*glow;
+        vec3 tint=vec3(.006,.009,.014)*(.64+grit)+vec3(.084,.058,.044)*rim*rock;
+        tint+=vec3(1.15,.22,.018)*core+vec3(1.,.62,.11)*smoothstep(.62,1.,core);
+        gl_FragColor=vec4(tint,ash*min(1.,age*8.));
+      }`
+  }),scarLimit);
+  scorch.setColorAt(0,swatch);scorch.count=0;scorch.renderOrder=-11;
+  scorch.frustumCulled=false;group.add(scorch);
+  const ashMatrix=new THREE.Matrix4();
+  function charcoal(x,z,r){
+    if(r<55)return;
+    const basin=nearestRiver((x-ox)/step),v=(z-oz)/step;
+    if(abs((x-ox)/step-basin.at(v))<basin.half(v))return;
+    for(let i=craters.length-1;i>=0;i--){
+      const [u,w,d]=craters[i];
+      if((u-x)**2+(w-z)**2<(.57*max(r,d))**2&&r<1.4*d)return;
+    }
+    if(craters.length>=scarLimit)craters.shift();
+    craters.push([x,z,min(830,r),clock]);
+  }
+  function scars(){
+    scorch.count=0;
+    for(const [x,z,r,t] of craters){
+      if(max(abs(x-anchorX),abs(z-anchorZ))*k>1280/view+r*k)continue;
+      const y=slopeHeight((x-ox)/step,(z-oz)/step);
+      ashMatrix.makeScale(1.52*r,1,1.43*r);
+      ashMatrix.setPosition(x,y+8.3,z);
+      scorch.setMatrixAt(scorch.count,ashMatrix);
+      scorch.setColorAt(scorch.count++,swatch.setRGB(t,0,0));
+      // Slow fires follow the stored impact clock, even when a district streams back in.
+      const age=clock-t,heat=rise(age,.15,1.3)*(1-rise(age,23,61));
+      if(heat<=0)continue;
+      const count=min(18,3+floor(r/31));
+      for(let j=0;j<count;j++){
+        const a=x+2.4*j,f=.54+.32*cos(j*5.8+z);
+        const u=x+r*f*sin(a),v=z+r*f*cos(a);
+        const h=(13+6*sin(clock*6+j)+4*sin(clock*9+j*.71))*heat;
+        const ground=slopeHeight((u-ox)/step,(v-oz)/step);
+        vehicle(fire,u,ground+6+h,v,h*1.34,h*2.3,h*1.45,0xffeb9a);
+        if(j%3===0){
+          const q=(age*.24+a)%1;
+          const lift=q<0?q+1:q,w=heat*(27+53*lift)*(1-lift*lift);
+          vehicle(dust,u+lift*109,ground+26+lift*168,v-lift*43,w,w*1.29,w,0x393342);
+        }
+      }
+    }
+    if(scorch.count)scorch.instanceMatrix.needsUpdate=scorch.instanceColor.needsUpdate=true;
   }
   const burns=[];
   const dust=batch(940,new THREE.IcosahedronGeometry(.5,0),{transparent:true,opacity:.48,depthWrite:false});
@@ -1707,7 +1835,7 @@ function makeMetro(THREE,scene,k=.45){
     geometry.setIndex(index);
     return geometry;
   }
-  const fire=batch(704,flameGeometry(),{vertexColors:true,transparent:true,opacity:.88,depthWrite:false},false,true);
+  const fire=batch(1120,flameGeometry(),{vertexColors:true,transparent:true,opacity:.88,depthWrite:false},false,true);
   const embers=batch(990,crown,{},false,true);
   const fragments=batch(1150,crown);
   function fracture(l,dx,dz){
@@ -1720,8 +1848,8 @@ function makeMetro(THREE,scene,k=.45){
       ruinedScenery.add(l.id);
       if(l.type>=4)return;
     }else fallen.add(l.id);
-    burns.push({lot:l,at:clock,duration,phase,sx,sz,life:8+min(16,l.h*.048)+phase});
-    if(burns.length>64)burns.shift();
+    burns.push({lot:l,at:clock,duration,phase,sx,sz,life:20+min(29,l.h*.082)+phase});
+    if(burns.length>116)burns.shift();
   }
   function crumble(l,f){
     const {sx,sz}=l.collapse;
@@ -1758,7 +1886,7 @@ function makeMetro(THREE,scene,k=.45){
       const sources=1+floor(phase*.4)+(h>99?2:0);
       for(let n=0;n<sources;n++){
         const a=phase+n*2.4,px=x+.54*span*sin(a),pz=z+.54*span*cos(a);
-        const l=heat*(22+6*sin(a+15*t)+4*cos(11*t+n*1.9));
+        const l=heat*(31+8*sin(a+15*t)+6*cos(11*t+n*1.9));
         const rise=(t*1.38+n*.39+phase)%1;
         vehicle(fire,px+sin(t*6+a)*2,base+8+l,pz,l,2*l,l,0xfffdef);
         vehicle(fire,px-6,base+10+l*.61,pz+4,l*.72,l*1.22,l*.8,n%2?0xffbe78:0xfff7bb);
@@ -1783,7 +1911,7 @@ function makeMetro(THREE,scene,k=.45){
         const f=(age*.31+n/6+phase)%1;
         if(age<f*3.21)continue;
         const size=(32+73*f)*sqrt(max(0,heat))*(1-f*f);
-        vehicle(dust,x+f*64+sin(phase+f*11)*13,base+30+f*177,z+cos(phase+f*8)*20,size,size*1.4,size,n%2?0x303441:0x494657);
+        vehicle(dust,x+f*112+sin(phase+f*11)*14,base+28+f*236,z+cos(phase+f*8)*20-f*42,size,size*1.4,size,n%2?0x303441:0x494657);
       }
       if(smokeAge<=0||smokeAge>1.8)continue;
       const f=smokeAge/1.8,reach=(.46+1.38*sqrt(f))*span;
@@ -1925,7 +2053,7 @@ function makeMetro(THREE,scene,k=.45){
   function update(viewX,viewY,t,yaw=0,zoom=.61){
     clock=t;neonTime.value=t;river.mesh.material.map.offset.y=t*.051;
     const [cx,cz]=unproject(325+(viewX+800-325)/k,350+(viewY+450-350)/k);
-    let dirty=abs(cx-anchorX)>111||abs(cz-anchorZ)>111||abs(yaw-angle)>.043||abs(view-zoom)>.017;
+    let dirty=abs(cx-anchorX)>111||abs(cz-anchorZ)>111||abs(yaw-angle)>.043||abs(view-zoom)>min(.017,zoom*.025);
     for(const l of active){
       if(t-l.collapse.at>=l.collapse.duration){
         if(l.scenery)settleScenery(l,true);
@@ -1938,13 +2066,19 @@ function makeMetro(THREE,scene,k=.45){
     }
     for(const l of active)if(l.stamp===stamp)crumble(l,max(0,(t-l.collapse.at)/l.collapse.duration));
     dust.mesh.count=fire.mesh.count=embers.mesh.count=fragments.mesh.count=0;
-    turnWheels(t);traffic(cx,cz,t);aftermath(t);
+    turnWheels(t);traffic(cx,cz,t);scars();aftermath(t);
   }
   function snapshot(){
     return Array.from(fallen);
   }
-  function scenerySave(){return [...ruinedScenery,...Array.from(sunk.keys(),i=>i+100000000)]}
+  function scenerySave(){return [...ruinedScenery,...Array.from(sunk.keys(),i=>i+100000000),...craters.map(c=>c.slice())]}
   function sceneryLoad(saved){
+    craters.length=0;
+    if(Array.isArray(saved))for(const mark of saved){
+      if(craters.length>=scarLimit)break;
+      if(Array.isArray(mark)&&mark.length===4&&mark.every(Number.isFinite)&&
+         max(abs(mark[0]),abs(mark[1]))<49000&&mark[2]>=55&&mark[2]<=830&&mark[3]>=0&&mark[3]<1e6)craters.push(mark.slice());
+    }
     ruinedScenery.clear();craftPositions.length=0;sunk.clear();anchorX=anchorZ=1e8;
     if(Array.isArray(saved))for(const id of saved)if(Number.isSafeInteger(id)){
       if(id>=100000000)sunk.set(id-100000000,-10);
@@ -1971,6 +2105,12 @@ function makeMetro(THREE,scene,k=.45){
   function region(index){
     const i=max(0,min(7,index|0));
     if(i===regionID)return;
+    const night=i===2||i===4||i===5;
+    scene.userData.night=night;
+    if(scene.parent)scene.parent.userData.night=night;
+    lights.mesh.material.color.setHex(night?0xffdb9f:0x8c8c8c);
+    carLights.mesh.material.color.setHex(night?0xffdcac:0xb8b5b4);
+    for(const wall of walls)wall.mesh.material.emissiveIntensity=night?1.16:.26;
     regionID=i;place=places[i];phase=i*1.73;group.name=i===0?'Tokyo':place.code;
     reset();grid.clear();heights.fill(-1);wheels.length=0;terrainI=terrainJ=1e5;
     for(const b of all)b.mesh.count=0;

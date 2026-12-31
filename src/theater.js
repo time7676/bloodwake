@@ -5,13 +5,13 @@ function makeTheater(T,canvas,images,world,prefs){
   const renderer=new T.WebGLRenderer({canvas:surface,context:gpu,alpha:true,antialias:true});
   renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap;
   renderer.setClearColor(0x000000,0);
-  const {sin,cos,PI,max,min,random,atan2,hypot}=Math,TAU=PI*2,A=Math.SQRT1_2,P=.55,H=Math.sqrt(1-P*P),DECK=318,CITY=.407,TITAN=1.32,HULL=1.32,BASE=.47;
+  const {sin,cos,PI,max,min,random,atan2,hypot}=Math,TAU=PI*2,A=Math.SQRT1_2,P=.55,H=Math.sqrt(1-P*P),DECK=318,CITY=.407,TITAN=1.32,HULL=1.32,BASE=.47,WIDE=.225,CLOSE=1.65;
   const s=world.s, c=canvas.getContext('2d'), scene=new T.Scene();
   // Additive trails need the orbital backdrop in the same framebuffer.
   const backdrop=new T.CanvasTexture(canvas);
   backdrop.colorSpace=T.SRGBColorSpace;
   backdrop.minFilter=T.LinearFilter;backdrop.generateMipmaps=false;
-  const camera=new T.OrthographicCamera(-800,800,450,-450,10,6800);
+  const camera=new T.OrthographicCamera(-800,800,450,-450,10,7900);
   const sun=new T.DirectionalLight(0xffe1ba,2.14);
   sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);
   Object.assign(sun.shadow.camera,{left:-2170,right:2170,bottom:-2170,top:2170,near:10,far:5900});
@@ -82,7 +82,7 @@ function makeTheater(T,canvas,images,world,prefs){
   }
   function setup(){
     heroShock=redShock=redFire=stunTime=0;clearMark();precision.clear();hover=pointerGoal=null;confirm=0;wreck.reset();hostile.reset();cruiseVelocity.set(0,0,0);lossCamera=null;
-    free=false;returning=0;inbound.length=0;ink.reset();backstop.clear();shipTrace.clear();subIndex=readyHistory=0;aimInfo=null;forces.reset();framing=1;requested=BASE;angle=0;zoom=BASE;shock=[];ripples=[];sway=pitch=0;turning=0;prev=null;phase=0;age=0;death=0;fall=0;stamp=-1;shake=flash=recoil=0;
+    free=false;returning=0;inbound.length=0;ink.reset();backstop.clear();delayedHits.length=0;shipTrace.clear();subIndex=readyHistory=0;aimInfo=null;forces.reset();framing=1;requested=BASE;angle=0;zoom=BASE;shock=[];ripples=[];sway=pitch=0;turning=0;prev=null;phase=0;age=0;death=0;fall=0;stamp=-1;shake=flash=recoil=0;
     strobes.forEach(l=>l.intensity=0);
     smoke=[];rays=[];pops=[];debris=[];trails.clear();queue=[];impacts.reset();tracers.reset();
     roll=0;damageSites.length=0;metro.region?.(s.districtID);metro.reset();district.visible=s.sector===1;
@@ -125,7 +125,7 @@ function makeTheater(T,canvas,images,world,prefs){
     }
     if(debris.length>240)debris.splice(0,debris.length-240);
   }
-  const damageSites=[];
+  const damageSites=[],delayedHits=[];
   function collapse(point,r,scorch=true){
     if(s.sector!==1)return;
     const [x,y]=groundXY(point);
@@ -266,46 +266,19 @@ function makeTheater(T,canvas,images,world,prefs){
     return inRange?[hover.e.x,hover.e.y]:p?screen(p.x,p.y):null;
   }
   function markHUD(){
-    const draw=(m,selected,hot)=>{
+    const under=hover?.id;
+    parts.watch(precision,scale,tracked,under,!tracked&&!under&&(battery===0||auto||s.direct)?s.lock:0,!s.quiet||s.transit>=6);
+    const draw=(m,selected,hovered)=>{
       if(!m)return;
-      const {e,x,y,u,w,r}=m;
+      const {e,x,y}=m;
       const far=hypot(e.x-s.x,e.y-s.y)>1650;
-      const name=['',s.sector===1?'KITE  /  SCOUT':'KITE  /  INTERCEPTOR',s.sector===1?'IBIS  /  MARAUDER':'IBIS  /  HEAVY FIGHTER','OSPREY  /  GUNSHIP',s.sector===1?s.contract===1?'RED CROWN':strainNames[s.strain].toUpperCase():'DEVOURER','KAGERŌ'][e.kind];
-      if(parts.draw(m,{name,selected,snap:confirm-age,hot:hot?hover?.zone?.id||0:0,lock:selected?lockedPart:0,far,age,vent:s.vent,health:partHealth(e)}))return;
-      const core=hot&&hover?.exact&&!far&&s.vent===0;
-      const color=far?'#b6c5d2':core?'#fff7ba':selected?'#70fff1':'#ffb36b';
-      const tone=s.vent>0?'#a3b0b4':core?'#ffe23c':'#ff713a';
-      const start=clamp((confirm-age)/.35,0,1);
-      const width=clamp(e.size*scale*.34,24,89)+start*11;
-      const centerY=y+(e.kind===4&&titan.root.visible?11:0);
-      if(selected&&e.kind!==4)bearingMarker(x,y,'LOCK','#72fff0');
-      c.save();c.lineJoin='round';c.shadowBlur=4;c.shadowColor='#020810';
-      const height=width*.74;
-      for(const i of [-1,1])for(const j of [-1,1]){
-        const a=x+i*width,b=centerY+j*height;
-        line(a-i*13,b,a,b,color,2);line(a,b,a,b-j*10,color,2);
-      }
-      if(hot||s.sub===2||battery===4){
-        c.save();c.translate(u,w);c.rotate(PI/4);
-        const k=r*.83+(core?2:0);
-        c.fillStyle=core?'#fbe3573c':'#ea4d2230';c.fillRect(-k,-k,2*k,2*k);
-        c.lineWidth=1.7;c.strokeStyle=tone;c.strokeRect(-k,-k,2*k,2*k);
-        circle(0,0,2.6,'#fff4be');c.restore();
-      }
-
-      const caption=far?'RANGE':core?'CORE':selected?'LOCK':'SCAN';
-      const label=caption+'  /  '+name;
-      c.font='500 13px Mono';c.textAlign='center';
-      const l=c.measureText(label).width+18;
-      const y0=clamp(min(centerY-height-9,w-r-13)-20,65,748),x0=clamp(x,l/2+6,1594-l/2);
-      c.fillStyle='#040d16ed';c.fillRect(x0-l*.5,y0,l,24);
-      c.fillStyle=color;c.fillText(label,x0,y0+16);
-      c.shadowBlur=0;c.fillStyle='#20303d';c.fillRect(x0-l*.5,y0+22,l,2);
-      c.fillStyle=color;c.fillRect(x0-l*.5,y0+22,l*clamp(e.hp/e.armor,0,1),2);c.restore();
+      const name=['','KITE','IBIS','OSPREY',s.sector===1?s.contract===1?'RED CROWN':strainNames[s.strain].toUpperCase():'DEVOURER','KAGERŌ'][e.kind];
+      if(selected&&e.kind!==4)bearingMarker(x,y,'TGT','#ffac65');
+      parts.draw(m,{name,selected,snap:confirm-age,hot:hovered?hover?.zone?.id||0:0,lock:selected?lockedPart:0,
+        far,age,vent:s.vent,health:partHealth(e),scale,hovered,secondary:!hovered&&!!under});
     };
-    const lock=precision.get(tracked);
-    if(lock&&lock.id!==hover?.id)draw(lock,true,false);
-    if(hover)draw(precision.get(hover.id),tracked===hover.id,true);
+    if(tracked&&tracked!==under)draw(precision.get(tracked),true,false);
+    if(under)draw(precision.get(under),tracked===under,true);
   }
   const hitReadout=makeReadout(world,c,prefs,project,pos);
   const support=makeSupport(T,world,scene,pos,ships);
@@ -369,6 +342,10 @@ function makeTheater(T,canvas,images,world,prefs){
           break;
         }
       }
+    }
+    if(o.kind===18&&s.pinned&&s.aimZone){
+      const aim=precision.get(s.pinned);
+      if(aim&&hypot(aim.e.x-o.a,aim.e.y-o.b)<1)e.dest=partSpot(s.pinned,s.aimZone)?.clone();
     }
     if(o.kind===43)e.emit=support.fire(o.size,pos(o.a,o.b));
     if([1,21,41].includes(o.kind)){
@@ -543,7 +520,7 @@ function makeTheater(T,canvas,images,world,prefs){
           const foot=anchor(titan.feet[beat%2?0:1]);
           foot.y=6+metro.elevation(foot.x,foot.z);collapse(foot,82*TITAN,false);
           if(stamp>=0){
-            blast(foot,36,true);shake=max(2.6,shake);sfx.play('stomp',.25);wave(foot,164,'#ffbb84',1.08,true);
+            blast(foot,36,true);shake=max(2.6,shake);sfx.play('stomp',.25);wave(foot,164,1.08,true);
           }
           stamp=beat;
         }
@@ -554,20 +531,30 @@ function makeTheater(T,canvas,images,world,prefs){
     if(dive<1&&s.quiet){titan.root.visible=false;hostile.root.visible=false}
     forces.draw(age,hostile,prefs.motion);
     support.update(age,dt,hero.root);
-    for(const pt of forces.drainImpacts?.()||[]){blast(pt,38,true);wave(pt,82,'#ffb165',.6,true);collapse(pt,35);ink.hit(pt,32,'ruin')}
+    for(const pt of forces.drainImpacts?.()||[]){blast(pt,38,true);wave(pt,82,.6,true);collapse(pt,35);ink.hit(pt,32,'ruin')}
     const ca=cos(angle),sa=sin(angle);
     const approach=s.quiet&&s.quiet+s.transit<11?clamp((s.transit-4)/4,0,1):1;
     const sep=boss?(P*sa*(boss.x-s.x)+ca*(boss.y-s.y))*approach:0;
-    const span=clamp((Math.abs(sep)-287)/334,0,1);
-    const adapt=(free?0:span)*clamp(1-(zoom-BASE)*6.8,0,1);
-    framing=lerp(framing,1-.151*adapt,1-Math.exp(-dt*5.5));
-    scale=max(.38*dive,scale*framing);
+    const across=boss?(ca*(boss.x-s.x)-sa*(boss.y-s.y)/P)*approach:0;
+    const span=clamp(max((Math.abs(sep)-286)/404,(Math.abs(across)-1370)/838),0,1);
+    // Ease out for a broadside. Manual zoom and a detached camera override tracking.
+    const trackView=free?0:clamp(1-Math.abs(zoom-BASE)*5,0,1);
+    const adapt=span*trackView;
+    const coast=s.sector===1?.114*trackView:0;
+    const fit=1-coast-(.217+coast*.32)*adapt;
+    framing=lerp(framing,fit,1-Math.exp(-dt*(fit<framing?2.9:1.86)));
+    scale=max(WIDE*dive,scale*framing);
     const wx=s.viewX+800-s.x,wy=(s.viewY+450-s.y)/P;
-    const u=clamp((ca*wx-sa*wy)*scale,-421,421)/scale;
+    const run=clamp((Math.abs(across)-440)/600,0,1)*trackView;
+    const lateral=lerp(ca*wx-sa*wy,across*.48,.45*run);
+    const closeFocus=clamp((scale-.66)/.73,0,1);
+    const limit=417-354*closeFocus;
+    const u=clamp(lateral*scale,-limit,limit)/scale;
     let bias=(sa*wx+ca*wy)*P*scale;
     if(boss)bias=lerp(bias,sep*scale*.51+31+adapt*(sep>0?24:-31),.88*approach);
-    const w=clamp(bias,-165,224)/(P*scale);
-    const followX=s.x+ca*u+sa*w,followY=s.y+P*(ca*w-sa*u);
+    const w=clamp(bias,-165,224)*(1-.83*closeFocus)/(P*scale);
+    const lead=s.sector===1&&prefs.motion?(.37+.25*(s.quiet?1:0))*trackView:0;
+    const followX=s.x+ca*u+sa*w+lead*s.vx,followY=s.y+P*(ca*w-sa*u)+lead*s.vy;
     returning*=Math.exp(-dt*6.6);
     cx=free?freeX:lerp(followX,freeX,returning);cy=free?freeY:lerp(followY,freeY,returning);
     let altitude=DECK;
@@ -598,6 +585,8 @@ function makeTheater(T,canvas,images,world,prefs){
     if(titan.root.visible)titan.root.updateMatrixWorld(true);
     if(s.sector===1){
       const [gx,gy]=groundXY(center.clone().addScaledVector(v(sin(yaw),0,cos(yaw)),-DECK*H/P));
+      zoneFog.far=5280+max(0,.42-scale)*10800;
+      zoneFog.color.setHex(district.userData.night?0x203350:0x647387);
       weather.update(age,camera,center);
       metro.update(gx-800,gy-450,age,angle,scale);
       if(dt>0&&boss&&!s.quiet)for(let i=0;i<3;i++){
@@ -654,7 +643,10 @@ function makeTheater(T,canvas,images,world,prefs){
         const d=kind===21&&i?86:0;
         ray(from,dest.clone().add(v((random()-.5)*d,(random()-.5)*d,0)),tone,laser?5:2.2,.19+random()*.07,laser?1:0);
       }
-      pop(from,22,tone);pop(dest,19,tone);impacts.strike(dest,laser?14:10);play(laser?'laser':kind===21?'flak':'gun');
+      ink.muzzle?.(from,dest,0);pop(from,laser?19:12,tone,.09);
+      if(laser)impacts.strike(dest,14);
+      else delayedHits.push({delay:.128,point:dest.clone()});
+      play(laser?'laser':kind===21?'flak':'gun');
       return;
     }
     switch(kind){
@@ -662,9 +654,9 @@ function makeTheater(T,canvas,images,world,prefs){
         const tip=emit;
         if(!tip)break;
         const col=['#75f7ff','#58ffb9','#ff9644'][size];
-        ray(tip,end,col,size===2?6:2,.21,size===2?1:0);pop(tip,18,col,.15);
+        ray(tip,end,col,size===2?6:2,.21,size===2?1:0);ink.muzzle?.(tip,end,0);pop(tip,13,col,.09);
         ink.hit(end,size===2?45:16,size===2?'cannon':'ion');
-        if(size===1)wave(hero.root.position.clone(),206,'#72ffb4',.48);
+        if(size===1)wave(hero.root.position.clone(),206,.48);
         if(size===2)play('flak');break;
       }
       case 2:case 18:{
@@ -672,8 +664,8 @@ function makeTheater(T,canvas,images,world,prefs){
         const from=forces.marks[port];
         if(!from)break;
         const tint=kind===2?'#5ad2ff':'#ffe59b';
-        ray(from,end,tint,kind===2?2:1.8,.14);
-        pop(from,15,tint,.1);break;
+        ray(from,goal||end,tint,kind===2?1.5:1.24,.19);
+        ink.muzzle?.(from,goal||end,0);pop(from,10,tint,.075);break;
       }
       case 3:{
         if(cruiserLoss({kind,b})){
@@ -686,11 +678,11 @@ function makeTheater(T,canvas,images,world,prefs){
         blast(start,big?167:size*.31,true);
         if(a)pop(start,0,'#ffdf8f',.85,'+'+a);
         if(big){
-          collapse(start,208);play('boom');shake=12;wave(start,475,'#ff7d35',1.8);
+          collapse(start,208);play('boom');shake=12;wave(start,475,1.8);
           for(let i=0;i<10;i++)blast(start.clone().add(v(random()*312-156,random()*230-135,random()*232-116)),70+random()*60);
         }else{play('burst');shake+=1.5}break;
       }
-      case 4:heroShock=min(1,heroShock+(a?.8:.32));flash=a>0?.56:.24;shake+=a>0?5:1.5;blast(start,35);play(a?'armorHit':'shield');break;
+      case 4:heroShock=min(1,heroShock+(a?.8:.32));flash=a>0?.56:.24;shake+=a>0?5:1.5;blast(start,35);wave(start,a?115:78,.48);play(a?'armorHit':'shield');break;
       case 5:play('missile');break;
       case 6:play('pulse');pop(start,680,'#49dfff',.71);break;
       case 7:{
@@ -705,41 +697,41 @@ function makeTheater(T,canvas,images,world,prefs){
           backstop.set(i,{origin:port,kind:1});
         });
         spill(1,barrel,0xff542b,cruiser?42000:7900);
-        pop(barrel,38,'#ff4628');play('enemy');break;
+        ink.muzzle?.(barrel,hero.root.position,1);pop(barrel,24,'#ff4628',.12);play('enemy');break;
       }
       case 8:{
         const from=hero.muzzle('rail'),dir=(goal||end).clone().sub(from).normalize();
         const reach=from.clone().addScaledVector(dir,2370);
         spill(0,from,s.fit>>10===3?0xc582ff:0x69eeff,113000);
-        hero.kick(0,'rail');recoil=1;ray(from,reach,s.fit>>10===3?'#b27bff':'#22c9ff',26,.78,1);
-        wave(from,148,'#62ddff',.68);pop(from,150,'#34cfff',.4);
+        hero.kick(0,'rail');recoil=1;ray(from,reach,s.fit>>10===3?'#d6a5ff':'#7ddaff',22,.72,1);
+        ink.muzzle?.(from,reach,5);pop(from,79,'#9fe6ff',.22);
         shake=6;sway=12;play('rail');break;
       }
       case 44:{
         const hit=goal||start;
         const vent=fire(hit.clone(),b>=5?28:16);
         vent.life=b>=5?8:3.4;vent.id=a;vent.zone=b;
-        blast(hit,61,true);ink.hit(hit,92,'cannon');pop(hit,110,'#ff8243',.42);
+        blast(hit,61,true);ink.hit(hit,92,'cannon');wave(hit,134,.60);
         play('armorHit');shake=max(shake,4);
         tip(['','','Head broken  /  Breath disabled','Left arm broken  /  Weaker slam','Right arm broken  /  Weaker slam','Engines offline  /  Speed cut','Gun array offline  /  Volleys stopped'][b],2.7);
         break;
       }
       case 42:{
         const hit=goal||start;
-        ink.hit(hit,size>290?100:42,'rail');wave(hit,min(168,size*.7),'#ffda51',.61);
-        pop(hit,min(89,size*.72),'#fff3a1',.32);
+        ink.hit(hit,size>290?100:42,'rail');wave(hit,min(168,size*.7),.61);
+
         tip(b>=1?'Core breached   /   Target destroyed':'Core breached   /   Critical hit',1.2);break;
       }
       case 23:play('railCharge');break;
       case 24:{
         const hit=coreHit||(boss&&size>450?armorContact(emit||hero.muzzle("rail"),goal||anchor(titan.core)):start);
         const radius=size>450?158:68;
-        ink.hit(hit,radius,'rail');wave(hit,radius*1.9,'#6ceaff',.96);
-        blast(hit,radius*.68,true);pop(hit,radius*1.3,'#71e6ff',.48);
+        ink.hit(hit,radius,'rail');wave(hit,radius*1.9,.96);
+        blast(hit,radius*.68,true);
         play('railHit');shake=max(shake,6);break;
       }
       case 25:tip(tiers[a][1]+' damaged   /   V for damage control',3);break;
-      case 28:ink.hit(start,76,"ion");wave(start,size,'#ab82ff',.62,true);pop(start,68,'#9d61ff',.37);break;
+      case 28:ink.hit(start,76,"ion");wave(start,size,.62,true);break;
       case 29:comms('Strike cancelled. The evacuation lane is still open.');tip('Siege interrupted   /   District secured',2.45);play('pulse');break;
       case 31:{
         if(a!==4){
@@ -759,7 +751,7 @@ function makeTheater(T,canvas,images,world,prefs){
         const strike=pos(a,b,size===2||size===3?12:DECK);
         if(size===3){
           ink.hit(strike,142,'quake');
-          blast(strike,128,true);wave(strike,s.radius,'#ff8c37',1.13,true);
+          blast(strike,128,true);wave(strike,s.radius,1.13,true);
           for(let i=0;i<10;i++){
             const theta=i*.628;
             shock.push({point:strike.clone().add(v(190*sin(theta),0,190*cos(theta))),delay:.18+i*.033});
@@ -772,9 +764,9 @@ function makeTheater(T,canvas,images,world,prefs){
           if(!from)break;
           if(cruiser){hostile.kick(0,'rail');redFire=1}
           ink.hit(strike,165,"beam");ray(from,strike,'#ff2d0b',40,.85,1);
-          pop(from,98,'#ff5016',.5);wave(strike,size===2?178:146,'#ff5c25',.95,size===2);
+          pop(from,98,'#ff5016',.5);wave(strike,size===2?178:146,.95,size===2);
           if(size===2){collapse(strike,s.radius);blast(strike,106,true)}
-          else{blast(strike,71);pop(strike,118,'#ff7254',.42)}
+          else{blast(strike,71);}
         }
         shake=7;play('boom');break;
       }
@@ -783,32 +775,32 @@ function makeTheater(T,canvas,images,world,prefs){
         const near=boss&&start.distanceTo(titan.root.position)<465;
         const hit=goal||(near&&emit?armorContact(emit,start):start);
         ink.hit(hit,54*size,size===1?"missile":"cannon");blast(hit,36*size,size>1.25);
-        if(size>1.8){wave(hit,158,'#ff994e',.87);collapse(start,102);play('boom');shake=max(shake,5)}
-        else if(size>1.25){wave(hit,74,'#ffc566',.44);shake=max(shake,2.8);play('armorHit')}
-        else play('burst');break;}
+        if(size>1.8){wave(hit,158,.87);collapse(start,102);play('boom');shake=max(shake,5)}
+        else if(size>1.25){wave(hit,74,.44);shake=max(shake,2.8);play('armorHit')}
+        else{wave(hit,78,.39);play('burst')}break;}
       case 14:play('deploy');break;
       case 15:{
         const gun=hero.muzzle('gun',size);
         slots.forEach((i,j)=>{
           const origin=hero.muzzle('gun',size,j-1);
           backstop.set(i,{origin,base:emit||gun,kind:3});
-          pop(origin,44,'#fff5b5',.11);
+          ink.muzzle?.(origin,origin.clone().addScaledVector(hero.direction('gun',size),130),3);
         });
         spill(0,gun,0xff984a,59100);
-        hero.kick(size);recoil=1;pop(gun,97,'#ff8d2c',.28);
-        wave(gun,86,'#ffb555',.41);shake=max(shake,3);sway=max(sway,4.7);play('cannon');break;
+        hero.kick(size);recoil=1;pop(gun,47,'#ff8d2c',.15);
+        shake=max(shake,3);sway=max(sway,4.7);play('cannon');break;
       }
       case 16:play('torpedo');break;
       case 17:{
         const from=chained?start:hero.muzzle('arc');
         ray(from,goal||end,'#b570ff',5,.31,2);
         if(!chained){pop(from,76,'#be8cff',.31);play('arc')}
-        pop(goal||end,33,'#b570ff');break;
+        impacts.strike(goal||end,16);break;
       }
       case 20:play('missile');break;
       case 22:{
         const pt=pos(x,y,s.sector===1?8:DECK);
-        ink.hit(pt,162,"bomb");blast(pt,108,true);wave(pt,222,'#ff8d31',1.13,true);collapse(pt,size);shake=5;play('boom');break;
+        ink.hit(pt,162,"bomb");blast(pt,108,true);wave(pt,222,1.13,true);collapse(pt,size);shake=5;play('boom');break;
       }
       case 19:if(forces.mech){
         const tint=s.frame===2?'#54ffbd':s.frame?'#ff6234':'#32c9ff';
@@ -835,52 +827,50 @@ function makeTheater(T,canvas,images,world,prefs){
   function circle(x,y,r,col,w=0){
     c.beginPath();c.arc(x,y,r,0,TAU);if(w){c.strokeStyle=col;c.lineWidth=w;c.stroke()}else{c.fillStyle=col;c.fill()}
   }
-  function drawLock(x,y,r,col){
-    c.save();c.translate(x,y);c.rotate(age*.15);circle(0,0,r+5,'#040f2390',1.6);circle(0,0,r+4,'#eaf8fc78',1);
-    c.strokeStyle=col;c.lineWidth=2;
-    for(let i=0;i<4;i++){
-      c.rotate(PI*.5);c.beginPath();c.arc(0,0,r,-.32,.32);c.stroke();line(r-5,0,r+10,0,col,2);
-    }
-    c.restore()
+  function drawLock(x,y,r,focused){
+    parts.autoLock(x,y,r,age,focused);
   }
   function resolveShock(dt){
     shock=shock.filter(o=>{
       if((o.delay-=dt)>0)return true;
-      collapse(o.point,93);blast(o.point,81,true);wave(o.point,183,'#ff6031',.94,true);
+      collapse(o.point,93);blast(o.point,81,true);wave(o.point,183,.94,true);
       if(o.delay<0)shake=max(shake,3.5);
       return false;
     });
   }
-  function wave(point,r,color,duration,flat=false){
-    ripples.push({point,r,color,duration,flat,t:0});
-    if(ripples.length>26)ripples.shift();
-  }
-  function waves(dt){
-    c.save();c.globalCompositeOperation='lighter';
-    for(const w of ripples){
-      const f=clamp(w.t/w.duration,0,1),radius=w.r*scale,r=radius*(1-(1-f)**3);
-      w.t+=dt;
-      const [x,y]=project(w.point);
-      c.save();c.translate(x,y);c.scale(1,w.flat?P:.87);
-      c.globalAlpha=(1-f)**1.6*(w.flat?.58:.87);
-      c.strokeStyle=w.color;
-      c.lineWidth=1.2+radius*.032*(1-f);
-      for(let j=0;j<4;j++){
-        const theta=j*PI/2+.28*sin(j*5+w.r)+f*.49;
-        c.beginPath();c.arc(0,0,r,theta,theta+1.29);c.stroke();
-      }
-      if(!w.flat&&f<.53){
-        c.scale(1,.86);c.fillStyle=w.color;c.globalAlpha=.86*(1-f/.53);
-        for(let i=0;i<13;i++){
-          c.rotate(2.4);const k=.72+.38*sin(i*4.6+w.r);
-          const a=r*.58,b=(r+radius*.66)*k;
-          c.beginPath();c.moveTo(a,-radius*.028);c.lineTo(b,0);c.lineTo(a,radius*.018);c.fill();
-        }
-        c.scale(1,.10);flare(0,0,2.15*radius,w.color);
-      }
-      c.restore();
+  const pressure={count:0,values:new Float32Array(20)};
+  function wave(point,r,duration,flat=false){
+    if(!prefs.motion||!point||r<=0)return;
+    const last=ripples[ripples.length-1];
+    if(last&&last.t<.055&&last.point.distanceToSquared(point)<900){
+      if(last.r>=r)return;
+      ripples.pop();
     }
-    ripples=ripples.filter(w=>w.t<w.duration);
+    ripples.push({point:point.clone(),r,duration,flat,t:0});
+    if(ripples.length>10)ripples.shift();
+  }
+  function pressureFrame(dt){
+    pressure.count=0;
+    if(!prefs.motion){ripples.length=0;return pressure}
+    for(let i=ripples.length-1;i>=0;i--){
+      const w=ripples[i];
+      w.t+=dt;
+      const q=w.t/w.duration;
+      if(q>=1){ripples.splice(i,1);continue}
+      if(pressure.count===5)continue;
+      const [x,y]=project(w.point);
+      const end=clamp(w.r*scale,36,560);
+      const radius=end*(1-(1-q)**2.15);
+      if(x+radius<-44||x-radius>1644||y+radius<-44||y-radius>944)continue;
+      const strength=clamp(end*.083,2.8,12)*Math.min(q*13,1)*(1-q)**1.35;
+      const j=pressure.count++*4;
+      pressure.values[j]=x;pressure.values[j+1]=900-y;
+      pressure.values[j+2]=radius;pressure.values[j+3]=w.flat?-strength:strength;
+    }
+    return pressure;
+  }
+  function chargeGuide(){
+    c.save();c.globalCompositeOperation='lighter';
     if(s.windup>0&&s.phase===1){
       const [x,y]=project(hero.muzzle('rail')),[u,q]=project(partSpot(s.railContact,s.railZone)||pos(s.railX,s.railY));
       const a=1-s.windup/.65;
@@ -903,8 +893,8 @@ function makeTheater(T,canvas,images,world,prefs){
         c.globalAlpha=a;
         line(u,w,x,y,'#ff6024',2.3*a);
         line((x+u)/2,(y+w)/2,x,y,'#ffefad',1.4);
-        flare(x,y,14+6*a,'#ff5e1f',.74);
-        if(++count===32)break;
+
+        if(++count===15)break;
       }
       c.globalAlpha=1;
     }
@@ -1018,7 +1008,7 @@ function makeTheater(T,canvas,images,world,prefs){
           if(k===2||k===4){
             const type=k===2?'missile':'torpedo',port=k===2?p.port*5+3:p.port;
             origin=hero.muzzle(type,port);axis=hero.direction(type,port);
-            pop(origin,k===2?30:48,k===2?'#ff9922':'#65dfff');
+            ink.muzzle?.(origin,origin.clone().addScaledVector(axis,90),k);
           }
         }
         const data={line:[origin],last:-1,kind:k,origin,axis,base:launch?.base};
@@ -1069,7 +1059,7 @@ function makeTheater(T,canvas,images,world,prefs){
       if(!path.length||path[0].distanceTo(q)>2)path.unshift(q);
       if(path.length>(k===2?34:k===4?26:32))path.pop();
       item.quaternion.setFromUnitVectors(up,dir);
-      const heavy=k===4,f=heavy?1.54:1;
+      const heavy=k===4,f=heavy?1.10:k===2?.72:1;
       function part(n,shade,offset,x,y,z){
         const batch=shotParts[n],j=batch.count++;
         item.position.copy(q).addScaledVector(dir,offset*f);item.scale.set(x*f,y*f,z*f);
@@ -1086,7 +1076,7 @@ function makeTheater(T,canvas,images,world,prefs){
         part(2,0xc0c7dc,-7,2,7,14);
         part(3,heavy?0x57edff:0xffd898,-13,3.5,7,3.5);
       }else if(k===3)part(3,0xffe28d,0,3,9,3);
-      else{part(3,0xff3013,0,8,8,8);part(3,0xfff3ae,0,5,10,5)}
+      else{part(3,0xff3013,0,4,11,4);part(3,0xfff3ae,0,2.6,14,2.6)}
     });
     for(const mesh of shotParts){
       if(!mesh.count)continue;
@@ -1251,7 +1241,7 @@ function makeTheater(T,canvas,images,world,prefs){
   function traceOrdnance(dt){
     const paths=[];
     for(const {line,kind} of trails.values())if(kind!==5)paths.push({path:line,kind});
-    tracers.update(rays,paths,dt,prefs.motion&&hero.root.visible&&s.hull>0?hero:null,s.sector===1,s.ship===1||s.ship===4);
+    tracers.update(rays,paths,dt,prefs.motion&&hero.root.visible&&s.hull>0?hero:null,s.sector===1,s.ship===0||s.ship===1||s.ship===4);
     return paths;
   }
   function tacticalStep(dt){
@@ -1282,15 +1272,19 @@ function makeTheater(T,canvas,images,world,prefs){
     sway*=Math.exp(-dt*6.8);
     if(s.sector!==1){space(age,false);backdrop.needsUpdate=true}
     plumes();
+    for(let i=delayedHits.length-1;i>=0;i--){
+      const hit=delayedHits[i];hit.delay-=dt;
+      if(hit.delay<=0){impacts.strike(hit.point,10);delayedHits.splice(i,1)}
+    }
     impacts.update(dt*.70);
     const paths=traceOrdnance(dt);
     relay.update(dt,age);
     contacts();
     const focusPoint=precision.get(hover?.id||tracked)?.spot;
-    lensPass(scene,camera,focusPoint,dt,scale,hero,s.sector,sun);
+    lensPass(scene,camera,focusPoint,dt,scale,hero,s.sector,sun,pressureFrame(dt));
     c.drawImage(surface,0,0,1600,900);
     ink.flight?.(dt,age,project,scale,rays,paths,null);
-    if(hero.root.visible&&cos(hero.root.rotation.y-angle-PI/4)<.27)for(const a of hero.engines)flare(...project(anchor(a)),54,s.ship===1?'#ff8d21':'#2dcfff',.94);
+    if(hero.root.visible&&cos(hero.root.rotation.y-angle-PI/4)<.27)for(const a of hero.engines)flare(...project(anchor(a)),clamp(77*scale,9,60),[0,1,4].includes(s.ship)?'#ff8d21':'#66daff',.76);
     if(titan.root.visible){
       flare(...project(anchor(titan.core)),63,['#ff6409','#42f5ff','#ff2870'][s.strain],.26+.15*sin(age*5));
       if(s.beam>0&&s.beam<2.2&&boss?.jaw<1)flare(...project(anchor(titan.mouth)),128,['#ff420d','#55eeff','#ff5061'][s.strain],1-s.beam/2.2);
@@ -1304,7 +1298,7 @@ function makeTheater(T,canvas,images,world,prefs){
       const [x,y]=project(pos(e.x,e.y));
       if(!tracked&&!hover&&e.id===s.lock&&(battery===0||auto||s.direct)){
         const pt=e.kind===4&&titan.root.visible?anchor(titan.core):pos(e.x,e.y);
-        drawLock(...project(pt),e.kind===4?46:33,focus?'#ffeb9d':'#effbff');
+        drawLock(...project(pt),e.kind===4?46:33,focus);
       }
       if(e.kind!==4&&e.hp<e.armor&&e.id!==tracked&&e.id!==hover?.id){
         const top=y-e.size*.45*scale;
@@ -1312,7 +1306,7 @@ function makeTheater(T,canvas,images,world,prefs){
       }
     }
     if(s.phase===1)bombReticles();
-    visuals(dt);waves(dt);
+    visuals(dt);chargeGuide();
     if(dive===1&&s.phase===1){
       if(boss&&(!s.quiet||s.transit>=6))bearingMarker(...project(pos(boss.x,boss.y)),boss.incoming?'INBOUND':'TARGET','#ff805a');
       if(free||returning>.025)bearingMarker(...project(hero.root.position),'H / SHIP','#84f9ff');
@@ -1322,7 +1316,10 @@ function makeTheater(T,canvas,images,world,prefs){
         bearingMarker(...project(pos(e.x,e.y)),e.kind===5?'CRUISER':'+'+count,'#ffaf71');
       }
     }
-    if(!targeting&&dive===1&&s.phase===1)markHUD();
+    if(!targeting&&dive===1&&s.phase===1){
+      support.labels(c,project,forces,scale,age);
+      markHUD();
+    }
     hitReadout.draw(dt);
     if(targeting&&aim){
       const [x,y]=strikePoint(aim.x,aim.y);
@@ -1334,7 +1331,7 @@ function makeTheater(T,canvas,images,world,prefs){
       }
       c.restore()
     }
-    if(aim&&!hover?.zone){circle(aim.x,aim.y,17,'#ebfaffd9',1.4);for(const j of [-1,1]){line(aim.x+j*10,aim.y,aim.x+j*23,aim.y,'white',1.5);line(aim.x,aim.y+j*10,aim.x,aim.y+j*23,'white',1.5)}}
+    if(aim)parts.pointer(aim,{age,contact:!!hover&&!targeting,lock:!!hover&&hover.id===tracked&&!targeting,far:hover?.range>1650&&!targeting,hot:!!hover?.zone&&!targeting,targeting});
     if(stick){circle(stick.ox,stick.oy,66,'#bfe8ff80',2);circle(stick.x,stick.y,28,'#ecf7ffad')}
     if(flash>0){
       const g=c.createRadialGradient(800,450,310,800,450,940);
@@ -1436,7 +1433,8 @@ function makeTheater(T,canvas,images,world,prefs){
       hero.root.rotation.y=data.yaw;titan.root.rotation.y=data.heading;
       ({stamp,angle,requested,roll,pitch,zoom,fall,free,freeX,freeY,returning,framing,cx,cy,gunPin,tracked,weakTrack}=data);
       lockedPart=data.lockedPart||0;
-      if(tracked)world.sight(tracked,weakTrack,lockedPart);
+      if(tracked&&world.enemies.some(e=>e.kind&&e.id===tracked&&e.hp>0))world.sight(tracked,weakTrack,lockedPart);
+      else clearMark();
     },
     citySave:()=>({lots:metro.snapshot(),scenery:metro.scenerySave?.(),sites:damageSites.map(site=>site.slice())}),
     cityLoad:data=>{
@@ -1445,6 +1443,6 @@ function makeTheater(T,canvas,images,world,prefs){
     },blueprint:(...args)=>(engineer??=makeSchematics(T,renderer,ships)).draw(...args),title,resize,preview,tacticalStep,strikePoint,damageSites,reset:setup,fight,impact,burst:(x,y,r)=>blast(pos(x,y),r,true),screen,steer,
     dryDock:(...args)=>(yard??=buildDock(T,renderer,ships))(...args),prime,lossDuration,transition:(v,t)=>ink.transition?.(v,t),pan,follow,free:()=>free,projectTarget:(x,y)=>project(pos(x,y)),
     targetParts:id=>precision.get(id)?.zones.map(z=>({id:z.id,x:z.x,y:z.y,name:z.name}))||[],beforeDamage:hitReadout.before,afterDamage:hitReadout.after,sight,clearMark,hasPin:()=>gunPin&&tracked&&tracked===s.lock,corePoint:id=>{const m=precision.get(id);return m?[m.u,m.w]:null},
-    event:enqueue,fireControl,magnify:v=>requested=clamp(requested+v,.38,1.35),zoom:()=>max(.38,zoom*framing),turn:v=>turning=v,rotate:v=>angle+=v,
+    event:enqueue,fireControl,magnify:v=>requested=clamp(requested+v,WIDE,CLOSE),zoom:()=>max(WIDE,zoom*framing),turn:v=>turning=v,rotate:v=>angle+=v,
     inspect:v=>inspectYaw+=v,resetAngle:()=>{follow();angle=0;requested=BASE;inspectYaw=-.82},angle:()=>angle};
 }

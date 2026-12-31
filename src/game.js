@@ -235,7 +235,7 @@ function results(){
   const win=s.phase===4;
   dialog('results',win?'Earth secured'+missionBonus()+commendation():'Mission failed  /  '+missions[s.sector-1].name,win?'Victory':failureTitle(),
   `<div class="stats">${[['Score',format(s.score)],['Kills',s.kills],['Credits','+'+cash(earnings)]].map(([a,b])=>`<div class="stat"><span class="tiny">${a}</span><strong>${b}</strong></div>`).join('')}</div>
-  <p>${win?'“Bay control to Bloodwake. We can hear the ferry bells again.” The last convoy is home. The gate has gone quiet.':failureReport()}</p>`+
+  <p>${win?lanternEnding():failureReport()}</p>`+
   (win?cmd('start','New campaign','redo',true):cmd('retry','Retry '+missions[current].name,'redo',true))+cmd('academy','Upgrades  •  '+cash(p.credits)+' CR','up')+cmd('home','Main menu','back'),'',false);
 }
 function pick(index){
@@ -265,7 +265,7 @@ function begin(){
   screen('battle');
   for(let i=0;i<2;i++)step();
   alertEnd=0;
-  comms(s.sector===2?'Approaching low orbit. Protect the convoy.':'Kurose here, Captain. Under way. Stay on course.',3.5);
+  comms(s.sector===2?'Approaching low orbit. Protect the convoy.':'Kurose here, Captain. Under way. Stay on course.',3.4);
   radioVoice(s.sector===2?16:0);
   if(prefs.motion)$('hud').animate([{opacity:0},{opacity:1}],{duration:670,easing:'ease-out'});
   refresh();
@@ -320,7 +320,7 @@ function refresh(){
   const repair=$('damage'),worn=tiers.some((a,i)=>i&&s['hp'+i]<65);
   textAt('damage','V / Systems');
   repair.classList.toggle('worn',worn||s.hull<s.armor*.36);
-  textAt('autoguns',fx.hasPin()?'T / Gun lock':auto?'T / Auto gun':'T / Cannon');
+  textAt('autoguns',fx.hasPin()?'T / Gun lock':auto?'T / Auto gun':'T / Manual');
   textAt('follow',fx.free()?'H / Follow':'H / Ship');
   $('follow').classList.toggle('free',fx.free());
   const speed=Math.round(Math.hypot(s.vx,s.vy/.55));
@@ -386,9 +386,11 @@ function step(){
   }else if(((auto&&!s.quiet)||fx.hasPin())&&!designate&&!spacing&&!s.salvos&&!s.salvoLeft&&!s.windup&&s.lock&&s.cannon<=0&&!barrage&&!hold)bits|=16;
   const [tx,ty]=point||(aim?fx.screen(aim.x,aim.y):[s.x+500,s.y]);
   designate=null;tapped=null;
+  const priorLantern=s.lantern;
   fx.fireControl(1/60);fx.beforeDamage();core.tick(dx,dy,tx,ty,bits);fx.afterDamage();fire=0;
   if(bits&128)tip(s.sub===2?'Laser   /   Hold fire over target':subs[s.sub]+'   /   Ballistic defense online');
   for(let j=0;j<s.signals;j++)fx.event(core.events[j]);
+  if(s.lantern!==priorLantern)receiveLantern();
   if(s.phase!==1)finish();
 }
 function frame(now){

@@ -62,7 +62,7 @@ function makeTracers(T,scene){
     }
     return c;
   }
-  const tones=[null,color('#ff1e0a'),color('#ff842c'),color('#ffd036'),color('#0ac8ff')];
+  const tones=[null,color('#ff2109'),color('#ff842c'),color('#ffb442'),color('#0ac8ff')];
   let n=0;
   function segment(a,b,r1,r2,tint,alpha){
     if(n>=count||alpha<.006||a.distanceToSquared(b)<.0001)return;
@@ -80,8 +80,8 @@ function makeTracers(T,scene){
       const lead=min(1,.25+f*2.4);
       b.lerpVectors(from,to,lead);
       a.lerpVectors(from,to,max(0,lead-.33*(1-f)));
-      segment(from,b,size*.8,size*1.6,c,alpha*.19);
-      segment(a,b,width*.44,width*4.2,c,alpha);
+      segment(from,b,size*.54,size*.89,c,alpha*.21);
+      segment(a,b,width*.41,width*2.31,c,alpha);
       return;
     }
     v.subVectors(to,from);
@@ -104,7 +104,7 @@ function makeTracers(T,scene){
       }
       return;
     }
-    const radius=size*(kind===3?2.3:2.8);
+    const radius=size*(width>=18?3.04:kind===3?1.41:1.84);
     segment(from,to,radius,radius*.92,c,alpha*(1+.07*sin(r.t*140)));
     if(width>=9){
       const steps=min(52,max(13,ceil(length/31)));
@@ -141,8 +141,8 @@ function makeTracers(T,scene){
         float t=cycle.x, phase=origin.w;
         float pulse=sin(phase*2.7+t*6.);
         float turn=phase+t*4.8;
-        float size=mix(18.,82.,pow(t,.81))*(1.+.21*pulse)*cycle.z;
-        vec3 drift=vec3(32.*t+17.*sin(turn),31.+19.*cos(turn),12.*sin(turn*.7)-19.*t)*t;
+        float size=mix(14.,52.,pow(t,.81))*(1.+.15*pulse)*cycle.z;
+        vec3 drift=vec3(24.*t+9.*sin(turn),24.+11.*cos(turn),7.*sin(turn*.7)-14.*t)*t;
         vec4 mv=modelViewMatrix*vec4(origin.xyz+drift,1.);
         float a=sin(phase)*.64+t*(cos(phase)+.21);
         vec2 wing=position.xy*vec2(1.+t*.55,.97-t*.1);
@@ -161,9 +161,9 @@ function makeTracers(T,scene){
         vec4 sampleColor=texture2D(atlas,tc);
         float alpha=sampleColor.a*(1.-smoothstep(.12,1.,t))*tint.w;
         if(alpha<.018)discard;
-        vec3 vapor=sampleColor.rgb*mix(vec3(1.,.98,.95),vec3(.46,.87,1.04),tint.y);
+        vec3 vapor=sampleColor.rgb*mix(vec3(1.,.98,.95),vec3(.76,.95,1.14),tint.y);
         vec3 fire=mix(vec3(1.,.63,.27),vec3(.3,.83,1.),tint.y);
-        vapor=mix(fire,vapor,smoothstep(.015,.14,t));
+        vapor=mix(fire,vapor,smoothstep(.001,.064,t));
         gl_FragColor=vec4(vapor,alpha);
       }`
   }));
@@ -187,9 +187,8 @@ function makeTracers(T,scene){
       segment(from,to,width*(1.25+.99*f),width*.8,c,fade*.49);
       return true;
     }
-    const hot=width>45, waveCount=min(6,max(2,Math.round(len/375)));
-    const extent=min(1,t*4.8+.04);
-    segment(from,to,width*1.9,width*1.7,c,fade*.37);
+
+    segment(from,to,width*1.64,width*1.39,c,fade*.34);
     const steps=min(60,max(12,ceil(len/49)));
     for(let side=-1;side<=1;side+=2){
       a.copy(from);
@@ -203,46 +202,26 @@ function makeTracers(T,scene){
         a.copy(b);
       }
     }
-    for(let j=0;j<waveCount;j++){
-      const s=(j+.43)/waveCount,q=t-s*.22;
-      if(s>extent||q<0||q>1.33)continue;
-      const f=q/1.33,radius=width*(1.02+.3*sin(j*67)+1.39*sqrt(f));
-      const glow=(1-f)**1.35;
-      const angle=t*1.73+j*5;
-      for(let i=0;i<=20;i++){
-        const theta=angle+i*PI*.1;
-        b.lerpVectors(from,to,s+.032*f).addScaledVector(u,radius*cos(theta)).addScaledVector(w,radius*sin(theta));
-        if(i&&i!==5&&i!==15)segment(a,b,5.8,4.7,c,glow*.9);
-        a.copy(b);
-      }
-    }
-    for(let i=0;i<58;i++){
-      const seed=i*2.399963, s=(i*.61803+t*.16)%1;
-      const rad=width*(.49+.9*sin(seed*6.4)**2+f*2);
-      a.lerpVectors(from,to,s).addScaledVector(u,rad*cos(seed)).addScaledVector(w,rad*sin(seed));
-      b.copy(a).addScaledVector(v,(22+69*cos(seed*7.2)**2)*(1-f*.82));
-      segment(a,b,.15,5.7,c,fade*(hot?.72:.63));
-    }
     return true;
   }
   function emit(path,heavy){
     const head=path[0];
     let prev=tracks.get(path);
     if(!prev){
-      prev={p:path[path.length-1].clone(),debt:0};
+      prev={p:path[path.length-1].clone(),debt:0,phase:emitted*.732};
       tracks.set(path,prev);
     }
     v.subVectors(head,prev.p);
     const dist=v.length();
     if(dist<.01)return;
     v.multiplyScalar(1/dist);
-    const stride=heavy?18:14;
+    const stride=heavy?9:8;
     let d=prev.debt;
     if(dist>550)d=dist-30;
     for(;d<dist;d+=stride){
       const q=residues[emitted++%limit];
       q.x=prev.p.x+v.x*d;q.y=prev.p.y+v.y*d;q.z=prev.p.z+v.z*d;
-      q.phase=emitted*2.399963;q.heavy=heavy;q.t=0;
+      q.phase=prev.phase+=.15;q.heavy=heavy;q.t=0;
     }
     prev.debt=d-dist;prev.p.copy(head);
   }
@@ -254,7 +233,7 @@ function makeTracers(T,scene){
       const f=p.t+=dt/(p.heavy?1.15:1.56);
       if(f>=1)continue;
       smokePos.setXYZW(size,p.x,p.y,p.z,p.phase);
-      smokePhase.setXYZW(size,f,p.heavy?1:0,p.heavy?1.34:1,p.heavy?.65:.8);
+      smokePhase.setXYZW(size,f,p.heavy?1:0,p.heavy?1.22:1,p.heavy?.69:.8);
       size++;
     }
     exhaust.visible=size>0;driftGeo.instanceCount=size;
@@ -271,14 +250,14 @@ function makeTracers(T,scene){
     tracks.set(path,head);
     const line=afterglow[nextGlow++%afterglow.length];
     line.a.copy(prev);line.b.copy(head);
-    line.kind=kind;line.duration=kind===3?.69:.46;line.end=clock+line.duration;
+    line.kind=kind;line.duration=kind===3?.47:.32;line.end=clock+line.duration;
   }
   function cool(){
     for(let j=0;j<min(nextGlow,afterglow.length);j++){
       const p=afterglow[j];
       if(p.end<=clock)continue;
       const gain=(p.end-clock)/p.duration;
-      const r=p.kind===3?6.9:5.4;
+      const r=p.kind===3?4.5:4.1;
       segment(p.a,p.b,r,r,tones[p.kind],gain*.36);
     }
   }
@@ -328,10 +307,10 @@ function makeTracers(T,scene){
     for(const {path,kind} of shots){
       if(!path?.length)continue;
       const last=path.length-1,tone=tones[kind]||tones[3],jet=kind===2||kind===4;
-      const radius=kind===1?15:kind===2?18:kind===4?29:13;
+      const radius=kind===1?8.8:kind===2?8.4:kind===4?14:7.6;
       if(jet)emit(path,kind===4);
       else if(kind===3||kind===1)shellMark(path,kind);
-      const span=kind===4?220:kind===2?120:kind===1?109:197;
+      const span=kind===4?148:kind===2?93:kind===1?122:176;
       let d=0;
       for(let i=0;i<last&&n<count&&d<span;i++){
         const head=path[i],tail=path[i+1],dist=head.distanceTo(tail);

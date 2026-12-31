@@ -3,11 +3,11 @@ function archive(index=0){
   const routeChart=[{zone:'Tokyo Bay',lon:139.76,lat:35.69},...missions.slice(1)];
   const chapter=[
     ['Situation','The red tide','03 NOV 2186',[
-      ['Last transmission','“We can still see the lights on the ferry. Tell the captain to follow them.”  —  Kisarazu harbor control, 04:12'],
+      ['Last transmission','“Captain, this is Mina. Lantern Six has the last kids from the quay. If you hear me twice, only answer the second call.”  —  Rescue channel, 04:12'],
       ['Earthside','A red wake cuts across the Pacific. Wherever it touches a relay, aircraft lose navigation and something enormous stirs beneath the city.'],
       ['Standing orders','Keep your port open. Escort the last orbital ferries through the Pacific Arc. Trace the signal to the Sunda Rift and silence it.']]],
     ['Your command','Captain of the '+hull,'PACIFIC GUARD',[
-      ['Call sign  /  '+playerName,'You flew rescue tugs in the first blackout. The fleet still uses your trick of reading the red tide in a ship’s wake to find a live relay.'],
+      ['Call sign  /  '+playerName,'In 2168 your rescue tug heard its own voice six seconds early. Mina was your deckhand. You taught her to steer by the ferry lights when the instruments went dark.'],
       ['Flight deck','Your crew has armed the '+hull+' and cleared the '+mech+' for launch. Ground crews and fighter pilots answer to the bridge.'],
       ['Service record',p.victories?'The fleet has recorded '+p.victories+' successful campaign'+(p.victories===1?'':'s')+'. High score '+cash(p.best)+'. Review captain skills in the shipyard before launch.':'Spend skill points in the shipyard. Your crew keeps its training and purchased equipment when you change ships.']]],
     ['Timeline','Before the blackout','2168 – 2186',[
@@ -23,16 +23,16 @@ function archive(index=0){
       ['Helix warships','Shoot the diamond over a gunship with a laser. A rail hit there can split a cruiser. Stop raiders before they jam the relay and silence your fighters.'],
       ['Devourer','Its core pulses faster as the shell fractures. Aim through the core with the railgun and save a shield pulse for its beam.']]],
     ['Tokyo Bay','The ferry lights','01  /  EARTHSIDE',[
-      ['Harbor log','Crews in all eight ports have lashed lanterns to their ferries. From the bridge they look like a single orange line crossing the dark water. Keep that line moving.'],
+      ['Harbor log','Mina’s ferry is last in line. Break a Sounder’s head or a warship’s gun array so she can get the children through the loading gate. She’ll send a repair kit to orbit.'],
       ['Three contracts','Choose a Sounder in your briefing, intercept the Helix flagship or take Crossfire to face a Sounder and an incoming cruiser together.'],
       ['City defense','A district can fall while your hull is intact. Keep losses below 220 buildings to earn the city bonus. Watch where your bombs will land.']]],
     ['Pacific Arc','Forty seconds of daylight','02  /  LOW ORBIT',[
-      ['Convoy log','The ferries have one pass through the sunlight to recharge their batteries. The helmsmen will hold formation, even as the wreckage closes in.'],
+      ['Convoy log','Helix copied the voiceprint of your old tug. Intercept the marked raider before it jams the relay. Mina can send you a spare kit and the true source of the call.'],
       ['Route choice','Convoy brings a repair tender for the last fight. Siege draws extra attackers and supplies armor-piercing rounds for the Rift.'],
       ['Intercept','Hold the corridor for forty seconds, then clear the remaining contacts before the transit window closes. Use flak against tight formations.']]],
     ['Sunda Rift','The first voice','03  /  BREACH',[
       ['Relay log','The carrier wave is still playing the pilot’s docking request from 2168. Underneath it, something is counting the intervals between words.'],
-      ['Final approach','The Devourer feeds on the open gate. Break its core before the breach spreads. Watch for a Helix escort on the Siege route.'],
+      ['Final approach','A precise rail or laser hit on the Devourer’s core can cut the echo. Recover all three transmissions in one run to hear what Mina says when the channel clears.'],
       ['Return channel',p.victories?'“Bay control to Bloodwake. We can hear the ferry bells again.”  —  Last recording from your successful run.':'The channel is open. Bay control is waiting for your signal.']]]
   ];
   const k=Number.isInteger(index)&&chapter[index]?index:0;

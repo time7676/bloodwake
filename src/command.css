@@ -52,3 +52,15 @@
 @keyframes callFlash{from{opacity:0}to{opacity:1}}
 #encounter.motion .introBand{animation:callContact .39s .31s cubic-bezier(.13,.76,.24,1) both}
 #encounter.motion .introBand em{animation:callFlash .43s .82s both}
+
+#rescueTrack{position:absolute;top:calc(3.3% + 3.9rem);right:2.15%;border-right:2px solid #cba673;background:linear-gradient(270deg,#06121ee6 0%,#091321bf 87%,transparent);width:13.4rem;padding:.49rem .63rem .48rem 1.05rem;color:#e1eff4;text-align:right;pointer-events:none;text-transform:uppercase;font:500 .71rem/1.2 Mono;letter-spacing:.045em}
+#rescueTrack div{display:flex;align-items:center;justify-content:space-between;color:#efbb7b}
+#rescueTrack strong{display:block;font:600 .95rem/1.2 Head;margin:.18rem 0 .34rem;letter-spacing:.04em}
+#lanternPips{display:flex;gap:.21rem}
+#lanternPips i{display:block;width:.98rem;height:.36rem;background:#6f859669;transform:skew(-18deg)}
+#lanternPips .current{background:#ffad54}
+#lanternPips .yes{background:#6bffca}
+#rescueTrack #wingLine{border-top:1px solid #eafaff47;padding-top:.32rem;color:#a6cfe2}
+#wingStatus{color:#99f3f9}
+#rescueTrack .saved{color:#91ffd3}
+#rescueTrack .jam{color:#ff8972}

@@ -3,34 +3,61 @@ function makeOptics(T,renderer){
   target.texture.colorSpace=T.SRGBColorSpace;
   const pass=new T.Scene(),quadCam=new T.OrthographicCamera(-1,1,1,-1,0,2);
   const uniforms={
+    fronts:{value:new Float32Array(5*4)},frontCount:{value:0},
     plate:{value:target.texture},zbuf:{value:target.depthTexture},pixel:{value:new T.Vector2()},
     band:{value:3050},gain:{value:1},city:{value:false},atlas:{value:target.texture},
     toWorld:{value:new T.Matrix4()},toLight:{value:new T.Matrix4()},sunRise:{value:0},
-    shadowTexel:{value:new T.Vector2()},nearFar:{value:new T.Vector2()}
+    moonlit:{value:false},shadowTexel:{value:new T.Vector2()},nearFar:{value:new T.Vector2()}
   };
   const shader=new T.ShaderMaterial({
     uniforms,depthTest:false,depthWrite:false,
-    vertexShader:'varying vec2 tc; void main(){tc=uv;gl_Position=vec4(position.xy,0.,1.);}',
+    vertexShader:'varying vec2 screenUV; void main(){screenUV=uv;gl_Position=vec4(position.xy,0.,1.);}',
     fragmentShader:`
     #include <packing>
-    varying vec2 tc;
+    varying vec2 screenUV;
     uniform sampler2D plate,zbuf,atlas;
     uniform vec2 pixel,shadowTexel,nearFar;
     uniform mat4 toWorld,toLight;
     uniform float band,gain,sunRise;
-    uniform bool city;
+    uniform bool city,moonlit;
+    uniform vec4 fronts[5];
+    uniform int frontCount;
+    // A pressure front displaces the colour and depth samples together. No light is added.
+    vec2 refractScene(vec2 source){
+      const vec2 frame=vec2(1600.,900.);
+      vec2 displacement=vec2(0.);
+      for(int i=0;i<5;i++){
+        if(i>=frontCount)break;
+        vec4 wave=fronts[i];
+        vec2 delta=source*frame-wave.xy;
+        float ratio=wave.w<0. ? .59 : 1.;
+        delta.y/=ratio;
+        float width=clamp(8.+wave.z*.086,9.,32.);
+        float limit=wave.z+1.65*width;
+        if(max(abs(delta.x),abs(delta.y))>limit)continue;
+        float distancePx=length(delta);
+        float crest=(distancePx-wave.z)/width;
+        if(abs(crest)>1.65)continue;
+        float push=1.-smoothstep(0.,1.,abs(crest));
+        float pull=1.-smoothstep(0.,.84,abs(crest+.8));
+        delta.y*=ratio;
+        displacement+=delta/max(1.,distancePx)*abs(wave.w)*(push-.54*pull);
+      }
+      return clamp(source-displacement/frame,vec2(0.),vec2(1.));
+    }
     // A light-space depth difference gives the height of the caster above this surface.
     float shade(vec3 p,float y,vec2 offset){
       float z=unpackRGBAToDepth(texture2D(atlas,p.xy+shadowTexel*offset));
       float height=(p.z-z)*sunRise;
-      float large=smoothstep(138.,238.,height+y);
-      return smoothstep(6.,14.,height)*(.12+.88*large);
+      float large=smoothstep(113.,219.,height+y);
+      return smoothstep(6.,14.,height)*(.16+.84*large);
     }
     void main(){
+      vec2 tc=frontCount>0?refractScene(screenUV):screenUV;
       float z=texture2D(zbuf,tc).r;
       float range=z*nearFar.y+nearFar.x;
       float delta=abs(range-band);
-      float t=smoothstep(440.,1410.,delta)*gain;
+      float t=smoothstep(520.,1850.,delta)*gain;
       vec4 base=texture2D(plate,tc);
       vec3 color=base.rgb;
       if(t>.003){
@@ -55,10 +82,10 @@ function makeOptics(T,renderer){
                     shade(p,world.y,vec2(.45,-.9))+shade(p,world.y,vec2(-.45,.9)));
             s*=1.-smoothstep(.458,.498,border);
             s*=1.-smoothstep(205.,250.,world.y);
-            s*=1.-smoothstep(3690.,4950.,range);
+            s*=1.-smoothstep(4250.,5840.,range);
             float mist=min(color.r,min(color.g,color.b));
-            s*=1.-.46*smoothstep(.088,.35,mist);
-            color=mix(color,color*vec3(.088,.112,.180)+vec3(.0012,.0019,.004),s*(.1+.90*detail));
+            s*=1.-.36*smoothstep(.14,.43,mist);
+            color=mix(color,color*vec3(.058,.081,.124)+vec3(.0012,.0019,.004),s*(.18+.82*detail));
           }
         }
         if(world.y>68.&&delta<880.){
@@ -77,8 +104,17 @@ function makeOptics(T,renderer){
         }
         if(city&&world.y<210.){
           float neutral=dot(color,vec3(.26,.61,.13));
-          float veil=.42*(1.-smoothstep(65.,210.,world.y))*(1.-smoothstep(.08,.36,color.r-color.b));
-          color=mix(color,vec3(.944,.98,1.)*neutral,veil);
+          float stone=1.-smoothstep(84.,210.,world.y);
+          float hot=smoothstep(.038,.27,color.r-color.b);
+          float cool=smoothstep(.12,.34,color.b-color.r);
+          if(moonlit){
+            vec3 steel=vec3(.145,.294,.587)*neutral+vec3(.001,.002,.008);
+            vec3 lit=mix(steel,color,clamp(hot+.65*cool+smoothstep(.283,.89,light),0.,1.));
+            color=mix(color,lit,stone);
+          }else{
+            vec3 ash=vec3(.988,.997,1.)*neutral;
+            color=mix(color,ash,.63*stone*(1.-hot));
+          }
         }
       }
       float fringe=dot(tc-.5,tc-.5);
@@ -89,20 +125,23 @@ function makeOptics(T,renderer){
   pass.add(new T.Mesh(new T.PlaneGeometry(2,2),shader));
   let band=3050;
   const fromSun=new T.Vector3();
-  return (scene,cam,point,dt,zoom,hero,sector,sun)=>{
+  return (scene,cam,point,dt,zoom,hero,sector,sun,pressure)=>{
+    uniforms.frontCount.value=pressure?.count||0;
+    if(pressure?.count)uniforms.fronts.value.set(pressure.values);
     const surf=renderer.domElement;
     target.setSize(surf.width,surf.height);
     const d=point?clamp(-point.clone().applyMatrix4(cam.matrixWorldInverse).z,2430,3670):3050;
     band+=(d-band)*(1-Math.exp(-dt*3.5));
     uniforms.band.value=band;
     uniforms.pixel.value.set(1.85/1600,1.85/900);
-    uniforms.gain.value=clamp(zoom+.34,.52,1.35);
+    uniforms.gain.value=clamp(zoom+.16,.36,1.23);
     renderer.setRenderTarget(target);
     renderer.render(scene,cam);
     const light=sun?.shadow;
     uniforms.nearFar.value.set(cam.near,cam.far-cam.near);
     uniforms.toWorld.value.multiplyMatrices(cam.matrixWorld,cam.projectionMatrixInverse);
     uniforms.city.value=sector===1&&!!light?.map;
+    uniforms.moonlit.value=!!scene.userData.night;
     if(uniforms.city.value){
       uniforms.atlas.value=light.map.texture;
       uniforms.toLight.value.copy(light.matrix);

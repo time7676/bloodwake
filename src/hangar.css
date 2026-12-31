@@ -7,6 +7,22 @@
 #serviceBay:active{cursor:grabbing}
 .bayTop,.bayBar{display:flex;align-items:center;position:absolute;gap:.54rem}
 .bayTop{right:5.5rem;top:1.52rem}
+#panel #bayToggle{display:flex;align-items:center;gap:.5rem;margin-right:.58rem;color:#94e5f5;border-color:#6bc8db94}
+#bayToggle i{width:1rem;height:1rem}
+#panel #bayToggle[aria-pressed=true]{background:#11405a;color:white;border-color:#95f1ff}
+#bayPins{position:absolute;inset:0;pointer-events:none}
+#bayPins button{position:absolute;pointer-events:auto;color:#edf9ff;border:1px solid #7ac3d589;background:linear-gradient(105deg,#09101ef5,#0b2233ef);clip-path:var(--plate)}
+#bayPins .bayPin{left:2%;width:16.75%;height:8.4%;padding:0 .7rem;transform:translateY(-50%);text-align:left;letter-spacing:.04em;font:600 1rem/1 Head;gap:.6rem}
+#bayPins .bayPin:not([hidden]){display:flex;align-items:center}
+#bayPins .bayPin.starboard{left:auto;right:2%}
+#bayPins .bayPin:disabled{cursor:default;opacity:1}
+#bayPins .bayPin:enabled:is(:hover,:focus-visible),#bayPins #bayReturn:hover{border-color:#ffbf66;background:#522d1a}
+.bayPin kbd{background:#112d41;color:#a1eaff;border:1px solid #539db7a6;font:600 .9rem Mono;text-align:center;padding:.21rem .33rem}
+.bayPin span{white-space:nowrap}
+.bayPin small{display:block;margin-top:.34rem;color:#9acee0;letter-spacing:.02em;font:500 .73rem/1 Mono}
+.bayPin i{margin-left:auto;width:1.26rem;height:1.26rem;color:#9edeee}
+.bayPin:enabled:is(:hover,:focus-visible) :is(i,small,kbd){color:#ffd89f}
+#bayReturn{bottom:14%;left:50%;transform:translateX(-50%);padding:.66rem 1.2rem;font:600 1rem Head}
 .bayBar{left:1.72rem;right:1.72rem;bottom:1.42rem;pointer-events:none}
 .bayBar section{margin-right:auto}
 #panel .bayTop button,#panel .bayBar button{background:#070f19df;border:1px solid #8ca1af90;font:600 .98rem Head;letter-spacing:.1em;padding:.61rem 1rem;clip-path:var(--plate);color:#deebff}

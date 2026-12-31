@@ -1,7 +1,78 @@
 function makeSupport(T,world,scene,pos){
   const s=world.s,wing=[];
   const v=new T.Vector3(),target=new T.Vector3(),axis=new T.Vector3();
+  const ferries=new T.InstancedMesh(new T.BoxGeometry(),new T.MeshLambertMaterial({flatShading:true}),96);
+  const skiff=new T.Object3D(),piece=new T.Object3D(),matrix=new T.Matrix4(),paint=new T.Color();
+  const lantern=new T.Vector3();
+  ferries.name='Lantern Six / harbor shuttle convoy';
+  ferries.frustumCulled=false;ferries.count=0;scene.add(ferries);
+  function panel(color,x,y,z,w,h,d,yaw=0){
+    piece.position.set(x,y,z);piece.rotation.set(0,yaw,0);
+    piece.scale.set(w,h,d);piece.updateMatrix();
+    const i=ferries.count++;
+    ferries.setMatrixAt(i,matrix.multiplyMatrices(skiff.matrix,piece.matrix));
+    ferries.setColorAt(i,paint.setHex(color));
+  }
+  function convoy(t){
+    const city=s.sector===1;
+    ferries.count=0;
+    if(t<0||s.sector===3||s.phase===3)return;
+    // Independent route. The evacuation is resolved by the defence and relay objectives.
+    const x=city?420-64*t:-570+37*t;
+    const y=city?228+7*t:176+6*t;
+    for(let i=0;i<3;i++){
+      const wing=i===0?0:i===1?-1:1;
+      skiff.position.copy(pos(x+(city?-1:1)*i*163,y+wing*99,248+18*wing+3*Math.sin(.78*t+i)));
+      skiff.rotation.set(-.028,city?-1.007:2.066,.06*Math.sin(i+t*.42),'YXZ');
+      skiff.scale.setScalar(i?.74:.96);
+      skiff.updateMatrix();
+      if(!i)lantern.copy(skiff.position);
+      panel(0x273842,0,0,0,31,12,93);
+      panel(0xe2e2d3,0,7,0,24,8,75);
+      panel(0xb37f44,0,1,46,21,11,14);
+      panel(0x29333f,0,9,34,23,6,16);
+      panel(0xfeeab1,0,10,40,20,3,5);
+      panel(0xe58831,0,12,-5,6,2,58);
+      panel(0x253040,0,1,-24,72,4,14);
+      for(const k of [-1,1]){
+        panel(0xf3eabb,20*k,0,12,9,6,55,.17*k);
+        panel(0x3b474f,29*k,1,-24,11,10,42);
+        panel(0xfd9921,29*k,1,-45,10,9,5);
+        panel(0xf49838,29*k,10,-34,5,15,15);
+        panel(0xffe684,14*k,6,-3,3,3,50);
+      }
+    }
+    ferries.instanceMatrix.needsUpdate=true;
+    ferries.instanceColor.needsUpdate=true;
+  }
+  function labels(c,project,forces,scale,t){
+    c.save();c.textAlign='center';c.font='500 14px Mono';
+    function tag(p,text,color,amount=1){
+      if(!p)return;
+      const [x,y]=project(p);
+      if(x<80||x>1520||y<105||y>777)return;
+      const span=Math.max(14,Math.min(31,scale*44));
+      const tip=y-8-span*.5;
+      c.fillStyle='#041017ce';c.fillRect(x-span/2-1,tip-1,span+2,4);
+      c.fillStyle=color;c.fillRect(x-span/2,tip,span*amount,2);
+      if(!text)return;
+      c.lineWidth=3;c.strokeStyle='#06121ffe';
+      c.strokeText(text,x,tip-6);c.fillText(text,x,tip-6);
+    }
+    if(ferries.count&&s.quiet&&t<5.85)tag(lantern,'LANTERN  06','#ffda96');
+    if(forces.mech&&s.mech>0)tag(forces.mech,s.mech>10.5?'DEPLOY':'','#9affdc',Math.min(1,s.mech/12));
+    for(let i=0;i<6;i++)if(forces.marks[i]&&!(s.lost&(1<<i))){
+      tag(forces.marks[i],'',s.disruption>0?'#ff8766':s.pinned?'#98ffce':'#9be0f1');
+    }
+    for(let i=0;i<wing.length;i++){
+      const ship=wing[i];
+      if(!ship?.root.visible)continue;
+      tag(ship.root.position,s.quiet&&t<3?['SHRIKE','LUMEN','MAUL'][i]:'',s.disruption>0?'#ff8766':'#9affdc');
+    }
+    c.restore();
+  }
   function update(t,dt,hero){
+    convoy(t);
     const primary=world.enemies.find(e=>e.kind&&e.id===s.lock);
     for(let i=0;i<3;i++){
       if(!(s.division&(1<<i))){if(wing[i])wing[i].root.visible=false;continue}
@@ -57,7 +128,7 @@ function makeSupport(T,world,scene,pos){
     const from=ship.muzzle('gun',pick);
     ship.kick(pick);return from;
   }
-  return {update,track,fire};
+  return {update,track,fire,labels};
 }
 function makeReadout(world,c,prefs,project,pos){
   const saved=Array.from(world.enemies,()=>({})),pips=[];

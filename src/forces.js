@@ -1425,7 +1425,8 @@ function makeForces(T,scene,s,enemies,alt,city=.45,elevation=()=>0,defenseRoads=
     }
     inst.forEach(v=>v.count=0);strips=puffCount=0;
     animate=motion&&s.phase===1;
-    const target=enemies.find(e=>e.kind&&e.id===s.lock)||{x:s.x+400,y:s.y-125};
+    const target=enemies.find(e=>e.kind&&!e.incoming&&e.id===s.pinned&&Math.hypot(e.x-s.x,e.y-s.y)<=1650)||
+      enemies.find(e=>e.kind&&e.id===s.lock)||{x:s.x+400,y:s.y-125};
     const bearing=(x,y)=>Math.atan2((target.x-x)+(target.y-y)/.55,(target.y-y)/.55-(target.x-x));
     for(let i=0;i<8;i++){
       if(i>5&&!(s.modules&8)||i<6&&s.lost&(1<<i)){marks[i]=null;continue}

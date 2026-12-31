@@ -5,11 +5,11 @@ function buildVessel(THREE,kind=0) {
   root.add(body);
   const vesper=kind===3,citadel=kind===4,eidolon=kind===5;
   const heavy=kind===1||citadel,carrier=kind===2||eidolon,pi=Math.PI,sides=[-1,1];
-  const paint=[0x485979,0x555867,0x455973,0x394968,0x505263,0x3b5166][kind];
+  const paint=[0x394861,0x555867,0x455973,0x394968,0x505263,0x3b5166][kind];
   const rim=heavy?0x8f959f:0x91a8c2,stripe=heavy?0x6e747f:0x28354c;
   const glass=[0x5fecff,0xffba6e,0x9fcfff,0x93a8ff,0xff9164,0x78fbe1][kind];
   const steel=0x687994,plate=0x35405c,ink=0x0d1322,dark=0x202b41,white=0xe4eef4;
-  const coral=[0xbb4950,0xb8513b,0xaa4252,0x966db4,0xb34836,0x528b92][kind],silver=0xb3c2d0;
+  const coral=[0x924043,0xb8513b,0xaa4252,0x966db4,0xb34836,0x528b92][kind],silver=0xb3c2d0;
   const warn=0xff635b,lampWhite=0xe0f8ff,lit=[0x178cb5,0xbb5f37,0x406bd2,0x5656e6,0xc1392e,0x149f8a][kind];
   // Local orthographic UVs keep the panel grid locked to rotating armor.
   function armorMap(){
@@ -392,7 +392,21 @@ function buildVessel(THREE,kind=0) {
     }
   }
   if(kind===0)for(const s of sides){
-    sword(s,[[-184,61,21,-1,13],[-92,66,36,2,24],[8,72,38,2,25],[87,79,32,-1,24],[156,82,26,-3,18],[219,78,23,-6,16],[271,75,16,-8,13],[397,72,1,-8,1]]);
+    sword(s,[[-184,61,21,-1,13],[-92,66,36,2,24],[8,72,38,2,25],[87,79,32,-1,24],[156,81,32,-3,22],[219,78,31,-5,21],[282,74,29,-6,19],[354,70,26,-7,16],[391,68,19,-8,13],[414,67,9,-7,8],[418,67,6,-7,5]]);
+    // Each blade carries an inset recoil track flanked by staggered armour shoes.
+    blade(dark,s,[[179,78,14,16,2],[246,75,16,15,3],[333,71,14,12,3],[397,67,9,7,3]]);
+    blade(ink,s,[[230,75,8,19,1],[290,73,9,16,2],[372,69,7,12,2],[405,67,5,6,2]]);
+    for(const rail of [-1,1]){
+      const x=rail*12;
+      blade(paint,s,[[172,78+x,4,17,2],[230,76+x,8,17,5],[310,73+x,7,14,5],[376,69+x,6,10,4],[402,67+x*.7,3,4,2]]);
+      line(rim,s,1.25,[[77+x,22,231],[73+x,19,310],[69+x,14,375],[67+x*.7,7,401]]);
+    }
+    for(let j=0;j<9;j++){
+      const z=279+j*11,x=74-j*.57,y=17-j*.51;
+      line(j===6?lit:steel,s,1.2,[[x-6,y,z],[x+4,y,z+2]]);
+    }
+    line(glass,s,.97,[[61,10,380],[61,6,400],[63,1,411]]);
+    line(ink,s,2,[[53,1,223],[47,-2,324],[48,-3,375]]);
     sweep(s,81,-2,-111,[164,14,-297],132);
     fin(s,[87,9,-156],[127,112,-286],6);
     fin(s,[71,-11,70],[110,-99,-33],4);
@@ -839,7 +853,7 @@ function buildVessel(THREE,kind=0) {
     geo.rotateX(-pi/2);geo.translate(0,0,-len/2);
     return geo;
   }
-  const layers=[[25,145,.10,heavy?0xe78842:0x499dea],[17,134,.36,glass],[12,97,.68,glass],[7,76,.98,0xfffdf1]].map(args=>plume(...args));
+  const layers=[[25,185,.11,kind===0?0xff4a11:heavy?0xe78842:0x499dea],[17,151,.4,kind===0?0xff6415:glass],[12,104,.72,kind===0?0xffac42:glass],[7,79,.98,0xfffdf1]].map(args=>plume(...args));
   for(const [x,y,z,r] of auxiliary){
     const port=at(body,x,y,z),jet=at(port);
     port.scale.set(r/21,r/21,r/25);
@@ -1063,7 +1077,9 @@ function buildVessel(THREE,kind=0) {
     lastTime=t;
     deploy(t);
     exhausts.forEach((g,i)=>{
-      const power=(1-death)*(.69+.31*health)*(driveDamage>=1?(i===1?0:.19+.13*Math.cos(t*16+i)):1-.28*driveDamage);
+      const main=kind===0&&i>=exhausts.length-3;
+      const boost=main?(i===exhausts.length-2?.34:1.25):1;
+      const power=boost*(1-death)*(.69+.31*health)*(driveDamage>=1?(i===exhausts.length-2?0:.19+.13*Math.cos(t*16+i)):1-.28*driveDamage);
       g.scale.set(1,1,Math.max(.01,power*(1+.045*Math.sin(12*t+i*4)+.024*Math.cos(21*t+i))));
       g.visible=power>.04;
     });

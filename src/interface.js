@@ -32,7 +32,8 @@ function bridge(wasm,layout) {
       const groups=[ship,aliens,shells];
       if(!Array.isArray(record)||record.length!==3)return false;
       // Older saves have shorter records. Extend each actor separately to preserve slot boundaries.
-      const extra=[5,5,1];
+      const extra=[6,5,1];
+      if(Array.isArray(record[0])&&record[0].length===ship.width-1)record=[record[0].concat(0),record[1],record[2]];
       if(groups.every((g,i)=>Array.isArray(record[i])&&record[i].length===g.n*(g.width-extra[i]))){
         record=groups.map((g,i)=>{
           const width=g.width-extra[i],row=record[i];
@@ -50,7 +51,7 @@ function bridge(wasm,layout) {
       });
       if(buffers.some(v=>!v))return false;
       const get=name=>buffers[0][ship.fields.findIndex(([k])=>k===name)];
-      if(get('phase')!==(kind==='refit'?2:1)||![1,2,3].includes(get('sector'))||get('ship')>5||get('difficulty')>2||get('strain')>2||get('districtID')>7)return false;
+      if(get('lantern')>7||get('phase')!==(kind==='refit'?2:1)||![1,2,3].includes(get('sector'))||get('ship')>5||get('difficulty')>2||get('strain')>2||get('districtID')>7)return false;
       groups.forEach((g,i)=>new Uint32Array(api.memory.buffer,g.ptr,g.n*g.width).set(buffers[i]));
       return true;
     },

@@ -140,13 +140,14 @@ priv fn allies(mut s: Flagship, mut enemies: [Alien], mut events: [Signal], dt: 
     s.partner -= dt
     let bonus = (if s.bus == 2 { 1.45 } else { 1.0 }) * rated(s, 6) * (1.0 + s.wingRank.to_f32() * 0.18) * (if s.ship == 5 { 2.15 } else if s.ship == 2 { 1.8 } else { 1.0 })
     if s.platoon <= 0.0 && s.disruption <= 0.0 {
-        let i = choose(enemies, s.x, s.y, 0, false, s)
+        let i = choose(enemies, s.x, s.y, s.pinned, false, s)
         if i < enemies.len() {
             s.platoon = 0.39
             let e = enemies[i]
             let k = (s.elapsed * 2.5).to_u32() % 6
             if s.lost & (1u32 << k) == 0 {
                 send(mut s, mut events, 18, k.to_f32(), 0.0, e.x, e.y, 1.0)
+                if e.id == s.pinned { impact_zone(mut s, mut enemies[i], mut events, s.aimZone, 24.0 * bonus) }
                 strike(mut enemies[i], 24.0 * bonus)
             }
         }

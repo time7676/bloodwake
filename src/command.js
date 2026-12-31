@@ -1,3 +1,36 @@
+let signalTime=-1,repairTime=-1,wingTime=-1,wingPrevious=0;
+const lanternOrders=['Break head','Break gun array','Break head or gun array'];
+function lanternEnding(){
+  const count=(s.lantern&1)+((s.lantern>>1)&1)+((s.lantern>>2)&1);
+  const reply=s.lantern===7?
+    'You cut the echo. A real voice answers. “Permission to dock?” It’s Mina, your old deckhand, bringing Lantern Six home. This time you get to say yes.':
+    'The Rift closes. Harbor control counts the last ferry in. One channel is still playing the docking call from 2168. Your old tug is calling. Who answered it?';
+  return reply+'<br><strong>Lantern Six · '+count+'/3 transmissions'+(count===3?' · +3,200 rescue bonus':'')+'</strong>';
+}
+function receiveLantern(){
+  signalTime=s.elapsed+s.transit+3.4;
+  const line=['','Lantern Six is clear! Mina sent a repair kit up to the fleet.','Mina got the original signal. One extra kit for the Rift.',s.lantern===7?'That’s her real voice. Bring Lantern Six home!':'The echo stopped. Finish the Devourer!'][s.sector];
+  if(s.hull>s.armor*.35){comms(line,3.8);nextCall=signalTime+2}
+}
+function rescueHUD(){
+  const time=s.elapsed+s.transit,bit=1<<(s.sector-1);
+  const cleared=!!(s.lantern&bit);
+  const line=s.sector===1?lanternOrders[s.contract]:s.sector===2?'Intercept marked raider':'Rail or laser the core';
+  textAt('lanternGoal',cleared?(time<signalTime?(s.lantern===7?'+4,800  /  Echo traced':'+1,600  /  Signal found'):s.sector<3?'Next mission  /  +1 kit':'Signal traced'):line);
+  $('lanternGoal').classList.toggle('saved',cleared);
+  const pips=$('lanternPips').children;
+  for(let i=0;i<3;i++)pips[i].className=s.lantern&(1<<i)?'yes':i===s.sector-1?'current':'';
+  let pilots=0;
+  for(let i=0;i<6;i++)if(!(s.lost&(1<<i)))pilots++;
+  if(wingPrevious>0&&s.reloadWing<=0)wingTime=time+1.7;
+  wingPrevious=s.reloadWing;
+  const state=repairTime>time?'Repaired':s.disruption>0?'Jammed '+Math.ceil(s.disruption)+'s':
+    s.reloadWing>0?'Resupply '+Math.ceil(s.reloadWing)+'s':wingTime>time?'Resupplied':
+    s.quiet?'Standby':s.pinned&&core.enemies.some(e=>e.id===s.pinned&&e.kind&&!e.incoming&&Math.hypot(s.x-e.x,s.y-e.y)<=1650)?'Focused':'Patrol';
+  textAt('wingCrew','Wing '+pilots+'/6');
+  textAt('wingStatus',state);
+  $('wingStatus').className=s.disruption>0?'jam':repairTime>time||wingTime>time?'saved':'';
+}
 let planning=false,intro=null;
 const registry=['PG-01','PG-08','PG-12','PG-17','PG-24','PG-31'];
 function launchPanel(){
@@ -40,6 +73,7 @@ async function radioVoice(i){
 let seen=0,lesson=0,lessonDelay=0,lessonClick=false,alarmAt=0,nextCall=0,readiness=0,warned=false;
 function bridgeSave(){return {seen,lesson,warned}}
 function resetBridge(data){
+  signalTime=repairTime=wingTime=-1;wingPrevious=s.reloadWing;
   seen=data?.seen|0;lesson=data?.lesson|0;warned=!!data?.warned;
   lessonDelay=0;lessonClick=false;alarmAt=0;nextCall=7;readiness=0;
   radioEnd=-1;$('radio').hidden=true;
@@ -54,6 +88,7 @@ const instructions=[
   ['Press E to block incoming fire for 2.4 seconds.','Tap Shield to block fire for 2.4 seconds.']
 ];
 function bridgeHud(){
+  rescueHUD();
   const city=s.sector===1,limit=theaterLimits[s.difficulty].city;
   $('district').hidden=!city;
   if(city){
@@ -80,6 +115,7 @@ function quickRepair(){
   const before=s.hull;
   core.repair(0);
   if(s.hull<=before)return;
+  repairTime=s.elapsed+s.transit+2;
   sfx.play('repair');radioVoice(7);comms('Repair complete. +'+Math.round(s.hull-before)+' hull.');
   nextCall=s.elapsed+s.transit+6;
   if(prefs.motion)$('kitNow').animate([{background:'#baffef',color:'#061426'},{background:'#06443a'}],{duration:660});
@@ -137,6 +173,9 @@ function bridgeTick(dt){
       sfx.play('alarm');radioVoice(s.kits?5:6);comms(s.kits?'Hull critical. Press K to repair now.':'Hull critical. Take evasive action!');
     }
     return;
+  }
+  if(s.quiet&&time>=3.4&&time<4&&time>=radioEnd){
+    comms(s.sector===1?'Mina has the last kids on Lantern Six. Clear her route.':s.sector===2?'Lantern Six is climbing. Intercept the relay raider.':'That’s your old tug calling. Cut the echo at its core.',4);
   }
   if(time<nextCall||s.quiet||time<radioEnd)return;
   let line;

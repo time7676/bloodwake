@@ -24,6 +24,7 @@ priv fn impact_zone(mut s: Flagship, mut e: Alien, mut events: [Signal], zone: u
             s.beam = 5.6
         }
         if zone == 5 { e.vx *= 0.32; e.vy *= 0.32 }
+        if s.sector == 1 && (zone == 2 || zone == 6) { lantern_signal(mut s, 1) }
         send(mut s, mut events, 44, e.x, e.y, e.id.to_f32(), zone.to_f32(), e.size)
     }
 }
