@@ -83,6 +83,9 @@ async function run(engine){
     await resume();
     const armed=await tab.evaluate(checkpoint);
     assert.equal(armed[2],19,'Two refits plus the guard');
+    await tab.evaluate(()=>{advance();advance()});
+    assert.equal(await tab.locator('#guardState').isVisible(),true);
+    if(process.env.CAPTURE)await tab.screenshot({path:process.env.CAPTURE+'-armed.jpg',quality:94});
     const hits=await tab.evaluate(()=>{
       for(let i=0;i<600&&mode==='battle'&&!guards.length;i++)advance();
       return guards;
@@ -93,6 +96,10 @@ async function run(engine){
     assert.equal(spent[2],3,'The guard was consumed without removing either refit');
     assert.equal(spent[3],armed[3],'First breach reached hull');
     assert(spent[5]>2.3&&spent[5]<2.401);
+    await tab.evaluate(()=>advance());
+    assert.equal(await tab.locator('#guardState').isVisible(),false);
+    assert.match(await tab.locator('#notice').innerText(),/guard/i);
+    if(process.env.CAPTURE)await tab.screenshot({path:process.env.CAPTURE+'-spent.jpg',quality:94});
     await tab.keyboard.press('Escape');
     await tab.locator('[data-action="saveHome"]:visible').first().click();
     await resume();

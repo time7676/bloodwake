@@ -2,6 +2,15 @@
 
 [Game and downloads](README.md) · [Flight manual](GUIDE.md) · [Desktop checks](https://github.com/time7676/bloodwake/actions/workflows/desktop.yml)
 
+## 1.2.3 · Mina’s guard
+
+- [x] **CLEAR** · Earn one guard by recovering all three Lantern Six transmissions. Block a real hull breach and preserve E. Reload before and after the rescue to rule out a duplicate guard.
+- [x] **CLEAR** · Compare shield, hull and repair kits before supplies across both routes. Check 384 refit combinations per engine against the actual next mission.
+- [x] **CLEAR** · Verify targeting, scouting, marked raids, weapon pressure, saves, controls and both story outcomes. Pass 69 Blood tests. Check ten browser suites apiece in Chrome and Playwright WebKit.
+- [x] **CLEAR** · Force a WebGL disconnect during combat and check that both browser engines stop the simulation, preserve the checkpoint and wait for Resume after recovery.
+- [x] **CLEAR** · Replay the 63% Tokyo run and twelve impact cases against the final build. Zero flat images in 469 scene samples per engine.
+- [ ] **OPEN** · Complete a post-fix full battle replay in native Safari. The original failure reproduced in Safari 27.4. The isolated macOS 15 and 26 runners lost WebGL at startup. See [Safari checks](GUIDE.md#save-and-recovery-checks) for the full replay and the separate shader test.
+
 ## 1.2.2 · Precision intercept
 
 - [x] **CLEAR** · Inspect the nearest priority contact without changing aim or moving the flagship. Repeat J to cycle and use H to follow. Verify the raid button on desktop and touch layouts.

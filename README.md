@@ -1,6 +1,6 @@
 # Bloodwake
 
-**[Play Bloodwake now](https://time7676.github.io/bloodwake/)** · [Download for Mac or Windows](https://github.com/time7676/bloodwake/releases/latest) · [Watch 18 seconds of gameplay](https://github.com/time7676/bloodwake/releases/download/v1.2.2/Bloodwake-Gameplay.mp4)
+**[Play Bloodwake now](https://time7676.github.io/bloodwake/)** · [Download for Mac or Windows](https://github.com/time7676/bloodwake/releases/latest) · [Watch 18 seconds of gameplay](https://github.com/time7676/bloodwake/releases/download/v1.2.3/Bloodwake-Gameplay.mp4)
 
 ![Vanguard disables Ash Titan’s breath weapon over Tokyo Bay.](docs/first-salvo.webp)
 
@@ -42,7 +42,17 @@ If you want a little extra armor before you go, open **Upgrades** on Earth. Try 
 
 **My Tokyo Bay challenge** — Can you get the ferries out with fewer than **220 buildings lost**? You’ll earn 200 extra credits. [Show me your loadout and the damage count](https://github.com/time7676/bloodwake/issues/new).
 
-## [1.2.2 · Precision intercept](https://github.com/time7676/bloodwake/releases/tag/v1.2.2)
+## [1.2.3 · Mina’s guard](https://github.com/time7676/bloodwake/releases/tag/v1.2.3)
+
+I kept wondering what would happen if the tiny ferry you’ve been protecting got a chance to save you.
+
+Recover the three **Lantern Six** transmissions in one run. The next time an attack gets through your shield, Mina takes the hit for you. You get **2.4 seconds** to get clear. Your **E** shield is still yours to use.
+
+![Mina blocks 11 hull damage while Vanguard fights the Devourer in the Sunda Rift](docs/guard.jpg)
+
+Between battles, try selecting different refit cards. You can see your hull, shields and kits for the next mission before you decide. The launch supplies come on top of that.
+
+### Catch the bomber
 
 Try **J** to check a threat without moving your ship. Keep a gold bomber or raider marked until it goes down. You get 2.4 seconds of cover and can still use your emergency shield. Press **J** again to cycle through the other contacts.
 
@@ -50,7 +60,7 @@ While you’re fighting Ash Titan, watch for a gold contact on the radar. That�
 
 Here’s a trick. Use **4** on a pack of small ships. Get three kills in quick succession and you’ll get an extra 12% rail charge. Keep going for another boost at six and nine. Save **5** for the Titan’s next district strike.
 
-I also fixed a bug that turned the battlefield gray while the fight kept going. If you’re already playing in a browser, save and return to the title screen before reloading the page. Pick **Load game** in the same browser.
+I fixed a ripple effect that could turn the battlefield gray. If your browser loses its graphics connection during a battle, the fight now pauses. Wait for **Graphics restored** and choose **Resume**. If you’re already playing in a browser, save and return to the title screen before reloading the page. Pick **Load game** in the same browser.
 
 ## Lantern Six
 
@@ -66,7 +76,7 @@ Roll the wheel back to see the whole fight. Move your mouse over a target and cl
 
 I also added a **Hardpoints** view at HQ. Pick a gun on your ship and open its blueprint to see what you can change.
 
-[Read the captain’s story and flight manual](GUIDE.md#player-story) · [Download the illustrated field guide](https://github.com/time7676/bloodwake/releases/download/v1.2.2/Bloodwake-Review.html)
+[Read the captain’s story and flight manual](GUIDE.md#player-story) · [Download the illustrated field guide](https://github.com/time7676/bloodwake/releases/download/v1.2.3/Bloodwake-Review.html)
 
 ## What can you do?
 

@@ -1,4 +1,4 @@
-# Bloodwake 1.2.2 flight manual
+# Bloodwake 1.2.3 flight manual
 
 [Play online](https://time7676.github.io/bloodwake/) · [Back to Bloodwake](README.md) · [First flight](#play-offline) · [Controls](#controls) · [Missions](#missions-and-contracts) · [Shipyard](#shipyard-and-engineering) · [Save slots](#saves-and-limits) · [Build from source](#build-from-source)
 
@@ -28,9 +28,11 @@ Watch for the small gold **LANTERN 06** label on approach. Check the three signa
 | --- | --- | --- |
 | City defense | On Kaiju break the **head**. On Helix break Red Crown’s **gun array**. Either works in Crossfire. Disable the part while the target is alive. | Mina clears the harbor and sends an extra repair kit for orbit. |
 | Pacific Arc | Destroy the marked relay raider before its jamming countdown finishes. Use a cannon mark to bring the fighters with you. | Recover the original signal and get an extra repair kit at the Rift. |
-| Sunda Rift | Score a critical hit on the Devourer’s **core**. Aim **5** at the active diamond or switch **Q** to Laser and hold fire on it. | Cut the echo. Finish the battle to hear the reply. |
+| Sunda Rift | Score a critical hit on the Devourer’s **core**. Aim **5** at the active diamond or switch **Q** to Laser and hold fire on it. | Cut the echo. If you recovered both earlier signals, arm Mina’s guard. Win to hear her reply. |
 
 Each signal adds **1,600 points** once. Recover all three in one campaign for a further **3,200** and a different ending. That’s **8,000** rescue points in total. Normal interception and district bonuses still count. A missed signal leaves the primary mission open. For all three, start in a city and continue through both field refits.
+
+**Mina’s guard.** When you collect the third signal, look for **Armed** beside Mina’s name. Your shield still absorbs damage first. Mina blocks the next hit that would cost you hull, then gives you 2.4 seconds of cover. The cockpit reports the hull saved. This works once per rescue and leaves the cooldown of **E** unchanged. A checkpoint remembers whether you used the guard. Earlier saves that already had three signals keep their original rewards.
 
 **First decision.** Let the automatic cannon cover you while you line up a shot on the head. Aiming for the exposed core first can kill the Titan faster. Disabling its breath gives you more room to protect the ferries and earns that kit for the next fight.
 
@@ -164,7 +166,7 @@ For **Kaiju** and **Crossfire**, click the creature name in the briefing to cycl
 
 ### Field refits
 
-After a mission, pick one free module for the rest of this campaign. Each module can be installed once. The refit screen recommends **Bulwark** first and shows your hull after repairs. After the city, choose **Convoy** for fewer attackers and extra repairs before the Rift, or **Siege** for more attackers and a stronger final volley. Press **Enter** to accept the selected options or choose **Save & return** to finish later.
+After a mission, pick one free module for the rest of this campaign. Each module can be installed once. Select a card to compare hull after repairs, shield capacity and repair kits. These numbers include rescue rewards. You pick launch supplies separately. The first recommendation is **Bulwark**. After the city, choose **Convoy** for slower waves and extra repairs before the Rift, or **Siege** for faster waves and 25% more damage in the Rift. Press **Enter** to accept the selected options or choose **Save & return** to finish later.
 
 Your shield refills between missions. Hull and station damage carry over after repairs. The table shows how much hull a normal refit can restore and how fast shields recover during combat after the last hit.
 
@@ -289,6 +291,8 @@ After a defeat, **Retry** brings you back to the map for that mission with your 
 
 The game saves every five seconds in battle, on pause, at refits, on upgrade purchases and at mission changes. **Esc → Save & return** suspends a flight. **Abandon campaign** clears the current flight and keeps your pilot. Checkpoints from 1.0 and 1.1 resume with no retroactive signals. A checkpoint restores the simulation, active projectiles, camera and city losses. Transient particles and sounds start fresh. Already collapsing structures return as rubble.
 
+If you see **Flight suspended**, the browser lost the graphics context. Combat stops while the game waits for the browser to restore it. Select **Resume** when you see **Graphics restored · Paused**. If the browser cannot recover, the most recent successful checkpoint is available under **Load game** in the same browser.
+
 Progress stays local. Desktop and browser saves are separate. A new browser, a moved file or clearing application data may change the available records. **NO SAVE** means storage is unavailable and progress may last only until you close the window.
 
 In Settings choose a render limit of 900p, 1440p or 4K. Actual resolution depends on the viewport and display scale. Lower it if the city stutters.
@@ -333,6 +337,9 @@ From the repository root, install Playwright for tests. The game itself runs off
     node tests/visibility.cjs
     node tests/controls.cjs
     node tests/intercept.cjs
+    node tests/guard.cjs
+    node tests/refit.cjs
+    node tests/recovery.cjs
 
 Use `node tests/slots.cjs chrome` to test an installed copy of Google Chrome. Use `node tests/targeting.cjs chrome` to verify head and engine locks with mouse clicks. Each run uses isolated browser storage. The suite exercises pilot switching, checkpoints, camera recovery, active shots, refits and damaged saves.
 
@@ -340,7 +347,11 @@ The Lantern test completes both outcomes, checks score and supply transfers, and
 
 The controls test covers pointer and keyboard input, simulated gestures, part locks, radar clicks after rotating the camera, camera recovery and waypoints. The visibility test samples the 3D scene before the HUD appears. It drives movement and weapons in Tokyo Bay at 63% zoom and checks raid outcomes and ship breakups across all three sectors. It fails on a flat scene, a lost graphics context or invalid ripple data.
 
-**Native Mac Safari.** Run `node tests/safari.cjs` and open the printed loopback URL in a new private Safari window. Leave it visible until the result appears. The four test flights use in-memory pilots and print their sample counts to the terminal. Expect 13 scenarios and zero flat images. Press Control+C in the terminal when finished. For a shorter replay, use `node tests/safari.cjs --tokyo`. The manual test needs Node and a Mac with WebGL 2. It does not require Playwright or changes to your Safari settings.
+The guard test saves and reloads before and after the rescue and checks the single use. The refit test compares 384 previews with launch stats. The recovery test requires the WebGL extension `WEBGL_lose_context`. It interrupts a live battle and checks the pause, checkpoint and manual restart. Losing the graphics context is a separate failure from a flat but active ripple shader.
+
+**Isolated Safari checks.** In [Native Safari flight check](https://github.com/time7676/bloodwake/actions/workflows/safari.yml), choose a disposable Mac runner. Select `flight` for a full game replay. Select `pressure` to test the shipped impact code against a checkerboard with ten impact events and 42 graphics readbacks. The smaller test cannot establish that the whole scene works. Without Safari, `node tests/safari-pressure.cjs --source-only` checks the argument order and timing without drawing.
+
+**Manual Mac Safari check for a separate test machine.** Run `node tests/safari.cjs` and open the printed loopback URL in a new private Safari window. Leave it visible until the result appears. The four test flights use in-memory pilots and print their sample counts to the terminal. Expect 13 scenarios and zero flat images. Press Control+C in the terminal when finished. For a shorter replay, use `node tests/safari.cjs --tokyo`. The manual test needs Node and a Mac with WebGL 2. It does not require Playwright or changes to your Safari settings.
 
 ### Optional balance checks
 
