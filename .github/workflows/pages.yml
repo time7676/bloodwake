@@ -1,0 +1,45 @@
+name: Play Bloodwake
+on:
+  push:
+    branches: [main]
+    paths: ['Bloodwake.html', 'docs/battle.jpg', '.github/workflows/pages.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: pages
+  cancel-in-progress: false
+jobs:
+  play:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.publish.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Stage the full offline game and its link preview
+        run: |
+          mkdir site
+          cp docs/battle.jpg site/
+          python3 - <<'PY'
+          from pathlib import Path
+          html = Path('Bloodwake.html').read_text()
+          preview = """
+          <meta name="description" content="Fly a dreadnought over Tokyo, stop a kaiju and escort the evacuation into orbit. A free open-source game built with Blood.">
+          <meta property="og:title" content="Play Bloodwake">
+          <meta property="og:description" content="Can you save Tokyo without flattening it yourself?">
+          <meta property="og:image" content="https://time7676.github.io/bloodwake/battle.jpg">
+          <meta property="og:url" content="https://time7676.github.io/bloodwake/">
+          <meta name="twitter:card" content="summary_large_image">
+          """
+          Path('site/index.html').write_text(html.replace('</head>', preview + '</head>', 1))
+          PY
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: site
+      - id: publish
+        uses: actions/deploy-pages@v5
