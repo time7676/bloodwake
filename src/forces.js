@@ -1,4 +1,4 @@
-function makeForces(T,scene,s,enemies,alt,city=.45) {
+function makeForces(T,scene,s,enemies,alt,city=.45,elevation=()=>0) {
   const {sin,cos,PI}=Math,origin=Math.SQRT1_2,offset=alt*Math.sqrt(1-.55*.55);
   const dummy=new T.Object3D(),tmp=new T.Object3D(),matrix=new T.Matrix4(),color=new T.Color();
   function plating(){
@@ -62,6 +62,7 @@ function makeForces(T,scene,s,enemies,alt,city=.45) {
   }
   function xf(x,y,h,yaw,scale=1,roll=0,pitch=0){
     dummy.position.copy(position(x,y,h));
+    if(h<alt*.3&&s.sector===1)dummy.position.y+=elevation(dummy.position.x,dummy.position.z);
     dummy.rotation.set(pitch,yaw,roll,'YXZ');
     dummy.scale.setScalar(scale);dummy.updateMatrix();
   }

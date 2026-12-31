@@ -133,7 +133,7 @@ function pauseMenu(){
 }
 function back(){
   sfx.play('back');
-  if(page==='pilotName'){profileMenu();return}
+  if(page==='pilotName'||page==='resetPilot'){profileMenu();return}
   if(page==='hangar'){dock();return}
   if(page==='engineering'){
     if(mode==='pause'){refresh();if(directPanel)screen('battle');else pauseMenu()}
@@ -451,6 +451,13 @@ function act(key,b){
     case 'pilot':changePilot(v);break;
     case 'rename':pilotEdit(v);break;
     case 'create':changePilot(editingPilot,$('callsign').value);break;
+    case 'resetPilot':
+      if(page==='pilotName')dialog('resetPilot','Slot 0'+(editingPilot+1),'Replace pilot?', '<p>Erase this pilot’s fleet, progress and active campaign to start fresh. Your other pilots will keep their records.</p>'+cmd('profiles','Cancel','back',true)+cmd('confirmPilot','Erase this pilot','redo'));
+      break;
+    case 'confirmPilot':
+      if(page==='resetPilot'&&editingPilot>=0&&editingPilot<3){
+        book.entries[editingPilot]=null;changePilot(editingPilot,'');pilotEdit(editingPilot);
+      }break;
     case 'continue':continueFlight();break;
     case 'saveHome':saveReturn();break;
     case 'abandon':checkpoint=null;save();activeRun=false;resumePage='';screen('home');break;

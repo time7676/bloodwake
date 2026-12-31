@@ -107,6 +107,9 @@ function makeMetro(THREE,scene,k=.45){
     }
   });
   road.offset.set(.125,.125);
+  function elevation(x,z){
+    return slopeHeight((x-ox)/(k*step),(z-oz)/(k*step))*k;
+  }
   function slopeHeight(i,j){
     const a=floor(i*2)*.5,b=floor(j*2)*.5;
     const u=(i-a)*2,v=(j-b)*2;
@@ -1544,6 +1547,7 @@ function makeMetro(THREE,scene,k=.45){
   function install(parts,far=false,level=0){
     for(let i=0;i<parts.length;i++){
       const a=parts[i],b=a.b,n=b.mesh.count;
+      if(a.gone){a.slot=-1;continue}
       if(far&&b!==lights&&!b.mesh.castShadow){a.slot=-1;continue;}
       if(level&&b===details&&i>4&&!parts.major){a.slot=-1;continue;}
       if(level===2&&b===blocks&&i===0&&a.m[5]<7){a.slot=-1;continue;}
@@ -1584,6 +1588,10 @@ function makeMetro(THREE,scene,k=.45){
       const level=view>.92?0:view>.72?1:2;
       d.last=stamp;
       install(d.p,false,d.lots.length&&d.p.length<50&&view<.82&&!trainLines.includes(d.j)?1:0);
+      for(const l of d.props){
+        l.stamp=stamp;
+        if(l.dead)install(l.broken);
+      }
       for(const l of d.lots){
         l.stamp=stamp;
         if(l.pieces.wheelStart&&!l.dead)wheels.push(l);
@@ -1593,7 +1601,7 @@ function makeMetro(THREE,scene,k=.45){
     }
     for(const b of all)send(b);
     if(grid.size>2580)for(const [key,d] of grid){
-      if(d.last<stamp-1&&(abs(d.x-anchorX)>8010||abs(d.z-anchorZ)>8010||(grid.size>3900&&d.last<stamp-6))&&!d.lots.some(l=>l.collapse))grid.delete(key);
+      if(d.last<stamp-1&&(abs(d.x-anchorX)>8010||abs(d.z-anchorZ)>8010||(grid.size>3900&&d.last<stamp-6))&&!d.lots.some(l=>l.collapse)&&!d.props.some(l=>l.collapse))grid.delete(key);
     }
   }
   function target(gx,gy,radius=350){
@@ -1622,8 +1630,21 @@ function makeMetro(THREE,scene,k=.45){
     const reach=radius+364;
     const i0=ceil((px-ox-reach)/step),i1=floor((px-ox+reach)/step);
     const j0=ceil((pz-oz-reach)/step),j1=floor((pz-oz+reach)/step);
+    for(const craft of craftPositions){
+      const dx=craft.x-px,dz=craft.z-pz;
+      if(dx*dx+dz*dz<=(radius+20)**2&&!sunk.has(craft.id))sunk.set(craft.id,clock);
+    }
+    function damageProps(d){
+      for(const l of d.props){
+        if(l.dead||l.collapse)continue;
+        const dx=l.x-px,dz=l.z-pz;
+        if(max(0,abs(dx)-l.w*.5)**2+max(0,abs(dz)-l.d*.5)**2<=radius*radius)fracture(l,dx,dz);
+      }
+    }
     for(let i=i0;i<=i1;i++)for(let j=j0;j<=j1;j++){
-      for(const l of fillDistrict(i,j).lots){
+      const d=fillDistrict(i,j);
+      damageProps(d);
+      for(const l of d.lots){
         if(l.dead||l.collapse)continue;
         const dx=l.x-px,dz=l.z-pz;
         if(max(0,abs(dx)-l.w*.5)**2+max(0,abs(dz)-l.d*.5)**2>radius*radius)continue;
@@ -1631,6 +1652,16 @@ function makeMetro(THREE,scene,k=.45){
         if(l.dependent&&!l.dependent.collapse&&!l.dependent.dead)fracture(l.dependent,dx,dz);
         const [gx,gy]=project(l.x,l.z);
         hits.push([325+(gx-325)*k,350+(gy-350)*k,(l.base+l.h)*k,max(l.w,l.d)*k]);
+      }
+    }
+    // A bridge's owning district can be several blocks from the approach ramp.
+    for(let j=j0;j<=j1;j++){
+      if(abs(oz+j*step+125-pz)>radius+24)continue;
+      for(const basin of estuaries){
+        const i=round(basin.at(j));
+        if(i>=i0&&i<=i1||abs(ox+i*step-px)>radius+1160)continue;
+        const d=fillDistrict(i,j);
+        if(d.bridge)damageProps(d);
       }
     }
     return hits;
@@ -1664,7 +1695,11 @@ function makeMetro(THREE,scene,k=.45){
     const sx=length>.05?dx/length:sin(phase),sz=length>.05?dz/length:cos(phase);
     const duration=.58+min(1.58,l.h*.00385);
     l.collapse={at:clock,duration,sx,sz};
-    active.add(l);fallen.add(l.id);
+    active.add(l);
+    if(l.scenery){
+      ruinedScenery.add(l.id);
+      if(l.type>=4)return;
+    }else fallen.add(l.id);
     burns.push({lot:l,at:clock,duration,phase,sx,sz,life:8+min(16,l.h*.048)+phase});
     if(burns.length>64)burns.shift();
   }
@@ -1677,7 +1712,7 @@ function makeMetro(THREE,scene,k=.45){
     for(const part of l.pieces){
       const a=part.m,d=part.b.m,n=part.slot*16;
       if(n<0)continue;
-      if(part.b===corona&&f>.15){
+      if((part.b===corona||l.scenery&&part.b===lights)&&f>.15){
         d[n]=d[n+5]=d[n+10]=0;
         part.b.mesh.instanceMatrix.addUpdateRange(n,16);part.b.mesh.instanceMatrix.needsUpdate=true;
         continue;
@@ -1753,7 +1788,9 @@ function makeMetro(THREE,scene,k=.45){
     m[a]=w;m[a+2]=0;m[a+5]=h;m[a+8]=0;m[a+10]=d;m[a+12]=x;m[a+13]=y;m[a+14]=z;m[a+15]=1;
     b.c.set(tint(color),3*n);
   }
+  const sunk=new Map(),craftPositions=[];
   function waterTraffic(cx,cz,t){
+    craftPositions.length=0;
     for(const basin of estuaries){
       if(!basin.mesh.visible)continue;
       for(const dir of [-1,1]){
@@ -1762,14 +1799,19 @@ function makeMetro(THREE,scene,k=.45){
         for(let n=current-4;n<=current+4;n++){
           const j=n*6.4+drift;
           const curve=u=>basin.at(u)+dir*basin.half(u)*.56;
-          const x=ox+curve(j)*step,z=oz+j*step;
+          const id=estuaries.indexOf(basin)*20000+(dir===1?10000:0)+n+5000;
+          const progress=sunk.has(id)?max(0,(t-sunk.get(id))/1.45):0;
+          if(progress>=1)continue;
+          const along=j-progress*dir*.385;
+          const x=ox+curve(along)*step,z=oz+along*step;
+          if(progress===0)craftPositions.push({id,x,z});
           if(abs(x-cx)>8670||abs(z-cz)>8670)continue;
           const a=Math.atan((curve(j+.04)-curve(j-.04))/.08);
           const c=cos(a)*dir,s=sin(a)*dir;
           const craft=(b,u,h,v,w,y,d,color)=>{
             if(b.mesh.count>=b.m.length/16)return;
             const m=b.m,idx=b.mesh.count*16;
-            vehicle(b,x+c*u+s*v,h,z+c*v-s*u,w,y,d,color);
+            vehicle(b,x+c*u+s*v,h-progress*(23+v*.47),z+c*v-s*u,w,y,d,color);
             m[idx]=w*c;m[idx+2]=-w*s;m[idx+8]=d*s;m[idx+10]=d*c;
           };
           craft(cars,0,5,0,15,6,45,0x203250);
@@ -1778,6 +1820,11 @@ function makeMetro(THREE,scene,k=.45){
           craft(cars,0,18,4,13,2,26,0xb9c5de);
           craft(carLights,0,14,4,14,3,26,n%2===0?0x35ceff:0xffb775);
           craft(carLights,0,16,17,8,2,3,0xffffff);
+          if(progress){
+            vehicle(fire,x,13+progress*12,z,12,25*(1-progress),15,0xff9546);
+            vehicle(embers,x,25+progress*41,z,5,9,5,0xffde6a);
+            continue;
+          }
           vehicle(trail,x,14,z,42,31,1,n%2===0?0x24c5ee:0xffac57);
           for(let i=0;i<4;i++){
             const q=i+((t%1)+1)%1;
@@ -1799,6 +1846,7 @@ function makeMetro(THREE,scene,k=.45){
         const n=floor((cz-offset)/119)+index;
         const lane=6+6*(abs(n)%2),z=n*119+offset+sin(n*74.7)*29;
         if(abs((x-cx)*right-(z-cz)*forward)*k>limitX||abs((x-cx)*forward+(z-cz)*right)*k>limitZ)continue;
+        if(ruinedScenery.has((i*2048+round((z-oz)/step))*8))continue;
         const px=x+sign*lane;
         const body=[0xbed3df,0x385376,0xbd675b,0xc1a26a,0x697492][abs(n)%5];
         vehicle(cars,px,37.8,z,4.4,3.5,9.4,body);
@@ -1817,6 +1865,7 @@ function makeMetro(THREE,scene,k=.45){
         if(abs(lead-cx)>8350)continue;
         for(let n=0;n<7;n++){
           const x=lead-s*n*81;
+          if(ruinedScenery.has((round((x-ox)/step)*2048+j)*8+1))continue;
           vehicle(cars,x,63,z,79,13,13,0xd0e7f4);
           vehicle(cars,x,70,z,55,2,9,0x7588a3);
           vehicle(cars,x,59,z,78,2,13.6,0x084fae);
@@ -1841,6 +1890,7 @@ function makeMetro(THREE,scene,k=.45){
         const offset=t*dir*(dir>0?93:77),index=floor((cx-offset)/181);
         for(let n=index-44;n<=index+44;n++){
           const x=n*181+offset+sin(77*n)*51;
+          if(ruinedScenery.has((round((x-ox)/step)*2048+j)*8+2))continue;
           if(abs((x-cx)*right-(lane-cz)*forward)*k>limitX||abs((x-cx)*forward+(lane-cz)*right)*k>limitZ)continue;
           const z=lane+dir*(5+5*abs(n%2)),bus=n%7===0,d=bus?22:10;
           vehicle(cars,x,bus?29:27.6,z,d,bus?7:4,bus?6.5:5,bus?0xe9c677:0x85abcc);
@@ -1859,7 +1909,8 @@ function makeMetro(THREE,scene,k=.45){
     let dirty=abs(cx-anchorX)>111||abs(cz-anchorZ)>111||abs(yaw-angle)>.043||abs(view-zoom)>.017;
     for(const l of active){
       if(t-l.collapse.at>=l.collapse.duration){
-        l.dead=true;l.collapse=null;l.broken= wreck(l);
+        if(l.scenery)settleScenery(l,true);
+        else{l.dead=true;l.collapse=null;l.broken= wreck(l)}
         active.delete(l);dirty=true;
       }
     }
@@ -1872,8 +1923,20 @@ function makeMetro(THREE,scene,k=.45){
   function snapshot(){
     return Array.from(fallen);
   }
+  function scenerySave(){return [...ruinedScenery,...Array.from(sunk.keys(),i=>i+100000000)]}
+  function sceneryLoad(saved){
+    ruinedScenery.clear();craftPositions.length=0;sunk.clear();anchorX=anchorZ=1e8;
+    if(Array.isArray(saved))for(const id of saved)if(Number.isSafeInteger(id)){
+      if(id>=100000000)sunk.set(id-100000000,-10);
+      else ruinedScenery.add(id);
+    }
+    for(const d of grid.values())for(const l of d.props){
+      active.delete(l);settleScenery(l,ruinedScenery.has(l.id));
+    }
+  }
   function restore(saved){
     clock=0;burns.length=0;active.clear();fallen.clear();anchorX=anchorZ=1e8;
+    sceneryLoad(null);
     if(Array.isArray(saved))for(const id of saved)if(Number.isSafeInteger(id))fallen.add(id);
     // Streamed districts consult fallen on creation. Loaded lots go directly to settled rubble.
     for(const d of grid.values())for(const l of d.lots){
@@ -1900,5 +1963,5 @@ function makeMetro(THREE,scene,k=.45){
       blade.needsUpdate=panel.needsUpdate=true;
     }
   }
-  return {region,update,destroy,target,reset,snapshot,restore,project,unproject,group};
+  return {region,elevation,update,destroy,target,reset,snapshot,restore,scenerySave,sceneryLoad,project,unproject,group};
 }

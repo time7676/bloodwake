@@ -64,7 +64,7 @@ function briefing(){
   fx.prime(current+1,activeRun?s.ship:p.selected,operation);
   const m=missions[current],ship=ships[activeRun?s.ship:p.selected][1];
   const mech=['Raptor','Bastion','Kestrel'][activeRun?s.frame:prefs.frame];
-  const {city,clear,breach}=theaterLimits[prefs.difficulty];
+  const {city,clear,breach}=theaterLimits[activeRun?s.difficulty:prefs.difficulty];
   const budget='At '+city+' buildings lost, the city falls.';
   const rescue='+200 CR for fewer than 220 buildings lost';
   const siege=activeRun&&s.route===2;

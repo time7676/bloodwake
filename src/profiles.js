@@ -60,7 +60,7 @@ function pilotEdit(id){
   const entry=book.entries[id];
   dialog('pilotName','Pacific Guard  /  Slot 0'+(id+1),entry?'Rename pilot':'New player',
     '<label class="pilotLabel" for="callsign">Call sign</label><input id="callsign" maxlength="16" autocomplete="off" spellcheck="false" placeholder="Pilot 0'+(id+1)+'">'+
-    (entry?'':'<p>Begin with Vanguard, 600 CR and one captain skill point.</p>')+cmd('create',entry?'Save name':'Create pilot','play',true)+cmd('profiles','Save slots','back'));
+    (entry?'':'<p>Begin with Vanguard, 600 CR and one captain skill point.</p>')+cmd('create',entry?'Save name':'Create pilot','play',true)+cmd('profiles','Save slots','back')+(entry?cmd('resetPilot','Replace pilot','redo'):''));
   const field=$('callsign');field.value=entry?.name||'';field.focus();field.select();
   field.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();e.stopPropagation();act('create')}};
 }

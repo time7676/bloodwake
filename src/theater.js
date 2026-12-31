@@ -27,7 +27,7 @@ function makeTheater(T,canvas,images,world,prefs){
     titan=beasts[index];
   }
   scene.add(titan.root,...ships.map(ship=>ship.root));
-  const forces=makeForces(T,scene,s,world.enemies,DECK,CITY),weather=makeWeather(T,district);
+  const forces=makeForces(T,scene,s,world.enemies,DECK,CITY,metro.elevation),weather=makeWeather(T,district);
   const orbitLayer=makeOrbit(T,scene),ink=makeInk(c,prefs),impacts=makeImpacts(T,scene),tracers=makeTracers(T,scene),snap=new T.Raycaster();
   const zoneFog=new T.Fog(0x526b94,2530,5180);
   const lens=new T.Mesh(new T.SphereGeometry(1,28,16),new T.MeshBasicMaterial({color:0x5adfff,transparent:true,opacity:.19,blending:T.AdditiveBlending,depthWrite:false}));
@@ -495,6 +495,7 @@ function makeTheater(T,canvas,images,world,prefs){
       const beast=titan.root;
       if(boss||!prev){
         beast.position.copy(boss?pos(boss.x,boss.y,0):pos(1495,352,0));
+        beast.position.y=metro.elevation(beast.position.x,beast.position.z);
         prev=beast.position.clone();
       }
       if(boss)phase=s.odometer*TAU/(150*TITAN);
@@ -508,7 +509,7 @@ function makeTheater(T,canvas,images,world,prefs){
         const beat=Math.floor(phase/PI);
         if(stamp!==beat){
           const foot=anchor(titan.feet[beat%2?0:1]);
-          foot.y=6;collapse(foot,82*TITAN,false);
+          foot.y=6+metro.elevation(foot.x,foot.z);collapse(foot,82*TITAN,false);
           if(stamp>=0){
             blast(foot,36,true);shake=max(2.6,shake);sfx.play('stomp',.25);wave(foot,164,'#ffbb84',1.08,true);
           }
@@ -560,7 +561,7 @@ function makeTheater(T,canvas,images,world,prefs){
       const [gx,gy]=groundXY(center.clone().addScaledVector(v(sin(yaw),0,cos(yaw)),-DECK*H/P));
       weather.update(age,camera,center);
       metro.update(gx-800,gy-450,age,angle,scale);
-      if(boss)for(let i=0;i<3;i++){
+      if(dt>0&&boss)for(let i=0;i<3;i++){
         const p=forces.marks[i];
         if(p&&p.distanceTo(titan.root.position)<164){world.loss(i);blast(p,56,true);fire(p,23)}
       }

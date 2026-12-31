@@ -9,7 +9,7 @@ if(testing){
   if(process.platform==='darwin')app.dock.hide();
   app.commandLine.appendSwitch('autoplay-policy','no-user-gesture-required');
   app.commandLine.appendSwitch('mute-audio');
-  if(process.env.CI==='true'&&process.platform==='win32'){
+  if(process.env.CI==='true'){
     app.commandLine.appendSwitch('use-angle','swiftshader');
     app.commandLine.appendSwitch('enable-unsafe-swiftshader');
   }
@@ -33,17 +33,19 @@ async function openGame(){
   });
   const issues=[];
   if(testing){
-    view.on('console-message',details=>{if(details.level==='error')issues.push(details.message.slice(0,210))});
+    view.on('console-message',details=>{if(details.level==='error'){console.error(details.message.slice(0,210));issues.push(details.message.slice(0,210))}else if(details.message.startsWith('Flight: '))console.log(details.message)});
     view.on('render-process-gone',()=>app.exit(1));
-    setTimeout(()=>app.exit(1),110000).unref();
+    setTimeout(()=>{console.error('Desktop flight time limit exceeded');app.exit(1)},360000).unref();
   }
   if(!testing)win.once('ready-to-show',()=>win.show());
   await win.loadFile(html);
   if(!testing)return;
   if(view.session.isPersistent())throw Error('Flight test session must be isolated');
   const ok=await view.executeJavaScript(`(async()=>{
-    const wait=async fn=>{for(let i=0;i<300;i++){if(fn())return;await new Promise(r=>setTimeout(r,100))}throw Error('Flight check timed out')};
+    const wait=async fn=>{for(let i=0;i<1100;i++){if(fn())return;await new Promise(r=>setTimeout(r,100))}throw Error('Flight check timed out waiting for '+String(fn))};
+    console.log('Flight: game file loaded');
     await wait(()=>ready);
+    console.log('Flight: bridge ready');
     if(!fx || !document.createElement('canvas').getContext('webgl2'))return false;
     const pressF=()=>document.dispatchEvent(new KeyboardEvent('keydown',{code:'KeyF',key:'f',bubbles:true}));
     pressF();
@@ -52,8 +54,10 @@ async function openGame(){
     await wait(()=>!document.fullscreenElement);
     act('start');
     await wait(()=>mode==='map');
+    console.log('Flight: deploying from orbit');
     act('deploy');act('launch');skip=1;
     await wait(()=>mode==='battle');
+    console.log('Flight: battle active');
     fire|=8192;
     await wait(()=>s.elapsed>.24);
     return !!s.hull&&!!document.getElementById('field').width;

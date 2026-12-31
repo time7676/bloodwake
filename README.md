@@ -208,7 +208,7 @@ Choose **Line fleet** for the first three ships or **Specialists** for the last 
 
 ## Saves and limits
 
-Open **Save slots** on the title screen. The first pilot is ready immediately. Select **New player** in an empty slot to name another pilot. Each of the three slots has its own fleet, skills, upgrades, level, credits, settings, high score and active campaign. Select a pilot, then **Continue**.
+Open **Save slots** on the title screen. The first pilot is ready immediately. Select **New player** in an empty slot to name another pilot. Use Rename → Replace pilot to clear a slot after confirmation. The defense map tracks each pilot’s best grade across all eight ports. Each of the three slots has its own fleet, skills, upgrades, level, credits, settings, high score and active campaign. Select a pilot, then **Continue**.
 
 The game saves every five seconds in battle, on pause, at refits, on upgrade purchases and at mission changes. **Esc → Save & return** suspends a flight. **Abandon campaign** clears the current flight and keeps your pilot. A checkpoint restores the simulation, active projectiles, camera and city losses. Transient particles and sounds start fresh. Already collapsing structures return as rubble.
 
@@ -216,7 +216,7 @@ Progress stays local. Desktop and browser saves are separate. A new browser, a m
 
 In Settings choose a render limit of 900p, 1440p or 4K. Actual resolution depends on the viewport and display scale. Lower it if the city stutters.
 
-Earth is a pale 3D globe with moving clouds, night lights and a live tactical overlay. Surface texture detail is finite. The camera descent transitions to a separate battlefield for each mission. The eight cities use compressed 30 km regional elevation samples from [Mapzen Terrain Tiles](https://registry.opendata.aws/terrain-tiles/) with procedural streets. Ground units may clip on steep slopes. Streets, waterways and towers vary by region. The game streams blocks around the camera, casts moving shadows over the city and keeps destruction for the mission. Decorative vehicles, pavement, bridges and vegetation have no individual health. Only the active mission runs. The first deployment can briefly pause while the browser prepares graphics.
+Earth is a pale 3D globe with moving clouds, night lights and a live tactical overlay. Surface texture detail is finite. The camera descent transitions to a separate battlefield for each mission. The eight cities use compressed 30 km regional elevation samples from [Mapzen Terrain Tiles](https://registry.opendata.aws/terrain-tiles/) with procedural streets. Ground units may clip on steep slopes. Streets, waterways and towers vary by region. The game streams blocks around the camera, casts moving shadows over the city and keeps destruction for the mission. Elevated roads, trees, bridges and rail collapse in sections. Passing river craft can sink. Traffic is grouped by road section. Surface pavement remains a texture. Only the active mission runs. The first deployment can briefly pause while the browser prepares graphics.
 
 ## Build from source
 
