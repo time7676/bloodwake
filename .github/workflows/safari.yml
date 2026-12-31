@@ -1,11 +1,17 @@
 name: Native Safari flight check
 on:
   workflow_dispatch:
+    inputs:
+      host:
+        description: Test Mac
+        type: choice
+        default: macos-15
+        options: [macos-15, macos-15-intel, macos-26]
 permissions:
   contents: read
 jobs:
   rendering:
-    runs-on: macos-15
+    runs-on: ${{ inputs.host }}
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v6

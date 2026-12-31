@@ -6,6 +6,7 @@ on:
   workflow_dispatch:
 permissions:
   contents: read
+  actions: read
   pages: write
   id-token: write
 concurrency:
@@ -43,5 +44,17 @@ jobs:
       - uses: actions/upload-pages-artifact@v5
         with:
           path: site
+          name: game-${{ github.run_attempt }}
+      - name: Wait until the uploaded site is visible to Pages
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          for delay in 1 2 4 8 16; do
+            sleep "$delay"
+            if gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/artifacts" --jq '.artifacts[].name' | grep -Fxq "game-$GITHUB_RUN_ATTEMPT"; then exit 0; fi
+          done
+          exit 1
       - id: publish
         uses: actions/deploy-pages@v5
+        with:
+          artifact_name: game-${{ github.run_attempt }}
