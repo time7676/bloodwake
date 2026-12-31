@@ -1,14 +1,14 @@
 namespace bloodwake
 
+priv fn inbound_speed() -> f32 { 134.0 }
+
 @export("bw_approach")
 pub fn approach(mut s: Flagship, mut enemies: [Alien], pattern: u32) {
     if s.elapsed > 0.0 || s.quiet > 0.0 || s.phase != 1 { return }
     let events = [Signal {}; 4]
     s.pattern = 1 + pattern % 3
-    s.quiet = 12.0
+    s.quiet = 10.0
     s.spawn = first_wave(s)
-    s.vx = 33.0
-    s.vy = -6.0
     let north: f32 = if s.pattern == 1 { -1.0 } else if s.pattern == 2 { 0.6 } else { -0.28 }
     let dx: f32 = if s.sector == 1 { 1340.0 } else { 1220.0 }
     let count: u32 = if s.sector == 1 { 1 } else { 3 }
@@ -28,29 +28,64 @@ pub fn approach(mut s: Flagship, mut enemies: [Alien], pattern: u32) {
         s.bossSeen = 1
         s.beam = 8.0
     }
-    s.viewX = s.x + dx * 0.46 - 800.0
-    s.viewY = s.y + north * 116.0 - 450.0
+    s.vx = inbound_speed()
+    s.x -= s.vx * s.quiet
+    s.viewX = s.x - 720.0
+    s.viewY = s.y - 450.0
+}
+
+// Older checkpoints used a stationary twelve-second lookout. Keep their coordinates.
+priv fn flying_in(s: Flagship) -> bool {
+    s.quiet > 0.0 && s.quiet + s.transit < 11.0
+}
+
+priv fn inbound_helm(mut s: Flagship, dt: f32, dx: f32, dy: f32) {
+    // Resolve steering in the formation's frame, keeping momentum on handover.
+    let axis = std.f32.max(1.0, std.f32.hypot(dx, dy))
+    s.vx -= inbound_speed()
+    steer(mut s, dt, dx * 0.17 / axis, dy * 0.36 / axis)
+    s.vx += inbound_speed()
+    s.x += inbound_speed() * dt
 }
 
 priv fn recon(mut s: Flagship, mut enemies: [Alien], mut events: [Signal], dt: f32, keys: u32) -> bool {
-    s.transit += dt
-    s.quiet = std.f32.max(0.0, s.quiet - dt)
+    let moving = flying_in(s)
+    let skip = moving && keys & 8192 != 0
+    let coast: f32 = if skip { std.f32.max(0.0, s.quiet - dt) } else { 0.0 }
+    s.transit += dt + coast
+    s.quiet = std.f32.max(0.0, s.quiet - dt - coast)
+    s.x += coast * inbound_speed()
     let nearest: f32 = 100000.0
+    let leadY: f32 = -70.0
     for e in mut enemies {
         if e.kind == 0 { continue }
-        e.x += e.vx * dt
-        e.y += e.vy * dt
+        e.x += e.vx * (dt + coast)
+        e.y += e.vy * (dt + coast)
         let d = std.f32.hypot(s.x - e.x, (s.y - e.y) / 0.55)
         nearest = std.f32.min(nearest, d)
+        if e.kind == 4 { leadY = std.f32.clamp((e.y - s.y) * 0.45, -246.0, 246.0) }
+    }
+    if moving {
+        let u = std.f32.clamp((s.transit - 4.0) / 5.0, 0.0, 1.0)
+        let reveal = u * u * (3.0 - 2.0 * u)
+        let leadX: f32 = if s.sector == 1 { 450.0 } else { 220.0 }
+        s.viewX = s.x - 720.0 + reveal * leadX
+        s.viewY = s.y - 450.0 + reveal * leadY
+    } else {
+        s.viewX += (s.x - 210.0 - s.viewX) * dt * 1.9
+        s.viewY += (s.y - 464.0 - s.viewY) * dt * 1.9
     }
     if keys & 9333 != 0 || s.quiet <= 0.0 || nearest < 795.0 {
+        if moving && !skip {
+            for e in mut enemies {
+                if e.kind != 0 && !entered_view(s, e) { e.incoming = 1 }
+            }
+        }
         s.quiet = 0.0
         send(mut s, mut events, 34, s.x, s.y, 0.0, 0.0, 0.0)
         return false
     }
     s.elapsed = 0.0
-    s.viewX += (s.x - 210.0 - s.viewX) * dt * 1.9
-    s.viewY += (s.y - 464.0 - s.viewY) * dt * 1.9
     if keys & 128 != 0 { s.sub = (s.sub + 1) % 3 }
     if keys & 256 != 0 && s.drop <= 0.0 {
         s.mech = 12.0
@@ -97,7 +132,7 @@ test "scouting gives the captain time to move with all weapons held" {
     approach(mut s, mut enemies, 1)
     let hp = enemies[0].hp
     for _ in 0..300 { tick(mut s, mut enemies, mut shots, mut events, 0.0, 0.0, 0.0, 0.0, 0) }
-    assert s.elapsed == 0.0 && s.quiet > 6.0 && s.hull == s.armor && enemies[0].hp == hp && s.lock == 0
+    assert s.elapsed == 0.0 && s.quiet > 4.9 && s.hull == s.armor && enemies[0].hp == hp && s.lock == 0
     tick(mut s, mut enemies, mut shots, mut events, 0.0, 0.0, 1600.0, 380.0, 2052)
     assert s.quiet == 0.0 && s.elapsed > 0.0 && s.windup > 0.0
 }
@@ -112,4 +147,75 @@ test "warp arrival leaves time for evasion at a fixed point" {
     s.x += 450.0
     for _ in 0..152 { encounters(mut s, mut enemies, mut events, 0.01667) }
     assert s.warship == 1 && enemies[0].kind == 5 && enemies[0].x == x && enemies[0].timer > 2.0
+}
+
+test "all three approach lanes reveal the first contact after traversing open ground or space" {
+    for sector in 1u32..4u32 {
+        for lane in 0u32..3u32 {
+            let s = Flagship { sector, contract: lane }
+            let enemies = [Alien {}; 16]
+            let shots = [Shell {}; 24]
+            let events = [Signal {}; 32]
+            approach(mut s, mut enemies, lane)
+            let start = s.x
+            let hp = enemies[0].hp
+            let count: u64 = if sector == 1 { 1 } else { 3 }
+            for i in 0..count {
+                let e = enemies[i]
+                assert e.kind != 0 && (e.x - s.viewX - 800.0 - e.size * 0.68) * 0.47 > 800.0
+            }
+            for step in 0..599 {
+                camera(mut s, s.viewX + 800.0, s.viewY + 450.0, 0.0, 0.47)
+                tick(mut s, mut enemies, mut shots, mut events, 0.0, 0.0, 0.0, 0.0, 0)
+                assert s.elapsed == 0.0 && s.quiet > 0.0 && s.lock == 0
+                assert s.hull == s.armor && enemies[0].hp == hp && shots[0].kind == 0
+                if step < 240 { assert !entered_view(s, enemies[0]) }
+            }
+            assert s.x > start + 1300.0 && entered_view(s, enemies[0])
+            for _ in 0..3 { tick(mut s, mut enemies, mut shots, mut events, 0.0, 0.0, 0.0, 0.0, 0) }
+            assert s.quiet == 0.0 && s.elapsed > 0.0 && s.elapsed < 0.1
+        }
+    }
+}
+
+test "skip finishes travel with steering offsets and the patrol advances to its intercept" {
+    let s = Flagship { sector: 2 }
+    let enemies = [Alien {}; 12]
+    let shots = [Shell {}; 24]
+    let events = [Signal {}; 32]
+    let x = s.x
+    let y = s.y
+    approach(mut s, mut enemies, 0)
+    let scout = enemies[0].x
+    for _ in 0..120 { tick(mut s, mut enemies, mut shots, mut events, 1.0, -1.0, 0.0, 0.0, 0) }
+    assert s.y < y - 30.0 && s.vx > 145.0
+    tick(mut s, mut enemies, mut shots, mut events, 0.0, 0.0, 0.0, 0.0, 8192)
+    assert s.quiet == 0.0 && s.elapsed > 0.0 && s.elapsed < 0.02
+    assert s.x > x + 20.0 && s.x < x + 50.0 && s.y < y - 30.0
+    assert enemies[0].x < scout - 149.0 && enemies[0].x > scout - 151.0
+    assert entered_view(s, enemies[0]) && enemies[0].timer > 2.0
+}
+
+test "opening fire early does not allow an unseen kaiju to shoot back immediately" {
+    let s = Flagship {}
+    let enemies = [Alien {}; 12]
+    let shots = [Shell {}; 48]
+    let events = [Signal {}; 32]
+    approach(mut s, mut enemies, 0)
+    camera(mut s, s.viewX + 800.0, s.viewY + 450.0, 0.0, 0.47)
+    tick(mut s, mut enemies, mut shots, mut events, 0.0, 0.0, 300.0, 350.0, 2052)
+    assert s.quiet == 0.0 && enemies[0].incoming == 1 && s.windup > 0.0
+    for _ in 0..180 { tick(mut s, mut enemies, mut shots, mut events, 0.0, 0.0, 300.0, 350.0, 0) }
+    for shot in shots { assert shot.kind != 1 }
+}
+
+test "legacy lookout checkpoints keep their original position on skip" {
+    let s = Flagship { quiet: 8.0, transit: 4.0, bossSeen: 1, pattern: 2 }
+    let enemies = [Alien {}; 12]
+    let shots = [Shell {}; 24]
+    let events = [Signal {}; 32]
+    let x = s.x
+    enemies[0] = Alien { kind: 4, hp: 90.0, armor: 90.0, x: 1745.0, y: 700.0 }
+    tick(mut s, mut enemies, mut shots, mut events, 0.0, 0.0, 0.0, 0.0, 8192)
+    assert s.quiet == 0.0 && s.x == x && s.elapsed > 0.0
 }

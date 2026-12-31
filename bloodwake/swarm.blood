@@ -207,6 +207,7 @@ priv fn cruise(s: Flagship, mut e: Alien, dt: f32) {
     let base: f32 = match e.kind { 1 => 212.0, 2 => 149.0, 3 => 127.0, 5 => 151.0, _ => 128.0 }
     let speed = if e.incoming != 0 { transit } else { base + (transit - base) * enter }
     if interceptor && e.incoming == 0 { speed += 92.0 * boost * (1.0 - enter) }
+    if e.drives >= 1.0 { speed *= 0.32 }
     let radial = if e.incoming != 0 { 1.0 } else { std.f32.clamp((r - radius) / 316.0, -0.85, 1.0) }
     let tangent = if e.incoming != 0 { flank * 0.12 } else { arc * turn + flank * 0.18 * (1.0 - turn) }
     let ease = std.f32.min(1.0, dt * (if warship { 1.08 } else if dart { 3.2 } else { 1.92 }))
@@ -258,7 +259,7 @@ priv fn leviathan(mut s: Flagship, mut e: Alien, mut shots: [Shell], mut events:
     if distance > 1550.0 && (s.sector != 1 || s.contract == 1) { s.beam = 4.0; s.threat = 0; return }
     let x = e.x + std.f32.clamp((s.x - e.x) / 200.0, -1.0, 1.0) * (if s.sector == 1 { 133.0 } else { 188.0 })
     let y = e.y - (if s.sector == 1 { 41.0 } else { 0.0 })
-    if e.timer <= 0.0 && distance < 1650.0 {
+    if e.turrets < 1.0 && e.timer <= 0.0 && distance < 1650.0 {
         e.timer = (if s.sector == 1 { 4.1 } else { 3.0 }) / speed
         let spread: u32 = if assistance(s) == 2 && (s.sector == 1 || !rage) { 3 } else { 5 }
         for i in 0..spread {
@@ -270,7 +271,7 @@ priv fn leviathan(mut s: Flagship, mut e: Alien, mut shots: [Shell], mut events:
     let was = s.beam
     s.beam -= dt
     if was > 2.2 && s.beam <= 2.2 {
-        s.threat = if s.sector != 1 || s.raid == 0 { 1 }
+        s.threat = if e.jaw >= 1.0 { 3 } else if s.sector != 1 || s.raid == 0 { 1 }
             else if s.strain == 1 && s.attacks % 2 == 0 { 3 }
             else if s.strain == 2 && s.attacks % 3 != 2 { 2 }
             else if s.attacks % 4 == 0 || distance > 1550.0 { 2 }
@@ -278,12 +279,13 @@ priv fn leviathan(mut s: Flagship, mut e: Alien, mut shots: [Shell], mut events:
         s.targetX = if s.threat == 2 { s.raidX } else if s.threat == 3 { e.x } else { s.x }
         s.targetY = if s.threat == 2 { s.raidY } else if s.threat == 3 { e.y } else { s.y }
         s.radius = if s.threat == 3 { if s.strain == 1 { 566.0 } else { 480.0 } } else if s.threat == 2 { 171.0 } else { 146.0 }
+        if s.threat >= 2 { s.radius *= arm_power(e) }
         send(mut s, mut events, 10, x, y, s.targetX, s.targetY, s.threat.to_f32())
     }
     if s.beam <= 0.0 {
         send(mut s, mut events, 11, e.x, e.y, s.targetX, s.targetY, s.threat.to_f32())
         if s.threat != 2 && std.f32.hypot(s.x - s.targetX, (s.y - s.targetY) / 0.55) < s.radius {
-            harm(mut s, mut events, if s.sector == 1 { 192.0 } else { 265.0 }, e.x, e.y)
+            harm(mut s, mut events, if s.sector == 1 { 192.0 * arm_power(e) } else { 265.0 }, e.x, e.y)
         }
         if s.threat == 2 { s.raidTime = 0.0 }
         s.attacks += 1
@@ -342,7 +344,7 @@ priv fn advance(mut s: Flagship, mut enemies: [Alien], mut shots: [Shell], mut e
         let dy = s.y - e.y
         let range = std.f32.hypot(dx, dy / 0.55)
         if e.kind == 5 {
-            if e.timer <= 0.0 && range < 1510.0 {
+            if e.turrets < 1.0 && e.timer <= 0.0 && range < 1510.0 {
                 e.timer = 4.1
                 for n in 0..3 {
                     bolt(mut shots, e.x, e.y, dx, dy + (n.to_f32() - 1.0) * 89.0, 29.0, 365.0)

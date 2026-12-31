@@ -27,7 +27,7 @@ function makeTheater(T,canvas,images,world,prefs){
     titan=beasts[index];
   }
   scene.add(titan.root,...ships.map(ship=>ship.root));
-  const forces=makeForces(T,scene,s,world.enemies,DECK,CITY,metro.elevation),weather=makeWeather(T,district);
+  const forces=makeForces(T,scene,s,world.enemies,DECK,CITY,metro.elevation,metro.defenseRoads),weather=makeWeather(T,district);
   const orbitLayer=makeOrbit(T,scene),ink=makeInk(c,prefs),impacts=makeImpacts(T,scene),tracers=makeTracers(T,scene),snap=new T.Raycaster();
   const zoneFog=new T.Fog(0x526b94,2530,5180);
   const lens=new T.Mesh(new T.SphereGeometry(1,28,16),new T.MeshBasicMaterial({color:0x5adfff,transparent:true,opacity:.19,blending:T.AdditiveBlending,depthWrite:false}));
@@ -107,7 +107,7 @@ function makeTheater(T,canvas,images,world,prefs){
   function spill(i,origin,color,power){
     const l=strobes[i];l.color.setHex(color);l.position.copy(origin);l.position.y+=34;l.intensity=power;
   }
-  const rubble=new T.InstancedMesh(new T.BoxGeometry(),new T.MeshLambertMaterial({color:0x98929a}),240);
+  const rubble=new T.InstancedMesh(new T.BoxGeometry(),new T.MeshLambertMaterial({color:0xffffff,flatShading:true}),240);
   const item=new T.Object3D();rubble.frustumCulled=false;scene.add(rubble);
   function fire(point,r){
     smoke.push({point,r,life:17+random()*19,offset:random()*17});
@@ -117,10 +117,11 @@ function makeTheater(T,canvas,images,world,prefs){
   function blast(point,r,physical=false){
     impacts.strike(point,r,s.sector===1&&point.y<22);
     if(!physical)return;
-    for(let i=0;i<11;i++){
-      const dir=TAU*random(),u=r*(.5+random()*1.55);
+    const heavy=r>52||physical==='wreck';
+    for(let i=0;i<(heavy?18:9);i++){
+      const dir=TAU*random(),u=r*(.54+random()*(heavy?2.16:1.65));
       const plate=physical==='wreck',lift=s.sector===1?75+random()*178:(random()-.5)*u*1.46;
-      debris.push({p:point.clone(),v:v(sin(dir)*u,lift,cos(dir)*u),a:0,w:3+random()*(plate?19:12),dir,plate});
+      debris.push({p:point.clone(),v:v(sin(dir)*u,lift,cos(dir)*u),a:0,w:3+random()*(plate?19:heavy?15:10),dir,plate,hot:heavy&&i%3===0,thin:i%4===0});
     }
     if(debris.length>240)debris.splice(0,debris.length-240);
   }
@@ -161,10 +162,23 @@ function makeTheater(T,canvas,images,world,prefs){
     rubble.count=debris.length;
     debris.forEach((d,i)=>{
       item.position.copy(d.p);item.rotation.set(d.rest?0:d.dir+4*d.a,d.rest?d.dir:9*d.a,d.rest?0:2*d.a);
-      item.scale.set(d.w,d.w*.73,d.w*(d.plate?2.16:1.43));item.updateMatrix();rubble.setMatrixAt(i,item.matrix);
+      const hot=d.hot?max(0,1-d.a*.83):0;
+      tint.setHex(d.thin?0x24303d:d.plate?0x43506a:0x636776);
+      tint.r+=1.6*hot;tint.g+=.3*hot*hot;
+      rubble.setColorAt(i,tint);
+      item.scale.set(d.w,d.w*(d.thin?.22:.68),d.w*(d.plate?2.16:d.thin?1.98:1.28));item.updateMatrix();rubble.setMatrixAt(i,item.matrix);
     });
+    if(rubble.instanceColor)rubble.instanceColor.needsUpdate=true;
     rubble.instanceMatrix.needsUpdate=true;
-    smoke=smoke.filter(f=>(f.life-=dt)>0);
+    smoke=smoke.filter(f=>{
+      if(f.id){
+        const m=precision.get(f.id);
+        if(!m||m.e.hp<=0||m.e.id!==f.id)return false;
+        const seat=partSpot(f.id,f.zone);
+        if(seat)f.point.copy(seat);
+      }
+      return (f.life-=dt)>0;
+    });
     for(const l of strobes)l.intensity*=Math.exp(-dt*10.6);
     firelights.forEach((l,i)=>{
       const f=smoke[smoke.length-1-i];l.intensity=f?(11000+5500*sin(age*10+i)):0;
@@ -180,26 +194,31 @@ function makeTheater(T,canvas,images,world,prefs){
   const lensPass=makeOptics(T,renderer);
   let tracked=0,weakTrack=0,hover=null,gunPin=false,pointerGoal=null,confirm=0;
   const cursorRay=new T.Raycaster();
-  const precision=new Map();
+  const precision=new Map(),parts=makeParts(T,c,project,prefs);
+  let lockedPart=0;
+  const partHealth=e=>[1,e.hp/max(1,e.armor),1-e.jaw,1-e.left,1-e.right,1-e.drives,1-e.turrets];
+  const partSpot=(id,zone)=>zone?precision.get(id)?.zones.find(z=>z.id===zone)?.spot:null;
   function clearMark(){
-    tracked=weakTrack=0;gunPin=false;world.sight(0,0);
+    tracked=weakTrack=lockedPart=0;gunPin=false;world.sight(0,0);
   }
   function contacts(){
     precision.clear();
     for(const e of world.enemies){
-      if(!e.kind||e.incoming||e.hp<=0)continue;
+      if(!e.kind||e.incoming||e.hp<=0||(e.id===s.gateID&&e.age<.64))continue;
       let model=null,spot,body=pos(e.x,e.y);
       if(e.kind===4&&titan.root.visible){
         model=titan.root;spot=anchor(titan.core);
       }else if(e.kind===5||e.kind===4&&s.sector===1){
-        model=hostile.root;spot=hostile.pivot('rail',0);
+        model=hostile.root;spot=parts.bridge(hostile);
       }else{
         const f=forces.foes.find(a=>a[3]===e.id);
         spot=f?.[4]||f?.[1]||body;
       }
       const [x,y]=project(body),[u,w]=project(spot);
       const r=clamp(e.size*scale*.135,7,e.kind===4?18:12);
-      precision.set(e.id,{id:e.id,e,x,y,u,w,spot,body,r,model});
+      const m={id:e.id,e,x,y,u,w,spot,body,r,model};
+      m.zones=parts.zones(m,model===titan.root?titan:model===hostile.root?hostile:null,scale);
+      precision.set(e.id,m);
     }
   }
   function acquire(p){
@@ -208,16 +227,17 @@ function makeTheater(T,canvas,images,world,prefs){
     for(const contact of precision.values()){
       const {e,x,y,u,w,r,model}=contact;
       if(e.id!==contact.id||!e.kind)continue;
-      const d=hypot(x-p.x,y-p.y),core=hypot(p.x-u,p.y-w),exact=core<=r;
+      const zone=parts.pick(contact,p);
+      const d=hypot(x-p.x,y-p.y),core=hypot(p.x-u,p.y-w),exact=!!zone;
       const radius=e.size*scale;
       if(!exact&&core>r+9&&d>max(18,radius*(model?1:.56)))continue;
       if(model&&!exact&&d>max(26,radius*.21)&&core>r+9){
         cursorRay.setFromCamera({x:p.x/800-1,y:1-p.y/450},camera);
         if(!cursorRay.intersectObject(model,true).length)continue;
       }
-      const weight=exact?core-120:min(d,core);
+      const weight=exact?hypot(p.x-zone.x,p.y-zone.y)-120:min(d,core);
       if(weight>=score)continue;
-      score=weight;found={...contact,exact,range:hypot(e.x-s.x,e.y-s.y)};
+      score=weight;found={...contact,zone,exact:zone?.id===1,range:hypot(e.x-s.x,e.y-s.y)};
     }
     return found;
   }
@@ -228,14 +248,21 @@ function makeTheater(T,canvas,images,world,prefs){
     if(commit){
       if(!inRange)clearMark();
       else{
-        if(hover.id!==tracked){gunPin=false;confirm=age+.35}
+        if(hover.id!==tracked)gunPin=false;
+        if(hover.id!==tracked||(hover.zone?.id||0)!==lockedPart){
+          confirm=age+.32;
+          if(hover.zone&&partHealth(hover.e)[hover.zone.id]>0)sfx.play('select');
+        }
         tracked=hover.id;
+        const z=hover.zone?.id||0;
+        lockedPart=partHealth(hover.e)[z]>0?z:0;
         if(cannon)gunPin=true;
       }
     }
-    weakTrack=inRange&&hover.id===tracked&&hover.exact?tracked:0;
-    world.sight(tracked,weakTrack);
-    pointerGoal=p?inRange?hover.body:skyGoal(...screen(p.x,p.y)):null;
+    if(lockedPart&&precision.has(tracked)&&partHealth(precision.get(tracked).e)[lockedPart]<=0)lockedPart=0;
+    weakTrack=lockedPart===1?tracked:0;
+    world.sight(tracked,weakTrack,lockedPart);
+    pointerGoal=p?inRange?hover.zone?.spot||hover.body:skyGoal(...screen(p.x,p.y)):null;
     return inRange?[hover.e.x,hover.e.y]:p?screen(p.x,p.y):null;
   }
   function markHUD(){
@@ -243,6 +270,8 @@ function makeTheater(T,canvas,images,world,prefs){
       if(!m)return;
       const {e,x,y,u,w,r}=m;
       const far=hypot(e.x-s.x,e.y-s.y)>1650;
+      const name=['',s.sector===1?'KITE  /  SCOUT':'KITE  /  INTERCEPTOR',s.sector===1?'IBIS  /  MARAUDER':'IBIS  /  HEAVY FIGHTER','OSPREY  /  GUNSHIP',s.sector===1?s.contract===1?'RED CROWN':strainNames[s.strain].toUpperCase():'DEVOURER','KAGERŌ'][e.kind];
+      if(parts.draw(m,{name,selected,snap:confirm-age,hot:hot?hover?.zone?.id||0:0,lock:selected?lockedPart:0,far,age,vent:s.vent,health:partHealth(e)}))return;
       const core=hot&&hover?.exact&&!far&&s.vent===0;
       const color=far?'#b6c5d2':core?'#fff7ba':selected?'#70fff1':'#ffb36b';
       const tone=s.vent>0?'#a3b0b4':core?'#ffe23c':'#ff713a';
@@ -263,7 +292,7 @@ function makeTheater(T,canvas,images,world,prefs){
         c.lineWidth=1.7;c.strokeStyle=tone;c.strokeRect(-k,-k,2*k,2*k);
         circle(0,0,2.6,'#fff4be');c.restore();
       }
-      const name=['','KITE  /  SCOUT','IBIS  /  MARAUDER','OSPREY  /  GUNSHIP',s.sector===1?s.contract===1?'RED CROWN':strainNames[s.strain].toUpperCase():'DEVOURER','KAGERŌ'][e.kind];
+
       const caption=far?'RANGE':core?'CORE':selected?'LOCK':'SCAN';
       const label=caption+'  /  '+name;
       c.font='500 13px Mono';c.textAlign='center';
@@ -292,9 +321,9 @@ function makeTheater(T,canvas,images,world,prefs){
       world.objective(goal[0],goal[1]-DECK*H);
     }
     const autoGoal=target?pos(target.x,target.y):null;
-    const primary=s.salvos>0?skyGoal(s.volleyX,s.volleyY):pointerGoal||(s.direct?skyGoal(s.aimX,s.aimY):autoGoal);
-    const rail=s.windup?(precision.get(s.railMark)?.spot||skyGoal(s.railX,s.railY)):pointerGoal||(s.direct?skyGoal(s.aimX,s.aimY):null);
-    const track=s.sub===2&&s.weak?(precision.get(s.weak)?.spot||autoGoal):target&&target.kind===4&&titan.root.visible?anchor(titan.core):autoGoal;
+    const primary=s.salvos>0?(partSpot(s.volleyTarget,s.volleyZone)||skyGoal(s.volleyX,s.volleyY)):pointerGoal||(s.direct?skyGoal(s.aimX,s.aimY):autoGoal);
+    const rail=s.windup?(partSpot(s.railContact,s.railZone)||precision.get(s.railMark)?.spot||skyGoal(s.railX,s.railY)):pointerGoal||(s.direct?skyGoal(s.aimX,s.aimY):null);
+    const track=(target?.id===tracked&&partSpot(target?.id,s.aimZone))||(target&&target.kind===4&&titan.root.visible?anchor(titan.core):autoGoal);
     const targets=primary?hero.guns.map((_,i)=>{
       const barrel=hero.muzzle('gun',i);
       const [x,y]=deckXY(barrel);
@@ -335,7 +364,9 @@ function makeTheater(T,canvas,images,world,prefs){
         if(track.kind!==k)continue;
         const p=world.shots[idx];
         if(!p.kind&&p.x===o.x&&p.y===o.y){
-          e.emit=track.line[track.line.length-1];break;
+          e.emit=track.line[0];
+          e.dest=track.end||partSpot(p.id,p.zone);
+          break;
         }
       }
     }
@@ -369,10 +400,12 @@ function makeTheater(T,canvas,images,world,prefs){
       e.emit=hero.muzzle('rail');
       e.dest=aimInfo?.rail;
     }
-    if(o.kind===24&&s.railMark){
-      const crit=precision.get(s.railMark);
-      if(crit&&hypot(o.x-crit.e.x,o.y-crit.e.y)<20)e.coreHit=crit.spot;
+    if(o.kind===24&&s.railContact){
+      const crit=precision.get(s.railContact);
+      if(crit&&hypot(o.x-crit.e.x,o.y-crit.e.y)<20)e.coreHit=partSpot(s.railContact,s.railZone)||crit.spot;
     }
+    if(o.kind===17&&!e.chained)e.dest=partSpot(s.pinned,s.aimZone);
+    if(o.kind===44)e.dest=partSpot(o.a,o.b);
     if(o.kind===42)e.dest=precision.get(o.a)?.spot;
     queue.push(e);
   }
@@ -442,7 +475,7 @@ function makeTheater(T,canvas,images,world,prefs){
     if(wreck.has(hostile))return;
     const e=world.enemies.find(e=>e.kind===5||(e.kind===4&&s.contract===1&&s.sector===1));
     hostile.root.visible=!!e;
-    if(!e)return;
+    if(!e){warpApproach(dt);return}
     const obj=hostile.root;
     cruiseVelocity.copy(ground(e.vx||0,e.vy||0));
     obj.position.copy(pos(e.x,e.y));
@@ -455,12 +488,11 @@ function makeTheater(T,canvas,images,world,prefs){
     obj.rotation.order='YXZ';
     obj.rotation.x=.022*cos(age*.8)+.065*redShock-.047*redFire;
     obj.rotation.z=.046*sin(age*.54)+redShock*sin(13*age)*.123;
-    const materialize=e.id===s.gateID?clamp(e.age/.8,0,1):1;
-    const size=e.kind===4?1.22:.88;
-    obj.scale.set(size*materialize,size*materialize,size*(1+.5*(1-materialize)));
+    obj.scale.setScalar(e.kind===4?1.22:.88);
     shipTrace.set(e.id,true);
     crown(age,dt,e.kind===4&&s.beam>0?clamp(1-s.beam/2.2,0,1):0,redFire,1-e.hp/e.armor);
-    hostile.animate(age,0,0,e.hp/e.armor,0,dt);
+    hostile.animate(age,0,0,e.hp/e.armor,0,dt,e.drives);
+    if(e.drives>=1)obj.rotation.z+=.10+.031*sin(age*2.3);
     const goal=s.threat===1?pos(s.targetX,s.targetY):hero.root.position;
     hostile.aim(hero.root.position,[hero.root.position],dt,goal);
     if(s.phase===1)wreck.damage(hostile,dt,e.hp/e.armor);
@@ -504,7 +536,7 @@ function makeTheater(T,canvas,images,world,prefs){
       if(!boss&&s.bossSeen)fall=min(1,fall+dt*.44);
       const wind=s.beam>0&&s.beam<2.2?1-s.beam/2.2:0;
       const push=ground(boss?.pushX||0,boss?.pushY||0).applyAxisAngle(up,-beast.rotation.y);
-      titan.animate(age*.68,phase,1-s.boss,wind,(boss?.flash||0)*3.5,fall,push.x*.135,-push.z*.135,s.threat,boss?.timer??4);
+      titan.animate(age*.68,phase,1-s.boss,wind,(boss?.flash||0)*3.5,fall,push.x*.163,-push.z*.163,s.threat,boss?.timer??4,boss);
       if(dt>0&&!s.quiet&&dive===1&&fall===0&&s.phase===1){
         const beat=Math.floor(phase/PI);
         if(stamp!==beat){
@@ -518,11 +550,14 @@ function makeTheater(T,canvas,images,world,prefs){
         collapse(beast.position,90*TITAN,false);
       }
     }
-    hostileShip(dt);forces.draw(age,hostile,prefs.motion);
+    hostileShip(dt);
+    if(dive<1&&s.quiet){titan.root.visible=false;hostile.root.visible=false}
+    forces.draw(age,hostile,prefs.motion);
     support.update(age,dt,hero.root);
     for(const pt of forces.drainImpacts?.()||[]){blast(pt,38,true);wave(pt,82,'#ffb165',.6,true);collapse(pt,35);ink.hit(pt,32,'ruin')}
     const ca=cos(angle),sa=sin(angle);
-    const sep=boss?P*sa*(boss.x-s.x)+ca*(boss.y-s.y):0;
+    const approach=s.quiet&&s.quiet+s.transit<11?clamp((s.transit-4)/4,0,1):1;
+    const sep=boss?(P*sa*(boss.x-s.x)+ca*(boss.y-s.y))*approach:0;
     const span=clamp((Math.abs(sep)-287)/334,0,1);
     const adapt=(free?0:span)*clamp(1-(zoom-BASE)*6.8,0,1);
     framing=lerp(framing,1-.151*adapt,1-Math.exp(-dt*5.5));
@@ -530,7 +565,7 @@ function makeTheater(T,canvas,images,world,prefs){
     const wx=s.viewX+800-s.x,wy=(s.viewY+450-s.y)/P;
     const u=clamp((ca*wx-sa*wy)*scale,-421,421)/scale;
     let bias=(sa*wx+ca*wy)*P*scale;
-    if(boss)bias=lerp(bias,sep*scale*.51+31+adapt*(sep>0?24:-31),.88);
+    if(boss)bias=lerp(bias,sep*scale*.51+31+adapt*(sep>0?24:-31),.88*approach);
     const w=clamp(bias,-165,224)/(P*scale);
     const followX=s.x+ca*u+sa*w,followY=s.y+P*(ca*w-sa*u);
     returning*=Math.exp(-dt*6.6);
@@ -565,7 +600,7 @@ function makeTheater(T,canvas,images,world,prefs){
       const [gx,gy]=groundXY(center.clone().addScaledVector(v(sin(yaw),0,cos(yaw)),-DECK*H/P));
       weather.update(age,camera,center);
       metro.update(gx-800,gy-450,age,angle,scale);
-      if(dt>0&&boss)for(let i=0;i<3;i++){
+      if(dt>0&&boss&&!s.quiet)for(let i=0;i<3;i++){
         const p=forces.marks[i];
         if(p&&p.distanceTo(titan.root.position)<164){world.loss(i);blast(p,56,true);fire(p,23)}
       }
@@ -680,6 +715,15 @@ function makeTheater(T,canvas,images,world,prefs){
         wave(from,148,'#62ddff',.68);pop(from,150,'#34cfff',.4);
         shake=6;sway=12;play('rail');break;
       }
+      case 44:{
+        const hit=goal||start;
+        const vent=fire(hit.clone(),b>=5?28:16);
+        vent.life=b>=5?8:3.4;vent.id=a;vent.zone=b;
+        blast(hit,61,true);ink.hit(hit,92,'cannon');pop(hit,110,'#ff8243',.42);
+        play('armorHit');shake=max(shake,4);
+        tip(['','','Head broken  /  Breath disabled','Left arm broken  /  Weaker slam','Right arm broken  /  Weaker slam','Engines offline  /  Speed cut','Gun array offline  /  Volleys stopped'][b],2.7);
+        break;
+      }
       case 42:{
         const hit=goal||start;
         ink.hit(hit,size>290?100:42,'rail');wave(hit,min(168,size*.7),'#ffda51',.61);
@@ -706,7 +750,7 @@ function makeTheater(T,canvas,images,world,prefs){
       }
       case 34:tip('Contact   /   Weapons free',1.35);play(s.sector===1&&s.contract!==1?'roar':'select');break;
       case 35:comms('Warp wake on our flank. Helix cruiser!');play('railCharge');tip('Warp signature   /   Helix incoming',1.6);break;
-      case 36:play('boom');shake=max(shake,6);ink.hit(start,170,'ion');wave(start,386,'#e9abff',.87);break;
+      case 36:play('boom');shake=max(shake,6);break;
       case 33:tip((size===5?'Rail':'Cannon')+' obstructed  /  Aim farther out',1.9);break;
       case 30:tip('Helix Combine   /   Enemy cruiser inbound',2.48);play('alarm');break;
       case 9:if(s.sector===3)comms('The Devourer is feeding on the gate. Break its core!');play(s.contract===1?'alarm':'roar');break;
@@ -729,7 +773,7 @@ function makeTheater(T,canvas,images,world,prefs){
           if(cruiser){hostile.kick(0,'rail');redFire=1}
           ink.hit(strike,165,"beam");ray(from,strike,'#ff2d0b',40,.85,1);
           pop(from,98,'#ff5016',.5);wave(strike,size===2?178:146,'#ff5c25',.95,size===2);
-          if(size===2){collapse(strike,171);blast(strike,106,true)}
+          if(size===2){collapse(strike,s.radius);blast(strike,106,true)}
           else{blast(strike,71);pop(strike,118,'#ff7254',.42)}
         }
         shake=7;play('boom');break;
@@ -737,7 +781,7 @@ function makeTheater(T,canvas,images,world,prefs){
       case 12:break;
       case 13:{
         const near=boss&&start.distanceTo(titan.root.position)<465;
-        const hit=near&&emit?armorContact(emit,start):start;
+        const hit=goal||(near&&emit?armorContact(emit,start):start);
         ink.hit(hit,54*size,size===1?"missile":"cannon");blast(hit,36*size,size>1.25);
         if(size>1.8){wave(hit,158,'#ff994e',.87);collapse(start,102);play('boom');shake=max(shake,5)}
         else if(size>1.25){wave(hit,74,'#ffc566',.44);shake=max(shake,2.8);play('armorHit')}
@@ -757,9 +801,9 @@ function makeTheater(T,canvas,images,world,prefs){
       case 16:play('torpedo');break;
       case 17:{
         const from=chained?start:hero.muzzle('arc');
-        ray(from,end,'#b570ff',5,.31,2);
+        ray(from,goal||end,'#b570ff',5,.31,2);
         if(!chained){pop(from,76,'#be8cff',.31);play('arc')}
-        pop(end,33,'#b570ff');break;
+        pop(goal||end,33,'#b570ff');break;
       }
       case 20:play('missile');break;
       case 22:{
@@ -838,7 +882,7 @@ function makeTheater(T,canvas,images,world,prefs){
     }
     ripples=ripples.filter(w=>w.t<w.duration);
     if(s.windup>0&&s.phase===1){
-      const [x,y]=project(hero.muzzle('rail')),[u,q]=project(pos(s.railX,s.railY));
+      const [x,y]=project(hero.muzzle('rail')),[u,q]=project(partSpot(s.railContact,s.railZone)||pos(s.railX,s.railY));
       const a=1-s.windup/.65;
       c.globalAlpha=.32+.6*a;
       c.setLineDash([8,9]);line(x,y,u,q,'#83dfff',1.6);c.setLineDash([]);
@@ -848,6 +892,22 @@ function makeTheater(T,canvas,images,world,prefs){
     c.restore();
   }
   function visuals(dt){
+    if(prefs.motion){
+      let count=0;
+      for(const d of debris){
+        if(!d.hot||d.a>.85||d.rest)continue;
+        const [x,y]=project(d.p);
+        if(x<0||x>1600||y<0||y>900)continue;
+        const [u,w]=project(d.p.clone().addScaledVector(d.v,-.072));
+        const a=1-d.a/.85;
+        c.globalAlpha=a;
+        line(u,w,x,y,'#ff6024',2.3*a);
+        line((x+u)/2,(y+w)/2,x,y,'#ffefad',1.4);
+        flare(x,y,14+6*a,'#ff5e1f',.74);
+        if(++count===32)break;
+      }
+      c.globalAlpha=1;
+    }
     for(const z of rays)z.t+=dt;
     for(const o of pops){
       const [x,y]=project(o.point),q=o.t/o.life;
@@ -856,7 +916,16 @@ function makeTheater(T,canvas,images,world,prefs){
         c.textAlign='center';c.font='700 25px Head';c.lineWidth=4;c.strokeStyle='#0a101e';c.strokeText(o.label,x,y-63*q);
         c.fillStyle='#ffe3a3';c.fillText(o.label,x,y-63*q);
       }else if(o.r>390)circle(x,y,o.r*scale*q,o.tint,5);
-      else{flare(x,y,o.r,o.tint,.96);circle(x,y,o.r*.19*(1-q),'#fcffe5')}
+      else{
+        flare(x,y,o.r,o.tint,.96);
+        if(o.r>65&&q<.66){
+          c.save();c.translate(x,y);
+          c.rotate(-.09);c.scale(2.1,.105);
+          flare(0,0,o.r*(1-.6*q),o.tint,(1-q)*.86);
+          c.restore();
+        }
+        circle(x,y,o.r*.19*(1-q),'#fcffe5');
+      }
       o.t+=dt;
     }
     c.globalAlpha=1;rays=rays.filter(r=>r.t<r.life);pops=pops.filter(o=>o.t<o.life);
@@ -901,16 +970,13 @@ function makeTheater(T,canvas,images,world,prefs){
   function plumes(){
     let n=0;
     function emit(p,x,y,z,r,h,frame,id,a){
+      if(n>=centers.count)return;
       centers.setXYZW(n,p.x+x,p.y+y,p.z+z,a);
       cells.setXYZW(n,frame,2-(id%3),r,h);n++;
     }
     for(const obj of smoke){
       const r=obj.r,a=min(1,obj.life*.24),p=obj.point;
-      for(let i=0;i<8;i++){
-        const q=(age*.34+obj.offset+i/8)%1;
-        const size=(1.4+1.85*q)*r;
-        emit(p,q*q*88+sin(q*9+obj.offset)*7,(.62+5.4*q)*r,-q*q*47,size,size*.9,14+i%2,i,.67*a*(1-q));
-      }
+      smokeColumn(emit,obj,age,a);
       for(let i=0;i<9;i++){
         const q=(age*1.39+obj.offset+i*.376)%1;
         const dx=sin(i*4+age*2)*r*.55,dz=cos(i*2+obj.offset)*r*.55;
@@ -966,6 +1032,14 @@ function makeTheater(T,canvas,images,world,prefs){
         trails.set(i,data);
       }
       const data=trails.get(i),path=data.line;
+      if(fresh&&k===3&&p.zone){
+        const goal=partSpot(p.id,p.zone);
+        if(goal){
+          data.end=goal.clone();
+          const m=precision.get(p.id);
+          data.delta=goal.clone().sub(m.body);
+        }
+      }
       data.last=p.age;
       if(k===3){
         const a=max(0,p.age*p.life*230);
@@ -976,11 +1050,19 @@ function makeTheater(T,canvas,images,world,prefs){
           q.x+=(data.origin.x-data.base.x)*weight;
           q.z+=(data.origin.z-data.base.z)*weight;
         }
+        if(data.delta)q.addScaledVector(data.delta,1-weight);
       }else if((k===2||k===4)&&data.axis){
         const h=min(1,p.age/data.loft);
         const e=h*h*(3-2*h),lift=h*(1-h)*(1-h)*(1+2*h);
         q.lerp(data.origin,1-e).addScaledVector(data.axis,(k===2?536:350)*lift);
       }else if(data.offset&&p.age<data.crossAt)q.addScaledVector(data.offset,1-p.age/data.crossAt);
+      if((k===2||k===4)&&p.zone){
+        const point=partSpot(p.id,p.zone);
+        if(point){
+          const m=precision.get(p.id);
+          q.lerp(point,clamp(1-q.distanceTo(m.body)/max(180,m.e.size*1.25),0,1));
+        }
+      }
       const dir=q.clone().sub(path[0]);
       if(dir.length()<.01)dir.set(0,1,0);
       dir.normalize();
@@ -1040,27 +1122,110 @@ function makeTheater(T,canvas,images,world,prefs){
     c.fillText(['','STRIKE','DISTRICT','QUAKE'][s.threat]+'  '+s.beam.toFixed(1)+'s',x,ty+2);
     c.restore();
   }
+  // The simulation owns the arrival point. Before contact the same hull flies
+  // down its entry vector but has no target ID, weapons or collision volume.
+  function warpApproach(dt){
+    if(s.phase!==1||!(s.gate>0))return;
+    const hull=hostile.root;
+    const dir=ground(-104,45*Math.tanh((s.y-s.gateY)/56)).normalize();
+    const cruise=clamp((s.gate-.54)/1.96,0,1);
+    const t=clamp(1-s.gate/.54,0,1);
+    const run=t*t*(3-2*t);
+    const speed=4*run*(1-run);
+    const span=prefs.motion?1080:370;
+    const distance=span*(1-run)+870*cruise+11100*cruise*cruise;
+    const beam=.88*(.11+.89*run);
+    hull.visible=true;
+    hull.position.copy(pos(s.gateX,s.gateY)).addScaledVector(dir,-distance);
+    hull.rotation.set(.022*cos(age*.8),atan2(dir.x,dir.z),.046*sin(age*.54),'YXZ');
+    hull.position.y+=7*sin(age*.85)+2*sin(age*1.9);
+    hull.scale.set(beam,beam,beam+(prefs.motion?1.32:.22)*speed);
+    crown(age,dt,0,0,0);
+    hostile.animate(age,0,0,1,0,dt);
+    hostile.aim(hero.root.position,[hero.root.position],dt,hero.root.position);
+  }
   function gateEffect(){
     const transit=s.gateID&&world.enemies.find(e=>e.kind===5&&e.id===s.gateID);
     if(!(s.gate>0)&&(!transit||transit.age>=1.12))return;
-    const [x,y]=project(pos(s.gateX,s.gateY));
-    const ignition=s.gate>0?1-s.gate/2.5:1;
-    const fade=s.gate>0?1:1-transit.age/1.12;
-    const r=scale*(68+255*ignition*ignition);
-    c.save();c.translate(x,y);c.rotate(-.4);
-    c.globalAlpha=fade;
-    const glow=c.createRadialGradient(0,0,0,0,0,r*1.36);
-    glow.addColorStop(0,'#0d0719ea');glow.addColorStop(.56,'#190f3599');glow.addColorStop(.71,'#dd86ffbd');glow.addColorStop(1,'#984aff00');
-    c.scale(1,.53);c.fillStyle=glow;
-    if(s.gate>0)c.fillRect(-r*1.36,-r*1.36,2.72*r,2.72*r);
-    for(let i=0;i<5;i++){
-      const v=age*(i%2?-1:1)*(1+i*.73)+i*2;
-      c.strokeStyle=i%2?'#ffe4ff':'#d18bff';c.lineWidth=i===1?4:1.75;
-      c.beginPath();c.arc(0,0,r*(1+i*.074),v,v+3.6);c.stroke();
+    const inbound=s.gate>0, time=inbound?-s.gate:transit.age;
+    const at=pos(s.gateX,s.gateY);
+    const [x,y]=project(at);
+    const hull=hostile.root;
+    const [dx,dy]=project(at.clone().add(v(0,0,-210).applyQuaternion(hull.quaternion)));
+    const theta=atan2(dy-y,dx-x);
+    const [hx,hy]=project(hull.position);
+    const fore=(hx-x)*cos(theta)+(hy-y)*sin(theta);
+    const size=clamp(scale/.47,.62,2.25);
+    const lead=clamp(1+time/2.5,0,1);
+    const sprint=clamp(1+time/.6,0,1);
+    const fade=(1-clamp(time/1.12,0,1))**2;
+    const flash=prefs.motion?Math.exp(-Math.abs(time+.016)*17):0;
+    const pulse=fade*(.1*lead+.9*sprint);
+    if(inbound)bearingMarker(x,y,'WARP','#ffd2ac');
+    c.save();
+    c.translate(x,y);c.rotate(theta);
+    c.globalCompositeOperation='lighter';
+    function slash(a,b,end,dy,w,color,alpha){
+      c.globalAlpha=clamp(alpha,0,1);c.fillStyle=color;
+      c.beginPath();c.moveTo(a,b);c.lineTo(a+(end-a)*.26,b+dy*.26-w);
+      c.lineTo(end,b+dy);c.lineTo(a+(end-a)*.39,b+dy*.39+w*.64);
+      c.closePath();c.fill();
+    }
+    function bloom(u,v,width,height,color,strength){
+      if(strength<.003)return;
+      c.save();c.translate(u,v);c.scale(width,height);
+      const g=c.createRadialGradient(0,0,0,0,0,1);
+      g.addColorStop(0,color);g.addColorStop(1,'#281a5900');
+      c.globalAlpha=min(1,strength);c.fillStyle=g;c.fillRect(-1,-1,2,2);c.restore();
+    }
+    // The long axis follows the ship even when the camera is rotated.
+    const reach=min(980,max(190,fore+180*size));
+    if(inbound){
+      const focus=(1-sprint)*size;
+      const center=88*focus;
+      bloom(center,0,147*size,17*size,'#8180ff',lead*.58);
+      slash(-36*focus,0,center+255*focus,0,1.7*focus,'#eadbff',lead*.9);
+      for(const side of [-1,1])for(let j=0;j<7;j++){
+        const k=(j*.179+time*.74+2)%1;
+        const d=(16+425*k)*size;
+        const spread=side*(3+23*k)*size;
+        slash(d,spread,d+56*size,side*3,1.2*size,'#c2dcff',lead*(1-sprint)*.52*sin(k*PI));
+      }
+    }
+    const tail=fore+115*size;
+    const glow=prefs.motion?pulse:pulse*.42;
+    bloom(tail,0,235*size,48*size,'#754dfe',glow*.76);
+    bloom(tail,0,184*size,12*size,'#bac8ff',glow);
+    for(let i=0;i<52;i++){
+      const k=(i*.61803+time*.86+3)%1;
+      const side=i%2?1:-1;
+      const spread=side*(9+72*(.5+.5*sin(i*9.4)))*size;
+      const u=tail+(k-.22)*390*size;
+      const dash=(18+110*(1-k)+45*sin(i*2.37))*size;
+      const split=spread*(.42+.9*k);
+      const alpha=glow*(.47+.43*sin(i*11.44))*(1-k*k);
+      slash(u,split,u+dash,spread*.21,(i%5?.92:2.6)*size,i%4?'#aac8ff':'#ffc0ef',alpha);
+    }
+    for(const engine of hostile.engines){
+      const [ex,ey]=project(anchor(engine));
+      const u=(ex-x)*cos(theta)+(ey-y)*sin(theta);
+      const w=(ey-y)*cos(theta)-(ex-x)*sin(theta);
+      const length=reach*(.75+.25*fade);
+      const alpha=glow*.73;
+      bloom(u,w,63*size,13*size,'#a680ff',alpha);
+      slash(u,w,u+length,w*.15,3.8*size,'#695fff',alpha);
+      slash(u,w,u+length*.84,w*.15,1.1*size,'#f3edff',alpha);
+    }
+    if(flash>.008){
+      bloom(0,0,365*size,98*size,'#9b80ff',flash);
+      bloom(0,0,248*size,35*size,'#edffff',flash*1.4);
+      for(let i=0;i<19;i++){
+        const a=i*2.4,dist=(88+74*sin(i*4))*(1.6-flash)*size;
+        slash(0,0,dist*cos(a)*1.5,dist*sin(a),1.8*size,'#e0faff',flash);
+      }
+      slash(-232*size,0,484*size,0,9*size,'#e0faff',flash);
     }
     c.restore();
-    flare(x,y,r*(.72+ignition),'#d78aff',fade*.53);
-    if(s.gate>0)bearingMarker(x,y,'WARP','#ffc3fc');
   }
   let cached='';
   function prime(sector,ship,contract){
@@ -1125,12 +1290,12 @@ function makeTheater(T,canvas,images,world,prefs){
     if(hero.root.visible&&cos(hero.root.rotation.y-angle-PI/4)<.27)for(const a of hero.engines)flare(...project(anchor(a)),54,s.ship===1?'#ff8d21':'#2dcfff',.94);
     if(titan.root.visible){
       flare(...project(anchor(titan.core)),63,['#ff6409','#42f5ff','#ff2870'][s.strain],.26+.15*sin(age*5));
-      if(s.beam>0&&s.beam<2.2)flare(...project(anchor(titan.mouth)),128,['#ff420d','#55eeff','#ff5061'][s.strain],1-s.beam/2.2);
+      if(s.beam>0&&s.beam<2.2&&boss?.jaw<1)flare(...project(anchor(titan.mouth)),128,['#ff420d','#55eeff','#ff5061'][s.strain],1-s.beam/2.2);
     }
     if(s.phase===1){gateEffect();relay.draw(age)}
     ink.draw(dt,age,project,scale,s.sector===1);
     if(intro)return;
-    if(s.phase===1)warning();
+    if(s.phase===1&&!s.quiet)warning();
     if(s.phase===1)for(const e of world.enemies){
       if(!e.kind)continue;
       const [x,y]=project(pos(e.x,e.y));
@@ -1146,7 +1311,7 @@ function makeTheater(T,canvas,images,world,prefs){
     if(s.phase===1)bombReticles();
     visuals(dt);waves(dt);
     if(dive===1&&s.phase===1){
-      if(boss)bearingMarker(...project(pos(boss.x,boss.y)),boss.incoming?'INBOUND':'TARGET','#ff805a');
+      if(boss&&(!s.quiet||s.transit>=6))bearingMarker(...project(pos(boss.x,boss.y)),boss.incoming?'INBOUND':'TARGET','#ff805a');
       if(free||returning>.025)bearingMarker(...project(hero.root.position),'H / SHIP','#84f9ff');
       for(let i=inbound.length-1;i>=0;i--){
         const {e,id,count,time}=inbound[i];
@@ -1166,7 +1331,7 @@ function makeTheater(T,canvas,images,world,prefs){
       }
       c.restore()
     }
-    if(aim){circle(aim.x,aim.y,17,'#ebfaffd9',1.4);for(const j of [-1,1]){line(aim.x+j*10,aim.y,aim.x+j*23,aim.y,'white',1.5);line(aim.x,aim.y+j*10,aim.x,aim.y+j*23,'white',1.5)}}
+    if(aim&&!hover?.zone){circle(aim.x,aim.y,17,'#ebfaffd9',1.4);for(const j of [-1,1]){line(aim.x+j*10,aim.y,aim.x+j*23,aim.y,'white',1.5);line(aim.x,aim.y+j*10,aim.x,aim.y+j*23,'white',1.5)}}
     if(stick){circle(stick.ox,stick.oy,66,'#bfe8ff80',2);circle(stick.x,stick.y,28,'#ecf7ffad')}
     if(flash>0){
       const g=c.createRadialGradient(800,450,310,800,450,940);
@@ -1192,12 +1357,7 @@ function makeTheater(T,canvas,images,world,prefs){
       if(s.sector===2){orbitLayer.sunrise(c,sky,t,vx,vy,angle,scale);return}
       sky.draw(c,1600,900,98+t*.14+vx*.004,7-vy*.008,1950,1520-vx*.036,2097-vy*.086,t);
       c.fillStyle='#120d1664';c.fillRect(0,0,1600,900);
-      if(s.sector===3){
-        flare(1289,235,559,'#922341',.73);
-        const q=c.createRadialGradient(1289,235,13,1289,235,135);
-        q.addColorStop(0,'#0a0411');q.addColorStop(.53,'#0b0312');q.addColorStop(.6,'#ffb27c');q.addColorStop(.73,'#f44d337c');q.addColorStop(1,'#ff4f1100');
-        c.fillStyle=q;c.fillRect(1100,33,374,405);
-      }
+      if(s.sector===3)orbitLayer.fracture(c,t,vx,vy);
     }
   }
   const showcase=new T.Scene(),photo=new T.PerspectiveCamera(35,16/9,1,3600);
@@ -1267,12 +1427,13 @@ function makeTheater(T,canvas,images,world,prefs){
     c.fillStyle=shade;c.fillRect(0,0,1600,900);
   }
   return {
-    flightPose:()=>({yaw:hero.root.rotation.y,heading:titan.root.rotation.y,stamp,angle,requested,roll,pitch,zoom,fall,free,freeX,freeY,returning,framing,cx,cy,gunPin,tracked,weakTrack}),
+    flightPose:()=>({yaw:hero.root.rotation.y,heading:titan.root.rotation.y,stamp,angle,requested,roll,pitch,zoom,fall,free,freeX,freeY,returning,framing,cx,cy,gunPin,tracked,weakTrack,lockedPart}),
     poseLoad:data=>{
       if(!data||!Number.isFinite(data.freeX))return;
       hero.root.rotation.y=data.yaw;titan.root.rotation.y=data.heading;
       ({stamp,angle,requested,roll,pitch,zoom,fall,free,freeX,freeY,returning,framing,cx,cy,gunPin,tracked,weakTrack}=data);
-      if(tracked)world.sight(tracked,weakTrack);
+      lockedPart=data.lockedPart||0;
+      if(tracked)world.sight(tracked,weakTrack,lockedPart);
     },
     citySave:()=>({lots:metro.snapshot(),scenery:metro.scenerySave?.(),sites:damageSites.map(site=>site.slice())}),
     cityLoad:data=>{
@@ -1280,7 +1441,7 @@ function makeTheater(T,canvas,images,world,prefs){
       if(Array.isArray(data.sites))for(const site of data.sites)if(Array.isArray(site)&&site.length===2&&site.every(Number.isFinite))damageSites.push(site);
     },blueprint:(...args)=>(engineer??=makeSchematics(T,renderer,ships)).draw(...args),title,resize,preview,tacticalStep,strikePoint,damageSites,reset:setup,fight,impact,burst:(x,y,r)=>blast(pos(x,y),r,true),screen,steer,
     dryDock:(...args)=>(yard??=buildDock(T,renderer,ships))(...args),prime,lossDuration,transition:(v,t)=>ink.transition?.(v,t),pan,follow,free:()=>free,projectTarget:(x,y)=>project(pos(x,y)),
-    beforeDamage:hitReadout.before,afterDamage:hitReadout.after,sight,clearMark,hasPin:()=>gunPin&&tracked&&tracked===s.lock,corePoint:id=>{const m=precision.get(id);return m?[m.u,m.w]:null},
+    targetParts:id=>precision.get(id)?.zones.map(z=>({id:z.id,x:z.x,y:z.y,name:z.name}))||[],beforeDamage:hitReadout.before,afterDamage:hitReadout.after,sight,clearMark,hasPin:()=>gunPin&&tracked&&tracked===s.lock,corePoint:id=>{const m=precision.get(id);return m?[m.u,m.w]:null},
     event:enqueue,fireControl,magnify:v=>requested=clamp(requested+v,.38,1.35),zoom:()=>max(.38,zoom*framing),turn:v=>turning=v,rotate:v=>angle+=v,
     inspect:v=>inspectYaw+=v,resetAngle:()=>{follow();angle=0;requested=BASE;inspectYaw=-.82},angle:()=>angle};
 }

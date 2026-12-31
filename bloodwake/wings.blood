@@ -1,13 +1,13 @@
 namespace bloodwake
 
-priv fn projectile(mut shots: [Shell], kind: u32, x: f32, y: f32, target: Alien, port: u32, damage: f32) {
+priv fn projectile(mut shots: [Shell], kind: u32, x: f32, y: f32, target: Alien, port: u32, zone: u32, damage: f32) {
     for p in mut shots {
         if p.kind != 0 { continue }
         let dx = target.x - x
         let dy = target.y - y
         let flight = std.f32.max(0.24, std.f32.hypot(dx, dy) / (if kind == 3 { 840.0 } else { 410.0 }))
         let gravity: f32 = if kind == 3 { 460.0 } else { 0.0 }
-        p = Shell { kind, x, y, port, vx: dx / flight, vy: dy / flight - 0.5 * gravity * flight, life: flight, damage, id: target.id }
+        p = Shell { kind, x, y, port, zone, vx: dx / flight, vy: dy / flight - 0.5 * gravity * flight, life: flight, damage, id: target.id }
         return
     }
 }
@@ -31,6 +31,7 @@ priv fn shells(mut p: Shell, mut enemies: [Alien], mut s: Flagship, mut events: 
     for e in mut enemies {
         if e.kind != 0 && std.f32.hypot(e.x - p.x, e.y - p.y) <= reach + e.size * 0.35 {
             push(mut e, e.x - s.x, e.y - s.y, if heavy { 51.0 } else { 13.0 })
+            if e.id == p.id { impact_zone(mut s, mut e, mut events, p.zone, p.damage) }
             strike(mut e, p.damage)
         }
     }
@@ -45,6 +46,7 @@ priv fn tactical(mut s: Flagship, mut enemies: [Alien], mut shots: [Shell], mut 
     let sight = if s.direct != 0 { Alien { x: s.aimX, y: s.aimY } } else { target }
     if keys & 16 != 0 && s.cannon <= 0.0 && s.salvos == 0 {
         s.cannon = 3.6 * cycle(s, 1)
+        s.volleyZone = if s.pinned != 0 { s.aimZone } else { 0 }
         s.volleyTarget = if s.direct != 0 { s.pinned } else { s.lock }
         s.volleyX = sight.x
         s.volleyY = sight.y
@@ -56,6 +58,7 @@ priv fn tactical(mut s: Flagship, mut enemies: [Alien], mut shots: [Shell], mut 
             s.volleyX = s.aimX
             s.volleyY = s.aimY
             s.volleyTarget = s.pinned
+            s.volleyZone = s.aimZone
             s.fireDelay = std.f32.max(0.0, s.fireDelay)
             s.mainReady = 0
         } else if s.volleyTarget != 0 && s.volleyTarget == target.id {
@@ -65,6 +68,7 @@ priv fn tactical(mut s: Flagship, mut enemies: [Alien], mut shots: [Shell], mut 
             s.volleyX = target.x
             s.volleyY = target.y
             s.volleyTarget = target.id
+            s.volleyZone = 0
         }
         let near = std.f32.hypot(s.volleyX - s.x, (s.volleyY - s.y) / 0.55) < 493.0
         if s.mainReady == 0 && (s.fireDelay < -5.4 || (near && s.fireDelay < -1.45)) {
@@ -83,7 +87,7 @@ priv fn tactical(mut s: Flagship, mut enemies: [Alien], mut shots: [Shell], mut 
         let y = if s.tracking == 0 { s.y + 0.55 * s.bowY * along } else { s.tipY }
         let mount = if s.tracking == 0 { 2 - s.salvos } else { s.mainPort }
         for i in 0..3 {
-            projectile(mut shots, 3, x, y, Alien { x: s.volleyX + (i.to_f32() - 1.0) * 7.0, y: s.volleyY - (i.to_f32() - 1.0) * 4.0 }, mount, 65.0 * rated(s, 1) * (1.0 + s.cannonRank.to_f32() * 0.16) * s.damage)
+            projectile(mut shots, 3, x, y, Alien { id: s.volleyTarget, x: s.volleyX + (i.to_f32() - 1.0) * 7.0, y: s.volleyY - (i.to_f32() - 1.0) * 4.0 }, mount, s.volleyZone, 65.0 * rated(s, 1) * (1.0 + s.cannonRank.to_f32() * 0.16) * s.damage)
         }
         send(mut s, mut events, 15, x, y, s.volleyX, s.volleyY, mount.to_f32())
         s.turn = mount + 1
@@ -96,7 +100,7 @@ priv fn tactical(mut s: Flagship, mut enemies: [Alien], mut shots: [Shell], mut 
             let side = (j.to_f32() - 1.0) * 65.0
             let x = s.x + s.bowX * 134.0 - s.bowY * side
             let y = s.y + 0.55 * (s.bowY * 134.0 + s.bowX * side)
-            projectile(mut shots, 4, x, y, goal, j.to_u32(), 485.0 * rated(s, 3) * s.damage * (1.0 + s.torpedoRank.to_f32() * 0.16))
+            projectile(mut shots, 4, x, y, goal, j.to_u32(), s.aimZone, 485.0 * rated(s, 3) * s.damage * (1.0 + s.torpedoRank.to_f32() * 0.16))
             send(mut s, mut events, 16, x, y, 0.0, 0.0, 1.0)
         }
     }
@@ -114,7 +118,9 @@ priv fn tactical(mut s: Flagship, mut enemies: [Alien], mut shots: [Shell], mut 
                 let i = (start + k) % enemies.len()
                 let e = enemies[i]
                 if e.kind == 0 || e.incoming != 0 || (k > 0 && std.f32.hypot(e.x - x, e.y - y) > 660.0) { continue }
-                strike(mut enemies[i], (if e.kind == 4 { 386.0 } else { 168.0 }) * rated(s, 4) * s.damage * (1.0 + s.arcRank.to_f32() * 0.16))
+                let damage = (if e.kind == 4 { 386.0 } else { 168.0 }) * rated(s, 4) * s.damage * (1.0 + s.arcRank.to_f32() * 0.16)
+                strike(mut enemies[i], damage)
+                if e.id == s.pinned { impact_zone(mut s, mut enemies[i], mut events, s.aimZone, damage) }
                 send(mut s, mut events, 17, x, y, e.x, e.y, 1.0)
                 x = e.x
                 y = e.y

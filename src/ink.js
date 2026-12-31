@@ -21,11 +21,12 @@ function makeInk(c,prefs={}){
   const ash=Array.from({length:108},()=>({
     x:rand()*1770,y:rand()*1020,k:rand()*TAU,depth:.22+rand()**3,spin:rand()*7
   }));
-  const strata=[
-    new Path2D('M-48 5Q-54 -8 -38 -13Q-39 -30 -22 -32Q-6 -51 12 -37Q38 -39 40 -14Q57 -2 45 15Q41 28 27 24Q12 40 -5 31Q-23 34 -26 25Q-45 24 -48 5Z'),
-    new Path2D('M-47 -1Q-44 -14 -32 -9Q-39 -24 -20 -31Q-8 -39 3 -32Q16 -30 19 -12Q9 -21 1 -11Q-2 -19 -16 -10Q-28 -13 -27 1Q-38 -9 -47 -1M21 -28Q39 -25 37 -9Q51 -1 43 11Q38 -3 29 0Q34 -19 21 -28'),
-    new Path2D('M-43 14Q-30 19 -24 8Q-18 26 -4 20Q3 10 12 16Q3 22 18 26Q10 34 -4 27Q-18 32 -23 21Q-39 23 -43 14M-16 3Q-9 -10 6 -4L-3 -1Q-15 6 -6 12Q-17 12 -16 3')
-  ];
+  const smokePaper=smokeTexture(1);
+  function billow(row,t,w,h,opacity){
+    const frame=min(15,max(0,floor(t*16)));
+    c.globalAlpha=min(1,max(0,opacity));
+    c.drawImage(smokePaper,144*frame,144*row,144,144,-w/2,-h/2,w,h);
+  }
   const shard=new Path2D('M-1 -.1L-.56 -.89L.53 -.72L1 .26L.46 .77L-.66 .53Z');
   const chip=new Path2D('M-1 -.1L-.56 -.89L.53 -.72L.15 -.11L-.61 .12Z');
   function hit(point,radius,kind){
@@ -105,34 +106,47 @@ function makeInk(c,prefs={}){
     }
     c.restore();
   }
-  const smokeCurl=new Path2D('M-35 -24Q-36 -37 -13 -37Q4 -41 15 -31Q31 -31 35 -17Q18 -28 9 -21Q-4 -32 -14 -20Q-22 -27 -35 -24M10 -10Q31 -14 22 3Q28 -8 10 -10M-49 -2Q-45 -19 -30 -11Q-43 -11 -49 -2');
-  const smokeCore=new Path2D('M-40 2Q-26 -1 -21 13Q-22 -4 -12 -3Q-9 -20 6 -15Q-4 -17 -4 -8Q7 -17 22 -6Q14 -9 7 -2Q17 -4 12 7Q27 0 30 -8Q35 -5 31 7Q38 0 46 4Q32 7 34 16Q22 11 10 14Q-1 26 -18 16Q-3 19 1 9Q-13 16 -21 9Q-31 8 -40 2');
-  function dust(f,r){
+  const whirlpool=new Path2D('M-87 19C-53 27 -48 -26 -21 -31C19 -45 39 -24 30 -4Q24 5 13 0C44 0 21 -42 -13 -26Q8 -32 17 -14C9 -24 -10 -23 -23 -7C-12 -26 3 -27 7 -25C-33 -31 -34 23 -87 19 M-58 27C-18 17 -9 -22 28 11Q8 -2 -8 20Q4 1 17 6C-13 0 -17 28 -58 27 M27 -31Q52 -22 37 -1Q46 -20 27 -31 M-1 29Q28 25 47 7Q40 24 17 24Z');
+  const wick=new Path2D('M-112 23C-70 19 -26 7 -18 -14C-27 -4 -40 -4 -49 -6C-11 -7 -28 -49 13 -40C40 -35 34 -9 19 -10Q29 -11 25 -23C20 -37 -2 -29 -5 -13Q8 -19 7 -11Q-4 -11 -3 2C-3 13 -41 18 -68 19L-46 15Z M-68 9Q-36 10 -27 2Q-37 14 -68 9 M-41 23Q2 15 15 3Q10 19 -41 23 M-30 -30Q-27 -44 -5 -49Q-16 -49 -30 -30');
+  const streamer=new Path2D('M-90 2Q-34 -13 20 -5L9 -4C68 3 88 -13 76 -21Q86 -19 82 -7Q78 1 59 3L77 3Q57 11 16 6L-26 8L-10 4Z M-57 10L-4 9Q-27 14 -57 10 M-9 -11Q19 -16 46 -7Q19 -11 -9 -11');
+  function dust(f,r,detail){
     const q=f.t/f.life;
-    if(q<.035||q>=1)return;
-    const pale=f.ruin||f.quake,hot=!pale;
-    const count=f.grand?8:pale?4:f.kind==='bomb'?4:2;
-    for(let i=0;i<count;i++){
-      const p=f.bits[i],u=(q-.038*i)/(1-.038*i);
+    if(q<.025||q>=1)return;
+    const pale=f.ruin||f.quake,row=pale?1:0;
+    const count=f.grand?9:pale?6:f.kind==='bomb'?5:3;
+    const color=pale?'#c2abab':'#5d5267',lit=pale?'#ffefd6':'#c9a694';
+    for(let i=0;i<count;i+=detail===3?2:1){
+      const p=f.bits[i],delay=i*.031,u=(q-delay)/(1-delay);
       if(u<=0)continue;
-      const open=1-exp(-u*9),rise=u*(.82+p.k*.75),w=r*(.28+.45*p.size)*(.18+.74*open+.36*u)/50;
-      const x=r*(p.x*.48*open+rise*rise*.48),y=r*(p.z*.23*open-rise*.9);
-      const lit=hot&&u<.28+p.k*.23;
-      const opacity=(pale?.61:.87)*min(1,u*14)*(1-u*u);
-      c.save();c.translate(x,y);c.rotate(.52*(p.k-.5)+u*(i%2?-.43:.52));
-      c.scale(i%2?-w:w,w*(.76+.28*u));
-      imprint(strata[0],pale?'#393747':'#100e21',opacity);
-      c.scale(.95,.94);
-      imprint(strata[0],pale?'#aea69e':lit?'#994235':'#514955',opacity);
-      c.rotate(sin(i*4+u*6.3)*.16);
-      imprint(strata[1],pale?'#d2c9bc':lit?'#f58240':'#80717a',opacity);
-      imprint(smokeCurl,pale?'#ffead3':lit?'#ffd074':'#c3a395',opacity);
-      c.rotate(-.38+u*.72);
-      imprint(smokeCore,pale?'#73707a':lit?'#56253a':'#292434',opacity);
-      imprint(strata[2],lit?'#ffae4b':pale?'#504852':'#17172a',opacity);
-      if(full()&&pale&&p.k>.39){
-        c.translate(-9,-43);c.rotate(.2*(.5-u));c.scale(.58+u*.46,.57);
-        imprint(crescent,'#fff1df',.32*sin(u*PI));
+      const side=(i&1)?-1:1,age=1-exp(-u*8);
+      const skid=pale&&i<4,wind=(.4+.48*p.k)*u*u;
+      const travel=skid?side*(.72+i*.25):p.x*.44;
+      const rise=skid?(.1+.26*p.size):(.92+p.k*.65);
+      const x=r*(travel*age+wind),y=r*(p.z*.17*age-rise*u-.08*age);
+      const w=r*(.63+.82*p.size)*(.11+.86*age+.26*u),h=w*(skid?.73:1.06);
+      const opacity=(pale?.84:.89)*min(1,u*12,(1-u)*2.74)*(detail===3?.64:1);
+      c.save();c.translate(x,y);
+      c.rotate(.34*(p.k-.5)+side*(skid?.23:.59)*(u-.25));
+      c.scale(side,1);
+      if(full()&&detail===1&&w>12&&i%2===0){
+        c.save();c.rotate(-.35+u*.41);c.scale(w*.008,h*.009);
+        imprint(wick,pale?'#625664':'#231e34',opacity*.91);
+        c.scale(.96,.83);imprint(wick,color,opacity);
+        c.translate(0,-2);c.scale(.9,.59);imprint(wick,lit,opacity*.78);c.restore();
+      }
+      billow(row,u,w*(1+wind*.62),h*(1-u*.16),opacity);
+      if(full()&&detail===1&&w>15){
+        const t=min(1,max(0,(u-.22)*1.33));
+        if(t>0&&i%2===0){
+          c.save();c.translate(w*(.1+.66*t),-h*(.25+.26*t));
+          c.rotate(-.24+t*.82);c.scale(w*.004*(1+t),h*.007*(1-.47*t));
+          imprint(whirlpool,pale?'#79616a':'#241e32',opacity);
+          c.scale(.88,.87);imprint(whirlpool,lit,opacity*.88);c.restore();
+        }
+        if(u>.33&&i%3===0){
+          c.save();c.scale(side,1);c.translate(w*(.32+wind),h*(.17-.38*u));
+          c.scale(w*.012*u,h*.006*(1-u));imprint(streamer,lit,opacity*.83);c.restore();
+        }
       }
       c.restore();
     }
@@ -426,15 +440,15 @@ function makeInk(c,prefs={}){
   const jetStroke=new Path2D('M0 2L12 -9L3 -22Q15 -11 28 -12L20 -16Q36 -11 52 -20L41 -14L69 -12L57 -9L123 -3Q86 1 70 5L89 9Q63 8 38 16L49 23L23 14L4 18L14 10Z M46 -18L76 -21L58 -17Z M67 14L102 12L74 16Z');
   function launches(dt,project,scale){
     for(let i=muzzles.length-1;i>=0;i--){
-      const o=muzzles[i],shell=o.kind===3,torpedo=o.kind===4,life=shell?.47:.31;
+      const o=muzzles[i],shell=o.kind===3,torpedo=o.kind===4,life=shell?.67:.31;
       if(o.t>=life){muzzles.splice(i,1);continue}
       const [x,y]=project(o.p),[u,v]=project(o.target);
-      const q=o.t/life,a=Math.atan2(v-y,u-x),fade=(1-q)**1.46;
+      const q=o.t/life,a=Math.atan2(v-y,u-x),fade=max(0,1-o.t/(shell?.47:.31))**1.46;
       const r=min(1.28,scale)*(shell?1.22:torpedo?.98:.61);
       o.t+=dt;
       c.save();c.translate(x,y);c.rotate(a);c.scale(r,r);
       const color=torpedo?colors.rail:colors.cannon;
-      if(q<.49){
+      if(fade>0&&q<.49){
         const frame=floor(q*9),shape=frame%2?flashJet:jetStroke;
         c.save();c.scale((1.72-1.36*q)*(1+.1*sin(frame*34)),1.36-1.78*q);
         imprint(shape,torpedo?'#153e82':'#82202b',fade);
@@ -449,12 +463,14 @@ function makeInk(c,prefs={}){
         c.rotate(.23-q*.51);c.scale(.83+.49*q,1.37-q);
         imprint(slip,color[1],fade);c.scale(.78,.65);imprint(slip,color[2],fade);c.restore();
         if(shell&&q>.05){
-          c.save();c.translate(9-spread*14,side*(13+spread*45));c.rotate(side*(.51+.84*spread));
-          c.scale(.17+.61*spread,.21+.37*q);
-          const opacity=fade*saturate(q*6);
-          imprint(strata[0],'#282332',opacity);
-          c.scale(.95,.95);imprint(strata[0],'#9a8170',opacity);
-          imprint(strata[1],'#ffdeb4',opacity);imprint(smokeCore,'#69525d',opacity);c.restore();
+          c.save();c.translate(28-spread*38,side*(14+spread*53));
+          c.rotate(side*(.24+.52*spread));c.scale(1,side);
+          const opacity=min(1,q*8,(1-q)*2.2);
+          const w=24+spread*61;
+          billow(1,q,w,w*(.76+.23*q),opacity*.86);
+          c.translate(-w*.59*q,-11-37*q);c.scale(.19+q*.54,.5-q*.25);
+          imprint(whirlpool,'#524a58',opacity);c.scale(.96,.78);
+          imprint(whirlpool,'#ffe9d0',opacity*.78);c.restore();
         }
       }
       c.restore();
@@ -600,7 +616,7 @@ function makeInk(c,prefs={}){
         const detail=live.length-i>13?3:live.length-i>8?2:1;
         c.save();c.translate(x,y);
         if(f.dir===null)f.dir=direction(x,y,f);
-        if(f.ruin||f.quake||f.grand||f.kind==='kill'||f.kind==='bomb'||(f.kind==='missile'&&detail===1&&r>25))dust(f,r);
+        if(f.ruin||f.quake||f.grand||f.kind==='kill'||f.kind==='bomb'||(f.kind==='missile'&&detail===1&&r>25))dust(f,r,detail);
         if(full()){
           if(detail<3)secondary(f,r);
           if(!f.ruin&&detail<3)flares(f,r);

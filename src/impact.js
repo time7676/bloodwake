@@ -116,6 +116,34 @@ function makeImpacts(T,scene) {
   });
   const additive=new T.MeshBasicMaterial({transparent:true,depthTest:true,depthWrite:false,blending:T.AdditiveBlending,toneMapped:false,fog:false});
   const fire=batch(new T.IcosahedronGeometry(1,2),fireMaterial,520,4);
+  const vapor=batch(new T.PlaneGeometry(1,1),new T.ShaderMaterial({
+    uniforms:{atlas:{value:smokeAtlas(T)}},
+    transparent:true,depthTest:true,depthWrite:false,toneMapped:false,
+    vertexShader:`
+      varying vec2 tc;
+      varying float fade;
+      void main(){
+        float age=instanceColor.x,k=instanceColor.y;
+        float spin=(k-.5)*(.73+age*1.58);
+        vec2 size=vec2(instanceMatrix[0].x,instanceMatrix[1].y);
+        vec4 mv=modelViewMatrix*instanceMatrix[3];
+        mv.xy+=mat2(cos(spin),sin(spin),-sin(spin),cos(spin))*position.xy*size;
+        vec2 u=position.xy*.95;
+        u.x*=k>.5?1.:-1.;
+        tc=(u+.5+vec2(min(15.,floor(age*16.)),2.))/vec2(16.,3.);
+        fade=instanceColor.z;
+        gl_Position=projectionMatrix*mv;
+      }`,
+    fragmentShader:`
+      uniform sampler2D atlas;
+      varying vec2 tc;
+      varying float fade;
+      void main(){
+        vec4 color=texture2D(atlas,tc);
+        if(color.a<.01)discard;
+        gl_FragColor=vec4(color.rgb,color.a*fade);
+      }`
+  }),520,3);
   const halo=batch(new T.IcosahedronGeometry(1,2),haloMaterial,94,5);
   const wave=batch(new T.TorusGeometry(1,.012,4,80),additive,112,6);
   const streak=batch(new T.OctahedronGeometry(1),additive,1650,7);
@@ -202,8 +230,13 @@ function makeImpacts(T,scene) {
         if(s<0||s>=1)continue;
         const expand=1-exp(-s*11),u=unit((1-s)*1.85),rise=s*p.drift;
         const w=r*p.size*(.27+expand*.86+s*.37);
-        stamp(fire,x+r*(p.x*expand+rise*.21),base+r*(p.lift*expand+rise),z+r*(p.z*expand-rise*.15),
-          w,w*(.92+s*.42),w,s,p.phase,u*(1-.37*s),s*1.8,p.phase*6+s,s*.71);
+        const px=x+r*(p.x*expand+rise*.21),py=base+r*(p.lift*expand+rise),pz=z+r*(p.z*expand-rise*.15);
+        if(s<.6)stamp(fire,px,py,pz,w,w*(.92+s*.42),w,s,p.phase,u*unit((.6-s)*6),s*1.8,p.phase*6+s,s*.71);
+        if(s>.23&&(j%2===0||quality>1)){
+          const f=(s-.23)/.77,drift=f*f*r*(.59+.47*p.phase),size=w*(2.15+.74*f);
+          stamp(vapor,px+drift,py+.28*drift,pz-.43*drift,size*(1+.37*f),size*(1-.18*f),1,
+            f,p.phase,.91*unit(f*6)*unit((1-f)*2.38));
+        }
       }
       if(t>1.43)continue;
       for(let j=0;j<bits.length;j+=quality){

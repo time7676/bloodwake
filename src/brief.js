@@ -21,7 +21,7 @@ function missionHUD(){
   if(s.quiet>0){
     textAt('goal','Scout the sector');textAt('ruins','Standby');
     textAt('distance',Math.ceil(s.quiet)+' SEC');
-    bar('progress',s.quiet/12);
+    bar('progress',s.quiet/(s.transit+s.quiet>11?12:10));
     $('progress').style.background='#87f7da';
     return;
   }

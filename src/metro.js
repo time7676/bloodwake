@@ -107,6 +107,26 @@ function makeMetro(THREE,scene,k=.45){
     }
   });
   road.offset.set(.125,.125);
+  function defenseRoads(x,z){
+    const i=round((x-ox)/(k*step)),j=round((z-oz)/(k*step));
+    const roads=[];
+    const candidates=[
+      [-4,-2],[2,-4],[3,4],[-3,4],[-5,1],[1,5],[4,-1],[-1,-5],
+      [-6,3],[6,-3],[3,-6],[-3,6],[-6,-3],[6,3],[-3,-6],[3,6],
+      [-8,0],[8,0],[0,-8],[0,8]
+    ];
+    for(const [dx,dz] of candidates){
+      const u=i+dx+.5,v=j+dz;
+      if(arterials.includes(i+dx)||trainLines.includes(v)||trainLines.includes(v-1))continue;
+      if(civicSites.some(([a,b])=>u===a+.5&&v>=b&&v<=b+1))continue;
+      const basin=nearestRiver(u);
+      if([v-.5,v,v+.5].some(h=>abs(u-basin.at(h))-basin.half(h)<.48))continue;
+      if(abs(relief(u,v-.5)-relief(u,v+.5))>15)continue;
+      roads.push({x:ox+k*step*u,z:oz+k*step*v,dir:dz>0?-1:1});
+      if(roads.length===4)break;
+    }
+    return roads;
+  }
   function elevation(x,z){
     return slopeHeight((x-ox)/(k*step),(z-oz)/(k*step))*k;
   }
@@ -1963,5 +1983,5 @@ function makeMetro(THREE,scene,k=.45){
       blade.needsUpdate=panel.needsUpdate=true;
     }
   }
-  return {region,elevation,update,destroy,target,reset,snapshot,restore,scenerySave,sceneryLoad,project,unproject,group};
+  return {region,elevation,defenseRoads,update,destroy,target,reset,snapshot,restore,scenerySave,sceneryLoad,project,unproject,group};
 }

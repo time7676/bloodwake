@@ -1,4 +1,4 @@
-function makeForces(T,scene,s,enemies,alt,city=.45,elevation=()=>0) {
+function makeForces(T,scene,s,enemies,alt,city=.45,elevation=()=>0,defenseRoads=null) {
   const {sin,cos,PI}=Math,origin=Math.SQRT1_2,offset=alt*Math.sqrt(1-.55*.55);
   const dummy=new T.Object3D(),tmp=new T.Object3D(),matrix=new T.Matrix4(),color=new T.Color();
   function plating(){
@@ -411,6 +411,71 @@ function makeForces(T,scene,s,enemies,alt,city=.45,elevation=()=>0) {
     part(armor,0,22,23,5,5,10,0,-.18);
     part(0x384338,0,24,34,6,6,7,0,-.18);
   }
+  // Local batteries are scenery. Keep their shells outside the combat event queue.
+  let columns=null;
+  const arcs=[];
+  function groundColumns(t){
+    if(s.sector!==1||s.contract===1||s.phase!==1||!defenseRoads)return;
+    const titan=enemies.find(e=>e.kind===4&&e.hp>0);
+    if(!titan)return;
+    const target=position(titan.x,titan.y+offset,0);
+    target.y=elevation(target.x,target.z)+183;
+    columns??=defenseRoads(target.x,target.z);
+    const size=city*.99;
+    for(let i=0;i<columns.length;i++){
+      const lane=columns[i];
+      const progress=sat(s.elapsed*.35);
+      const advance=15*(1-progress)**2;
+      for(let n=0;n<4;n++){
+        const x=lane.x,z=lane.z+lane.dir*(32-n*21-advance);
+        const base=elevation(x,z);
+        const dx=target.x-x,dz=target.z-z;
+        const range=Math.hypot(dx,dz);
+        if(range<95)continue;
+        const yaw=lane.dir>0?0:PI;
+        const slope=Math.atan((elevation(x,z-6)-elevation(x,z+6))/12)*lane.dir;
+        dummy.position.set(x,base+.65,z);
+        dummy.rotation.set(slope,yaw,0,'YXZ');dummy.scale.setScalar(size);dummy.updateMatrix();
+        part(steel,0,9,0,29,14,42,4);
+        part(0x9caabc,0,16,2,31,8,38,4);
+        for(const side of [-1,1]){
+          part(black,side*14,5,0,7,11,43);
+          part(0x4f6584,side*13,13,1,9,6,44,4);
+          part(lamp,side*11,13,22,6,4,3);
+          part(heat,side*11,12,-21,6,4,3);
+        }
+        const id=i*4+n,arm=n===0?0xffc457:white;
+        const lift=Math.min(102,range*.18);
+        const pitch=Math.atan2(target.y-base-22*size+4*lift,range);
+        const elapsed=s.elapsed-.46-i*1.19-n*.193;
+        const volley=Math.floor(elapsed/5.23),tm=elapsed-volley*5.23;
+        const kick=volley>=0?Math.max(0,1-tm/.29):0;
+        dummy.rotation.set(0,Math.atan2(dx,dz),0,'YXZ');dummy.updateMatrix();
+        part(arm,0,19,0,24,10,25,4);
+        part(steel,0,25,-3,13,5,16,4);
+        part(jet,0,28,1,8,3,4);
+        part(black,-9,30,-6,2,15,2);
+        dummy.matrix.multiply(ring.makeTranslation(0,22,3));
+        dummy.matrix.multiply(ring.makeRotationX(-pitch));
+        part(steel,0,0,13-5*kick,6,6,28);
+        part(arm,0,0,26-5*kick,8,8,9,4);
+        if(!animate||s.quiet||volley<0||range>1340)continue;
+        const life=.47+range/1780;
+        if(tm>life+.19)continue;
+        let shot=arcs[id];
+        if(!shot||shot.volley!==volley){
+          shot=arcs[id]={volley,from:at(0,0,31),to:target.clone(),life,lift};
+          shot.to.x+=sin(id*11.3)*33;shot.to.y+=cos(id+volley)*33;
+        }
+        const {from,to}=shot,q=sat(tm/shot.life);
+        back.subVectors(to,from);back.y+=4*shot.lift*(1-2*q);back.normalize();
+        if(tm<.16)stamp(from,back,24,33,4,1-tm/.16,0,t*9);
+        point.lerpVectors(from,to,q);point.y+=4*shot.lift*q*(1-q);
+        if(q<1)stamp(point,back,3.8,29,3,.94,0,t*8);
+        else stamp(to,back,13,12,4,1-(tm-shot.life)/.18,0,t*8);
+      }
+    }
+  }
   function batteryPost(x,y,index,t,bearing,dt,target){
     const heading=steer(index,bearing(x,y-offset),3.8,dt);
     const peak=index?35:15;
@@ -482,29 +547,44 @@ function makeForces(T,scene,s,enemies,alt,city=.45,elevation=()=>0) {
     for(let j=0;j<4;j++)part(edge,0,14+j*4,-40,12,1.9,4,0,-.2);
     part(accent,0,3,-36,17,5,4);
     for(const f of [-1,1]){
-      const stride=f*(7+2*sin(t*1.65)),knee=1+stride;
       part(steel,13*f,51,0,6,14,15);
       part(trim,16*f,52,0,5,11,14);
       part(accent,14*f,62,-3,3,21,3,0,-.22,0,-.23*f);
       part(edge,11*f,60,-5,2,13,2,0,-.16);
       part(accent,19*f,26,20,19,12,12,0,-.37,.21*f,.22*f);
       part(steel,18*f,26,26,11,6,4);
-      part(shell,22*f,-19,0,16,22,30,0,0,0,.15*f);
-      part(trim,21*f,-39,2+stride*.55,22,29,23,0,-f*.17);
-      part(steel,28*f,-38,stride*.5,9,20,16,0,-f*.17);
-      part(shell,30*f,-36,stride*.5,7,17,14,0,-f*.17);
-      part(dark,22*f,-54,knee,21,22,20);
-      part(edge,22*f,-53,knee+11,19,18,10,0,.12);
-      part(accent,22*f,-54,knee+16,15,8,7,0,.12);
-      part(steel,23*f,-71,knee-9,24,39,25,0,.48);
-      part(shell,23*f,-71,knee-5,26,35,25,0,.45);
-      part(trim,31*f,-70,knee-11,11,34,20,0,.48);
-      part(dark,23*f,-69,knee-22,14,23,6,0,.49);
-      part(edge,23*f,-66,knee-25,9,11,5,0,.49);
-      part(accent,23*f,-81,knee-11,27,6,25,0,.43);
-      part(steel,23*f,-89,knee-12,25,12,31);
-      part(accent,23*f,-91,knee+2,26,10,19,0,.24);
-      part(dark,23*f,-96,knee-7,28,6,39);
+      if(s.sector!==1){
+        const span=winged?76:heavy?94:105;
+        const tip=span*f;
+        brace(dark,f*17,-13,-6,tip,-18,-61,23,14,4);
+        brace(shell,f*17,-10,-8,tip,-15,-60,19,11,4);
+        brace(accent,f*61,-10,-39,tip,-15,-63,9,8,4);
+        part(steel,f*23,-16,-52,31,28,92,4);
+        part(shell,f*23,-6,-50,33,17,79,4);
+        part(accent,f*23,4,-68,30,4,12);
+        part(dark,f*23,-17,-96,31,15,31,3,PI*.5);
+        part(core,f*23,-17,-105,24,6,24,3,PI*.5);
+        part(0x26c8ff,f*23,-17,-124,27,53,27,2,-PI*.5);
+        if(animate)ribbon(f<0?48:49,f*23,-17,-109,t,.68,6,.63,sky,180);
+      }else{
+        const stride=f*(7+2*sin(t*1.65)),knee=1+stride;
+        part(shell,22*f,-19,0,16,22,30,0,0,0,.15*f);
+        part(trim,21*f,-39,2+stride*.55,22,29,23,0,-f*.17);
+        part(steel,28*f,-38,stride*.5,9,20,16,0,-f*.17);
+        part(shell,30*f,-36,stride*.5,7,17,14,0,-f*.17);
+        part(dark,22*f,-54,knee,21,22,20);
+        part(edge,22*f,-53,knee+11,19,18,10,0,.12);
+        part(accent,22*f,-54,knee+16,15,8,7,0,.12);
+        part(steel,23*f,-71,knee-9,24,39,25,0,.48);
+        part(shell,23*f,-71,knee-5,26,35,25,0,.45);
+        part(trim,31*f,-70,knee-11,11,34,20,0,.48);
+        part(dark,23*f,-69,knee-22,14,23,6,0,.49);
+        part(edge,23*f,-66,knee-25,9,11,5,0,.49);
+        part(accent,23*f,-81,knee-11,27,6,25,0,.43);
+        part(steel,23*f,-89,knee-12,25,12,31);
+        part(accent,23*f,-91,knee+2,26,10,19,0,.24);
+        part(dark,23*f,-96,knee-7,28,6,39);
+      }
       part(steel,41*f,8,0,17,40,19);
       part(dark,41*f,-8,1,21,19,23);
       part(trim,41*f,-5,16,23,22,32,0,-.18);
@@ -604,6 +684,76 @@ function makeForces(T,scene,s,enemies,alt,city=.45,elevation=()=>0) {
     for(const [size,k,tint] of [[11,.11,heat],[9,.36,heat],[7,.23,lamp]]){
       part(tint,x,y-length*k*cos(slant),z-length*k*sin(slant),size,length*k*1.92,size,2,slant-PI);
     }
+  }
+  const vacuumJets=[null,[10,1,-33,8],[18,1,-39,12],[23,0,-35,14]];
+  function orbitalCraft(e,turn,state){
+    const dart=e.kind===1,heavy=e.kind===2;
+    const coat=state.lit?0xffe6ad:dart?0xff4933:heavy?0xd62534:0x862853;
+    const trim=state.lit?0xffffcf:heavy?0xffbd62:0xff6c38;
+    const pane=state.lit?lamp:0xffb338;
+    const [rx,ry,rz,r]=vacuumJets[e.kind];
+    const width=dart?14:heavy?26:32,depth=dart?56:heavy?66:59;
+    part(black,0,0,-3,width,15,depth,4);
+    part(coat,0,5,-4,width+3,11,depth,4);
+    part(frameSteel,0,-4,-7,width+6,9,depth-11,4);
+    part(black,0,3,21,width*1.21,48,16,2,PI*.5);
+    part(coat,0,5,21,width*1.11,51,14,2,PI*.5);
+    part(black,0,10,8,width*.94,12,31,1);
+    part(pane,0,13,10,width*.69,8,23,1);
+    part(lamp,0,15,13,4,3,7,1);
+    for(const sign of [-1,1]){
+      const x=sign*rx;
+      if(dart){
+        // Kite's narrow delta and canted rudders distinguish it from the forked Ibis.
+        const sweep=-23-8*state.charge;
+        brace(black,sign*36,0,sweep,sign*4,0,18,16,5,4);
+        brace(coat,sign*34,2,sweep,sign*4,2,18,12,4,4);
+        part(coat,sign*19,0,-9,31,47,5,2,PI*.5);
+        brace(trim,sign*36,3,sweep,sign*26,3,sweep+11,5,2);
+        part(black,sign*35,1,sweep,3,6,17,4);
+        part(heat,sign*35,2,sweep+7,3,4,3);
+        brace(coat,x,2,-17,sign*18,17,-30,4,11,4);
+      }else if(heavy){
+        const opening=state.charge*7;
+        part(black,x,0,-4,20,19,59,4);
+        part(coat,x,6,3,22,14,58,4,-.08);
+        part(trim,x,13,16,17,2,6);
+        part(scarlet,x,3,31,16,33,12,2,PI*.5);
+        part(black,x,2,41,7,7,25,3,PI*.5);
+        part(heat,x,2,54,6,3,6,3,PI*.5);
+        brace(black,x,1,3,sign*49,4+opening,-32,18,8,4);
+        brace(coat,x,4,2,sign*49,7+opening,-32,13,7,4);
+        part(trim,sign*46,8+opening,-28,8,9,16,4,0,-sign*.63);
+        brace(coat,x,4,-12,x+sign*9,25,-36,6,19,4);
+        part(trim,x+sign*8,21,-31,6,5,13,4,0,0,-sign*.4);
+        part(black,sign*11,9,-21,8,8,21,4);
+        for(let j=0;j<3;j++)part(iron,sign*11,13,-16-j*5,7,2,2);
+      }else{
+        // Osprey carries a pair of armored missile boxes on a broad lifting body.
+        part(black,sign*29,0,-7,42,10,38,4,0,sign*.22);
+        part(coat,sign*30,5,-7,41,9,34,4,0,sign*.22);
+        part(trim,sign*36,10,-9,4,3,31,4,0,sign*.22);
+        part(iron,sign*46,3,-5,10,8,36,4);
+        part(scarlet,sign*47,7,1,10,15,29,4);
+        part(black,sign*47,7,15,11,13,4,4);
+        for(const a of [-1,1])for(const b of [-1,1])part(state.charge>.35?lamp:heat,sign*47+2.4*a,7+3*b,18,3,3,3,3,PI*.5);
+        part(trim,sign*47,15,3,9,2,5);
+        part(frameSteel,x,3,4,15,18,42,4);
+        part(scarlet,x,10,4,16,10,36,4);
+        brace(coat,x,4,-16,x+sign*8,23,-28,6,18,4);
+        part(lamp,x,11,20,8,3,4);
+      }
+      part(black,x,ry,rz+12,r*1.46,r*1.48,25,4);
+      part(coat,x,ry+r*.47,rz+12,r*1.5,r*.78,22,4);
+      part(trim,x,ry+r*.83,rz+9,r*1.23,2,4);
+      part(iron,x,ry,rz+2,r*1.3,8,r*1.3,3,PI*.5);
+      part(black,x,ry,rz,r*1.17,6,r*1.17,3,PI*.5);
+      part(heat,x,ry,rz-3,r,5,r,3,PI*.5);
+      part(lamp,x,ry,rz-5,r*.62,7,r*.62,3,PI*.5);
+    }
+    const core=at(0,13,10),center=at(0,1,1);
+    const port=pod(dart?11:14,-7,turn,0x641d31,0xffaa39,state);
+    return [e,center,port,e.id,core];
   }
   function marauder(e,t,turn,thrust,state){
     const {charge,kick,hit,breath}=state;
@@ -915,7 +1065,7 @@ function makeForces(T,scene,s,enemies,alt,city=.45,elevation=()=>0) {
   const headings=new Map();
   let previous=-1,sector=-1,platform=-1,frameNo=0,escort=null;
   function reset(){
-    previous=-1;escort=mechPos=null;
+    previous=-1;escort=mechPos=null;columns=null;arcs.length=0;
     poses.clear();live.clear();wrecks.length=contacts.length=0;
     tracks.clear();while(puffs.length)pool.push(puffs.pop());
     mist.instanceCount=0;
@@ -956,7 +1106,7 @@ function makeForces(T,scene,s,enemies,alt,city=.45,elevation=()=>0) {
     const a=state.flap,b=state.tip;
     return [side*(14+root*cos(a)+tip*cos(b)),10+root*sin(a)+tip*sin(b)+y,z-state.sweep*x];
   }
-  const walkerType=e=>e.kind===2&&e.id%2===0;
+  const walkerType=e=>s.sector===1&&e.kind===2&&e.id%2===0;
   function cycle(e,t,state,speed,dt){
     const large=e.kind===4;
     const firing=state.timer!==undefined&&e.timer>state.timer+.83;
@@ -1036,7 +1186,14 @@ function makeForces(T,scene,s,enemies,alt,city=.45,elevation=()=>0) {
       }
     }else for(const sign of [-1,1]){
       const k=key+(sign===1?2:0);
-      if(kind===2){
+      if(s.sector!==1){
+        const [span,y,z,radius]=vacuumJets[kind],x=sign*span;
+        const acceleration=.56+.64*jetPower+.18*load;
+        const len=scale*radius*(3.3+3.7*acceleration)*(.92+.08*sin(17*t+id+sign));
+        jetFlame(x,y,z-3,0,radius*scale,len,t+sign,.15);
+        ribbon(k,x,y,z-5,t,.44+.38*jetPower,.48*radius*scale,.73,flame,153*acceleration);
+        ribbon(k+1,x,y,z-6,t,.31+.47*intensity,.23*radius*scale,.42,rose,205*acceleration);
+      }else if(kind===2){
         const siege=walkerType(e),x=sign*(siege?16:14),z=siege?-26:-22;
         const dy=siege?-.5-1.34*track.land:-.67;
         const len=scale*(17+42*jetPower+6*boost);
@@ -1106,6 +1263,7 @@ function makeForces(T,scene,s,enemies,alt,city=.45,elevation=()=>0) {
   function section(p,{x,y,z}){
     const side=x<0?-1:1,r=Math.abs(x);
     if(!p.kind)return r>=8?side:z<-9?2:0;
+    if(sector!==1&&p.kind<4)return r>33?side*2:r>14?side:z<-16?3:y>12?4:0;
     if(p.siege){
       if(r>26)return (z<-18?1:z>18?3:2)*side;
       return y>18?4*side:0;
@@ -1315,10 +1473,11 @@ function makeForces(T,scene,s,enemies,alt,city=.45,elevation=()=>0) {
       cycle(e,t,heading,speed,dt);
       const {kick,hit,charge,focus,release,breath}=heading;
       const turn=Math.max(-1,Math.min(1,heading.velocity*.54));
-      const siege=walkerType(e);
-      const bank=.09*cos(phase)-(animate?(siege?.21:e.kind===2?.43:.34)*turn:0)+(e.id%2?.29:-.29)*hit;
+      const siege=walkerType(e),vacuum=s.sector!==1&&e.kind<4;
+      const lean=vacuum?(e.kind===1?.94:e.kind===2?.72:.54):(siege?.21:e.kind===2?.43:.34);
+      const bank=.09*cos(phase)-(animate?lean*turn:0)+(e.id%2?.29:-.29)*hit;
       const sway=animate?sin(phase)*(8+5*speed)+breath*5-4*turn*turn+9*charge+16*focus-9*hit-7*kick-(siege?18*heading.land:0):0;
-      const pitch=animate?.083*cos(phase*.91)+(e.kind===2?.19:.057)*speed-.13*charge-.24*focus+.22*release-.21*kick+.17*hit:0;
+      const pitch=animate?.083*cos(phase*.91)+(vacuum?-.071:e.kind===2?.19:.057)*speed-.13*charge-.24*focus+.22*release-.21*kick+.17*hit:0;
       const face=heading.yaw+(animate?.11*breath*(1-speed):0);
       xf(e.x,e.y+offset,alt+sway,face,scale,bank,pitch);
       const recoil=(kick*6+hit*8-release*9)*Math.min(scale,2);
@@ -1326,6 +1485,9 @@ function makeForces(T,scene,s,enemies,alt,city=.45,elevation=()=>0) {
       const thrust=wakes(e,t,heading,scale);
       const gun=steer(-1-e.id,aim,5,dt);
       const pose=remember(e.id,e,dt);
+      if(vacuum){
+        foes.push(orbitalCraft(e,gun.yaw-face,heading));seal(pose);continue;
+      }
       if(e.kind===2){
         const [core,port]=(siege?walker:marauder)(e,t,gun.yaw-face,thrust,heading);
         seal(pose);
@@ -1337,7 +1499,7 @@ function makeForces(T,scene,s,enemies,alt,city=.45,elevation=()=>0) {
       seal(pose);
       foes.push([e,core,port,e.id,at(0,1,1),maw]);
     }
-    plumeLoop(t);drawLosses(t,motion);upload();
+    groundColumns(t);plumeLoop(t);drawLosses(t,motion);upload();
     for(const [key,heading] of headings)if(heading.seen!==frameNo)headings.delete(key);
     for(const v of inst){
       if(!v.count)continue;

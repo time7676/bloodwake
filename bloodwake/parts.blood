@@ -1,0 +1,59 @@
+namespace bloodwake
+
+@export("bw_aim_zone")
+pub fn aim_zone(mut s: Flagship, zone: u32) {
+    s.aimZone = if zone <= 6 && s.pinned != 0 { zone } else { 0 }
+}
+
+priv fn impact_zone(mut s: Flagship, mut e: Alien, mut events: [Signal], zone: u32, damage: f32) {
+    if e.kind < 4 || zone < 2 || zone > 6 || e.armor <= 0.0 { return }
+    let creature = e.kind == 4 && s.sector == 1 && s.contract != 1
+    if creature != (zone < 5) { return }
+    let limit = std.f32.clamp(e.armor * (if zone == 2 { 0.12 } else { 0.082 }), 590.0, 3200.0)
+    let before = match zone { 2 => e.jaw, 3 => e.left, 4 => e.right, 5 => e.drives, _ => e.turrets }
+    if before >= 1.0 { return }
+    let loss = std.f32.min(1.0, before + damage / limit)
+    if zone == 2 { e.jaw = loss }
+    if zone == 3 { e.left = loss }
+    if zone == 4 { e.right = loss }
+    if zone == 5 { e.drives = loss }
+    if zone == 6 { e.turrets = loss }
+    if loss >= 1.0 {
+        if zone == 2 && s.threat != 3 {
+            s.threat = 0
+            s.beam = 5.6
+        }
+        if zone == 5 { e.vx *= 0.32; e.vy *= 0.32 }
+        send(mut s, mut events, 44, e.x, e.y, e.id.to_f32(), zone.to_f32(), e.size)
+    }
+}
+
+priv fn arm_power(e: Alien) -> f32 {
+    1.0 - (if e.left >= 1.0 { 0.32 } else { 0.0 }) - (if e.right >= 1.0 { 0.32 } else { 0.0 })
+}
+
+test "breaking the head interrupts breath, broken arms weaken quakes independently" {
+    let s = Flagship { sector: 1, threat: 2, beam: 0.4 }
+    let e = Alien { kind: 4, hp: 20000.0, armor: 20000.0 }
+    let events = [Signal {}; 8]
+    impact_zone(mut s, mut e, mut events, 2, 2800.0)
+    assert s.threat == 0 && s.beam > 3.0 && e.jaw == 1.0
+    impact_zone(mut s, mut e, mut events, 2, 500.0)
+    assert s.signals == 1 && events[0].kind == 44
+    impact_zone(mut s, mut e, mut events, 3, 2000.0)
+    assert arm_power(e) < 0.7 && e.right == 0.0
+    impact_zone(mut s, mut e, mut events, 4, 2000.0)
+    assert arm_power(e) < 0.4 && s.signals == 3
+}
+
+test "incoming torpedo remembers the original ship part when aim changes" {
+    let s = Flagship { sector: 1, pinned: 31, aimZone: 6 }
+    let enemies = [Alien { kind: 5, id: 31, hp: 4800.0, armor: 4800.0, vx: 100.0 }]
+    let p = Shell { kind: 4, id: 31, zone: 5, damage: 720.0 }
+    let events = [Signal {}; 8]
+    shells(mut p, mut enemies, mut s, mut events, 0.016)
+    assert enemies[0].drives == 1.0 && enemies[0].turrets == 0.0 && enemies[0].vx < 40.0
+    assert enemies[0].hp == 4080.0
+    impact_zone(mut s, mut enemies[0], mut events, 6, 900.0)
+    assert enemies[0].turrets == 1.0 && enemies[0].jaw == 0.0
+}

@@ -71,7 +71,7 @@ function bridgeHud(){
   $('lesson').hidden=!(mode==='battle'&&prefs.tutorial&&lesson<4&&!low);
   if(!$('lesson').hidden){
     textAt('lessonCount','Flight 0'+(lesson+1)+' / 04');
-    textAt('lessonText',instructions[lesson][+touch]);
+    textAt('lessonText',lesson===1&&s.quiet&&s.transit<6?'Cruise ahead. Watch for movement on the horizon.':lesson===1&&!touch?'Hover over a target. Click a marked part to fire.':instructions[lesson][+touch]);
   }
 }
 function quickRepair(){
@@ -115,11 +115,11 @@ function introTick(dt){
 }
 function bridgeTick(dt){
   const time=s.elapsed+s.transit;
-  if(time>=3.4&&s.phase===1){
+  if((!s.quiet||s.transit>=6)&&s.phase===1){
     const target=core.enemies.find(e=>{
-      if((e.kind!==4&&e.kind!==5)||(seen&(1<<e.kind))||e.hp<=0)return false;
+      if((e.kind!==4&&e.kind!==5)||(seen&(1<<e.kind))||e.hp<=0||e.incoming||(e.id===s.gateID&&e.age<1.25))return false;
       const [x,y]=fx.projectTarget(e.x,e.y);
-      return x>0&&x<1600&&y>0&&y<900;
+      return x>65&&x<1535&&y>35&&y<865;
     });
     if(target){introduce(target);return}
   }

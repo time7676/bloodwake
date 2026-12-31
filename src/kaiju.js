@@ -388,7 +388,7 @@ function makeKaiju(THREE,form=0) {
   const wake=tail.map(()=>new V());
   const saturate=n=>Math.min(1,Math.max(0,n));
   let previousTime,wind=0,braceFall=0,hitEase=0,smash=0;
-  function animate(t=0,step=0,anger=0,charge=0,hit=0,dead=0,side=0,back=0,attack=0,timer=4) {
+  function animate(t=0,step=0,anger=0,charge=0,hit=0,dead=0,side=0,back=0,attack=0,timer=4,condition=null) {
     const live=1-dead, breathe=Math.sin(t*1.65)*live;
     const dt=t-previousTime;
     const reset=!(dt>=0&&dt<.4);
@@ -470,6 +470,9 @@ function makeKaiju(THREE,form=0) {
       .083*Math.sin(t*.94)*live+.185*jerkX,.051*Math.sin(t*1.37)*live-.085*jerkX);
     jaw.rotation.x=.4+.23*snarl+(.07*breathe+.65*charge+.16*anger+.07*Math.cos(step*2-.64)+.24*stagger)*live;
     mouth.position.y=-17-23*charge-8*stagger;
+    if(condition?.jaw>=1){
+      head.rotation.x+=.23*live;jaw.rotation.x*=.43;
+    }
     core.scale.setScalar(1+.027*Math.sin(t*5)+.1*charge+.045*anger);
     for(const {s,shoulder,elbow,wrist,fingers} of arms) {
       const swing=s*pendulum;
@@ -480,6 +483,10 @@ function makeKaiju(THREE,form=0) {
       wrist.rotation.set(.15+.14*s*stride*Math.cos(step-1.15)+.15*charge-.15*dead+.16*swingZ,
         s*-.1+.09*swingX,.16*swingX);
       fingers.rotation.x=.13+.15*breathe+.48*charge-.46*dead+.26*stagger;
+      if((s>0?condition?.left:condition?.right)>=1){
+        shoulder.rotation.x=shoulder.rotation.x*.38+.18*live;
+        elbow.rotation.x+=.26*live;wrist.rotation.x-=.41*live;
+      }
     }
     tail.forEach((g,i)=>{
       const lag=wake[i];

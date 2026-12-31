@@ -120,7 +120,8 @@ function makeTracers(T,scene){
     }
   }
   const driftGeo=new T.InstancedBufferGeometry();
-  const puff=new T.IcosahedronGeometry(1,0);
+  const puff=new T.PlaneGeometry(1,1);
+  driftGeo.setIndex(puff.index);
   driftGeo.setAttribute('position',puff.attributes.position);
   const limit=1920;
   function trainBuffer(name){
@@ -130,37 +131,40 @@ function makeTracers(T,scene){
   const smokePos=trainBuffer('origin'),smokePhase=trainBuffer('cycle');
   const exhaust=new T.Mesh(driftGeo,new T.ShaderMaterial({
     depthTest:true,depthWrite:false,transparent:true,toneMapped:false,
+    uniforms:{atlas:{value:smokeAtlas(T)}},
     vertexShader:`
       attribute vec4 origin;
       attribute vec4 cycle;
-      varying vec3 shape;
+      varying vec2 tc;
       varying vec4 tint;
       void main(){
-        vec3 p=origin.xyz;
-        float age=cycle.x, dist=origin.w;
-        float pulse=sin(dist*2.7+age*6.);
-        float width=mix(9.,27.,age)*(1.+.16*pulse)*cycle.z;
-        vec3 offset=position*width;
-        offset.x*=1.+age*.4;
-        shape=normalMatrix*position;
-        tint=vec4(age,cycle.y,pulse,cycle.w);
-        gl_Position=projectionMatrix*modelViewMatrix*vec4(p+offset,1.);
+        float t=cycle.x, phase=origin.w;
+        float pulse=sin(phase*2.7+t*6.);
+        float turn=phase+t*4.8;
+        float size=mix(18.,82.,pow(t,.81))*(1.+.21*pulse)*cycle.z;
+        vec3 drift=vec3(32.*t+17.*sin(turn),31.+19.*cos(turn),12.*sin(turn*.7)-19.*t)*t;
+        vec4 mv=modelViewMatrix*vec4(origin.xyz+drift,1.);
+        float a=sin(phase)*.64+t*(cos(phase)+.21);
+        vec2 wing=position.xy*vec2(1.+t*.55,.97-t*.1);
+        mv.xy+=mat2(cos(a),sin(a),-sin(a),cos(a))*wing*size;
+        vec2 uv=position.xy*.95+.5;
+        tc=(uv+vec2(min(15.,floor(t*16.)),0.))/vec2(16.,3.);
+        tint=vec4(t,cycle.y,pulse,cycle.w);
+        gl_Position=projectionMatrix*mv;
       }`,
     fragmentShader:`
-      varying vec3 shape;
+      uniform sampler2D atlas;
+      varying vec2 tc;
       varying vec4 tint;
       void main(){
-        float f=tint.x;
-        float edge=dot(shape.xy,shape.xy);
-        float alpha=mix(1.-smoothstep(.49,.71,edge),1.-smoothstep(.04,.78,edge),.41+f*.59);
-        float h=shape.y-.22*shape.x+tint.z*.12;
-        float rim=.65*smoothstep(-.09,.045,h)+.35*smoothstep(.29,.4,h);
-        vec3 white=mix(vec3(.27,.32,.46),vec3(.98,.98,1.),rim);
-        vec3 vapor=mix(white,vec3(.18,.61,.95)+.3*rim,tint.y);
-        vec3 flame=mix(vec3(1.,.64,.30),vec3(.45,.88,1.),tint.y);
-        vapor=mix(flame,vapor,smoothstep(.035,.24,f));
-        vapor=mix(vapor,vec3(.135,.19,.28),.63*smoothstep(.42,.58,edge));
-        gl_FragColor=vec4(vapor,alpha*(1.-f)*(1.-f)*tint.w);
+        float t=tint.x;
+        vec4 sampleColor=texture2D(atlas,tc);
+        float alpha=sampleColor.a*(1.-smoothstep(.12,1.,t))*tint.w;
+        if(alpha<.018)discard;
+        vec3 vapor=sampleColor.rgb*mix(vec3(1.,.98,.95),vec3(.46,.87,1.04),tint.y);
+        vec3 fire=mix(vec3(1.,.63,.27),vec3(.3,.83,1.),tint.y);
+        vapor=mix(fire,vapor,smoothstep(.015,.14,t));
+        gl_FragColor=vec4(vapor,alpha);
       }`
   }));
   exhaust.name='Missile exhaust';exhaust.frustumCulled=false;exhaust.renderOrder=3;
@@ -232,7 +236,7 @@ function makeTracers(T,scene){
     const dist=v.length();
     if(dist<.01)return;
     v.multiplyScalar(1/dist);
-    const stride=heavy?13:10;
+    const stride=heavy?18:14;
     let d=prev.debt;
     if(dist>550)d=dist-30;
     for(;d<dist;d+=stride){
@@ -247,10 +251,10 @@ function makeTracers(T,scene){
     for(let i=0;i<min(emitted,limit);i++){
       const p=residues[i];
       if(p.t>1)continue;
-      const f=p.t+=dt/(p.heavy?1.37:1.86);
+      const f=p.t+=dt/(p.heavy?1.15:1.56);
       if(f>=1)continue;
       smokePos.setXYZW(size,p.x,p.y,p.z,p.phase);
-      smokePhase.setXYZW(size,f,p.heavy?1:0,p.heavy?1.34:1,p.heavy?.44:.62);
+      smokePhase.setXYZW(size,f,p.heavy?1:0,p.heavy?1.34:1,p.heavy?.65:.8);
       size++;
     }
     exhaust.visible=size>0;driftGeo.instanceCount=size;

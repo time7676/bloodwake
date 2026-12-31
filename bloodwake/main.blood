@@ -190,6 +190,11 @@ pub struct Flagship {
     signals: u32 = 0
     serial: u32 = 0
     bossSeen: u32 = 0
+    aimZone: u32 = 0
+    volleyZone: u32 = 0
+    salvoZone: u32 = 0
+    railZone: u32 = 0
+    railContact: u32 = 0
 }
 
 @repr(C) @derive(Copy)
@@ -210,6 +215,11 @@ pub struct Alien {
     timer: f32 = 0.0
     flash: f32 = 0.0
     lane: f32 = 0.0
+    jaw: f32 = 0.0
+    left: f32 = 0.0
+    right: f32 = 0.0
+    drives: f32 = 0.0
+    turrets: f32 = 0.0
 }
 
 @repr(C) @derive(Copy)
@@ -226,6 +236,7 @@ pub struct Shell {
     port: u32 = 0
     life: f32 = 0.0
     damage: f32 = 0.0
+    zone: u32 = 0
 }
 
 @repr(C) @derive(Copy)

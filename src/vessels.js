@@ -1047,7 +1047,7 @@ function buildVessel(THREE,kind=0) {
       m.pitch=m.restPitch;m.goal=null;pose(m);
     }
   }
-  function animate(t,turn=0,fire=0,health=1,death=0,dt){
+  function animate(t,turn=0,fire=0,health=1,death=0,dt,driveDamage=0){
     if(t<lastTime)reset();
     const delta=Math.min(.125,Math.max(0,dt??(lastTime<0?0:t-lastTime)));
     if(!signals&&!manual&&fire>.05&&previousFire<=.05){kick();signals=false;}
@@ -1063,7 +1063,7 @@ function buildVessel(THREE,kind=0) {
     lastTime=t;
     deploy(t);
     exhausts.forEach((g,i)=>{
-      const power=(1-death)*(.69+.31*health);
+      const power=(1-death)*(.69+.31*health)*(driveDamage>=1?(i===1?0:.19+.13*Math.cos(t*16+i)):1-.28*driveDamage);
       g.scale.set(1,1,Math.max(.01,power*(1+.045*Math.sin(12*t+i*4)+.024*Math.cos(21*t+i))));
       g.visible=power>.04;
     });

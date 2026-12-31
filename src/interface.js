@@ -31,6 +31,16 @@ function bridge(wasm,layout) {
     loadFlight(record,kind){
       const groups=[ship,aliens,shells];
       if(!Array.isArray(record)||record.length!==3)return false;
+      // Older saves have shorter records. Extend each actor separately to preserve slot boundaries.
+      const extra=[5,5,1];
+      if(groups.every((g,i)=>Array.isArray(record[i])&&record[i].length===g.n*(g.width-extra[i]))){
+        record=groups.map((g,i)=>{
+          const width=g.width-extra[i],row=record[i];
+          return Array.from({length:g.n},(_,j)=>row.slice(j*width,(j+1)*width).concat(Array(extra[i]).fill(0))).flat();
+        });
+        const keys=ship.fields.map(([k])=>k);
+        record[0][keys.indexOf('railContact')]=record[0][keys.indexOf('railMark')];
+      }
       const buffers=groups.map((g,i)=>{
         const row=record[i];
         if(!Array.isArray(row)||row.length!==g.n*g.width||row.some(x=>!Number.isInteger(x)||x<0||x>4294967295))return null;
@@ -77,7 +87,7 @@ function bridge(wasm,layout) {
     commission:i=>api.bw_commission(profile.ptr,i),
     strain:k=>api.bw_strain(ship.ptr,k),
     raidSite:(id,x,y)=>api.bw_site(ship.ptr,id,x,y),
-    sight:(id,weak)=>api.bw_sight(ship.ptr,id,weak),
+    sight:(id,weak,zone=0)=>{api.bw_sight(ship.ptr,id,weak);api.bw_aim_zone(ship.ptr,zone)},
     objective:(x,y)=>api.bw_objective(ship.ptr,x,y),
     design:fit=>api.bw_design(profile.ptr,fit),
     loss:i=>api.bw_loss(ship.ptr,i),

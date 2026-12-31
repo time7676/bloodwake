@@ -156,6 +156,7 @@ function help(){
     ['WASD','Steer','Drag left on touch. Scroll to zoom. Shift-drag or middle drag to pan. H follows ship.'],
     ['Z / X','Rotate','Turn the camera, or drag with the right mouse button. Tap 360° to reset.'],
     ['Click','Mark and fire','Click a contact to pin it. The cannon keeps shooting after a gun 1 lock. L clears it.'],
+    ['Aim','Target parts','Hover over a large contact. Click a marked head, arm, engine or gun array to focus fire. Use rail or laser fire on the core.'],
     ['T','Auto fire','Toggle the ballistic cannon. Gatling and flak are automatic. Laser fires on your mark.'],
     ['1 – 5','Main guns','Select a battery. Click to fire. Aim missiles and torpedoes at a contact to guide them.'],
     ['Space','Full barrage','Aim first. Tap for a volley at that point or hold and steer with your cursor.'],
@@ -264,7 +265,7 @@ function begin(){
   screen('battle');
   for(let i=0;i<2;i++)step();
   alertEnd=0;
-  comms(s.sector===2?'Relay in sight. Keep the convoy in the sun.':s.sector===3?'I hear the pilot. The gate is answering her.':s.contract===1?'Red Crown on approach. Guard those ferries.':strainNames[s.strain]+' ahead. Wait for a clear shot.',3.85);
+  comms(s.sector===2?'Approaching low orbit. Protect the convoy.':'Kurose here, Captain. Under way. Stay on course.',3.5);
   radioVoice(s.sector===2?16:0);
   if(prefs.motion)$('hud').animate([{opacity:0},{opacity:1}],{duration:670,easing:'ease-out'});
   refresh();
@@ -306,9 +307,9 @@ function refresh(){
   bar('hp',s.hull/s.armor);bar('sp',s.shield/s.capacity);
   textAt('life',Math.ceil(s.hull)+' / '+s.armor);textAt('barrier',Math.ceil(s.shield)+' / '+s.capacity);
   $('hp').style.background=s.hull/s.armor<.3?'var(--red)':'#fff4e7';
-  $('boss').hidden=s.boss<=0;textAt('bossName',s.sector===1?(s.contract===1?'Helix   /   Red Crown':strainNames[s.strain]):'The Devourer');
+  $('boss').hidden=s.boss<=0||!!(s.quiet&&s.transit<6);textAt('bossName',s.sector===1?(s.contract===1?'Helix   /   Red Crown':strainNames[s.strain]):'The Devourer');
   bar('bossHp',s.boss);textAt('bossValue',Math.ceil(s.boss*100)+'%');
-  $('circle').hidden=!s.bossSeen;$('circle').classList.toggle('active',!!s.orbit);
+  $('circle').hidden=!s.bossSeen||!!s.quiet;$('circle').classList.toggle('active',!!s.orbit);
   textAt('circle',s.orbit?'C   /   Orbit on':'C   /   Orbit');
   const broad=core.enemies.find(e=>e.kind===5);
   $('hostile').hidden=!broad;
@@ -342,7 +343,7 @@ function refresh(){
   const danger=s.boss>0&&s.threat!==0&&s.beam<=2.2&&s.beam>0;
   const warning=['','Strike locked  /  Evade or shield','District targeted  /  Rail hit interrupts','Quake incoming  /  Gain distance'][s.threat];
   $('notice').classList.toggle('alert',danger);
-  textAt('notice',targeting?'Tap the strike zone   /   B cancels':paint?'Aim barrage   /   Click to fire':danger?warning:s.elapsed+s.transit<alertEnd?alertText:s.quiet>0?(touch?'Scout   /   Tap to engage':'Shift-drag to scout    /    Fire or Enter to engage'):s.gate>0?'Warp signature    /    '+s.gate.toFixed(1)+'s':s.boss&&!s.lock?'Target out of range   /   C to pursue':s.windup>0&&s.windup<.002?'Aligning railgun':'');
+  textAt('notice',targeting?'Tap the strike zone   /   B cancels':paint?'Aim barrage   /   Click to fire':danger?warning:s.elapsed+s.transit<alertEnd?alertText:s.quiet>0?(touch?'Scout   /   Tap to engage':'Cruising    /    Steer with WASD    /    Enter to skip'):s.gate>0?'Warp signature    /    '+s.gate.toFixed(1)+'s':s.boss&&!s.lock?'Target out of range   /   C to pursue':s.windup>0&&s.windup<.002?'Aligning railgun':'');
 }
 function step(){
   let dx=Number(pressed.has('KeyD')||pressed.has('ArrowRight'))-Number(pressed.has('KeyA')||pressed.has('ArrowLeft'));
