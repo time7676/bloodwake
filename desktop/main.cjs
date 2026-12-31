@@ -67,9 +67,11 @@ async function openGame(){
     if(mode==='dive')enter();
     await wait(()=>mode==='battle');
     console.log('Flight: battle active');
-    if(intro)enter();
-    if(s.quiet)enter();
-    await wait(()=>s.elapsed>.24&&!intro);
+    await wait(()=>{
+      if(intro){enter();return false}
+      if(s.quiet){if(!(fire&8192))enter();return false}
+      return mode==='battle'&&s.elapsed>.24;
+    });
     return !!s.hull&&!!document.getElementById('field').width;
   })()`,true);
   if(issues.length)console.error(issues);

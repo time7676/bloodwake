@@ -38,12 +38,29 @@ async function test(){
     await page.waitForFunction(()=>window.document.querySelector('[data-action="launch"]')?.offsetWidth>0);
     console.log('Briefing opened');
     await enter();
-    await page.waitForFunction(()=>mode==='dive'||mode==='battle');
-    if(await page.evaluate(()=>mode==='dive'))await enter();
-    await page.waitForFunction(()=>mode==='battle'&&s.hull>0);
-    if(await page.evaluate(()=>!!intro))await enter();
-    if(await page.evaluate(()=>!!s.quiet))await enter();
-    await page.waitForFunction(()=>!intro&&s.elapsed>.25&&s.hull>0);
+    // Software rendering may expose the encounter after the approach skip.
+    // Watch for each new actionable state rather than waiting out the cinematic.
+    let active=false;
+    for(let n=0;n<8;n++){
+      const result=await page.waitForFunction(()=>{
+        if(mode==='dive'&&skip<1)return 'descent';
+        if(mode==='pause'&&page==='pause')return 'paused';
+        if(mode!=='battle')return false;
+        if(s.hull<=0)throw Error('Lost flagship before first contact');
+        if(intro)return 'encounter';
+        if(s.quiet)return fire&8192?false:'approach';
+        return s.elapsed>.25?'combat':false;
+      },null,{polling:200,timeout:150000});
+      const stage=await result.jsonValue();
+      await result.dispose();
+      console.log('Flight:',stage);
+      if(stage==='combat'){active=true;break}
+      if(stage==='paused'){
+        await win.evaluate(w=>w.focus());
+        await page.keyboard.press('Escape');
+      }else await enter();
+    }
+    assert(active,'Failed to enter live combat');
     assert(await page.evaluate(()=>!!fx&&document.getElementById('field').width>0));
     assert.deepEqual(errors,[]);
     console.log('Mac keyboard flight passed');
