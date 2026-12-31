@@ -1274,7 +1274,10 @@ function makeTheater(T,canvas,images,world,prefs){
     c.fillStyle='#060b15';c.fillRect(0,0,1600,900);
     if(prefs.motion){
       const delta=(s.kickX*cos(angle)-s.kickY/P*sin(angle));
-      c.translate(.48*cos(age*53)*tr+Math.sign(delta)*sway,.55*sin(age*42)*tr+.19*sway);
+      // Cover the whole recoil envelope without making the zoom oscillate with shake.
+      const overscan=max((.48*tr+sway)/800,(.55*tr+.19*sway)/450);
+      c.translate(.48*cos(age*53)*tr+Math.sign(delta)*sway-800*overscan,.55*sin(age*42)*tr+.19*sway-450*overscan);
+      c.scale(1+overscan,1+overscan);
     }
     sway*=Math.exp(-dt*6.8);
     if(s.sector!==1){space(age,false);backdrop.needsUpdate=true}
