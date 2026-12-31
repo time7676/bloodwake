@@ -1,0 +1,50 @@
+'use strict';
+const {_electron}=require(process.env.PLAYWRIGHT_ROOT||'playwright');
+const assert=require('node:assert/strict');
+const fs=require('node:fs'),os=require('node:os'),path=require('node:path');
+
+async function test(){
+  const profile=fs.mkdtempSync(path.join(os.tmpdir(),'bloodwake-flight-'));
+  let game;
+  try{
+    const args=['--user-data-dir='+profile,'--mute-audio',...process.argv.slice(3)];
+    game=await _electron.launch({executablePath:path.resolve(process.argv[2]),args,timeout:90000});
+    const page=await game.firstWindow({timeout:90000});
+    const errors=[];
+    page.on('pageerror',error=>errors.push(error.message));
+    page.setDefaultTimeout(90000);
+    const win=await game.browserWindow(page);
+    await win.evaluate(w=>{w.setContentSize(960,540);w.focus()});
+    await page.waitForFunction(()=>typeof ready!=='undefined'&&ready&&mode==='home');
+    console.log('Bridge ready');
+    if(process.env.BLOODWAKE_FULLSCREEN==='1'){
+      await page.keyboard.press('f');
+      await page.waitForFunction(()=>!!document.fullscreenElement);
+      await page.waitForTimeout(1800);
+      await page.keyboard.press('f');
+      await page.waitForFunction(()=>!document.fullscreenElement);
+      await page.waitForTimeout(1800);
+      console.log('Fullscreen entered and exited');
+    }
+    const enter=()=>page.keyboard.press('Enter');
+    await enter();
+    await page.waitForFunction(()=>mode==='map');
+    console.log('Earth loaded');
+    await enter();
+    await page.waitForFunction(()=>window.document.querySelector('[data-action="launch"]')?.offsetWidth>0);
+    console.log('Briefing opened');
+    await enter();
+    await page.waitForFunction(()=>mode==='dive'||mode==='battle');
+    await enter();
+    await page.waitForFunction(()=>mode==='battle'&&s.hull>0);
+    await enter();
+    await page.waitForFunction(()=>s.elapsed>.25&&s.hull>0);
+    assert(await page.evaluate(()=>!!fx&&document.getElementById('field').width>0));
+    assert.deepEqual(errors,[]);
+    console.log('Mac keyboard flight passed');
+  }finally{
+    if(game)await game.close();
+    fs.rmSync(profile,{recursive:true,force:true});
+  }
+}
+test().catch(error=>{console.error(error);process.exitCode=1});
