@@ -2,6 +2,17 @@
 
 [Game and downloads](README.md) · [Flight manual](GUIDE.md) · [Desktop checks](https://github.com/time7676/bloodwake/actions/workflows/desktop.yml)
 
+## 1.2.0 · Lantern Six
+
+- [x] **CLEAR** · Zoom from the port to individual stations. Pan away from the ship, rotate around the target and return to tracking. Check city shadows, night highways, clouds and the orbital horizon.
+- [x] **CLEAR** · Track the long twin hull, rear exhaust, fighter formation, ground column and evacuation ferries in the same view.
+- [x] **CLEAR** · Follow white aim rings into a red lock. Select a head, arm, engine or gun array. Check the localized outline, hit and loss of the corresponding attack or ability.
+- [x] **CLEAR** · Follow a shot from a turning hardpoint. Compare tracer arcs, missile wakes and the heavy beam. Move the ship and watch the old trajectory remain behind.
+- [x] **CLEAR** · Check optical pressure, smoke layers, flames, fragments, ground scars and glowing crater edges. Pixel tests check for spill, tint and residual refraction in Chrome and WebKit.
+- [x] **CLEAR** · Compare wing patrol, focus and resupply. Check repair and jamming feedback. At HQ use Hardpoints to open a weapon blueprint from the mounted station.
+- [x] **CLEAR** · Select a contract and inspect the faction mark, target, location and optional rescue objective before launch. Use the [player story](GUIDE.md#player-story) to follow the three transmissions.
+- [x] **CLEAR** · Complete both endings, carry earned repair kits through refits and resume older 1.0 and 1.1 pilots. The Blood suite passed 60 tests. See [flight checks](GUIDE.md#save-and-recovery-checks) for repeatable browser tests.
+
 ## 1.1.0 · What to try
 
 | Area | Player check |

@@ -1,8 +1,8 @@
 # Bloodwake
 
-**[Play Bloodwake now](https://time7676.github.io/bloodwake/)** · [Download for Mac or Windows](https://github.com/time7676/bloodwake/releases/latest) · [Watch 14 seconds of gameplay with sound](https://github.com/time7676/bloodwake/releases/download/v1.1.0/Bloodwake-Gameplay.mp4)
+**[Play Bloodwake now](https://time7676.github.io/bloodwake/)** · [Download for Mac or Windows](https://github.com/time7676/bloodwake/releases/latest) · [Watch 18 seconds of gameplay](https://github.com/time7676/bloodwake/releases/download/v1.2.0/Bloodwake-Gameplay.mp4)
 
-![Vanguard disables Ash Titan’s breath weapon over Tokyo Bay, then intercepts raiders above Earth.](docs/first-salvo.webp)
+![Vanguard disables Ash Titan’s breath weapon over Tokyo Bay.](docs/first-salvo.webp)
 
 I saw [DREADNOUGHT TARTARUS](https://store.steampowered.com/app/4175180/DREADNOUGHT_TARTARUS/) and honestly, I couldn't wait for the game to be finished. I wanted to know how it would feel to fly a ship that big over a city and fire everything at a kaiju. So I tried making my own version to experience it firsthand.
 
@@ -42,17 +42,21 @@ If you want a little extra armor before you go, open **Upgrades** on Earth. Try 
 
 **My Tokyo Bay challenge** — Can you get the ferries out with fewer than **220 buildings lost**? You’ll earn 200 extra credits. [Show me your loadout and the damage count](https://github.com/time7676/bloodwake/issues/new).
 
-## What changed in [1.1.0](https://github.com/time7676/bloodwake/releases/tag/v1.1.0)?
+## [1.2.0 · Lantern Six](https://github.com/time7676/bloodwake/releases/tag/v1.2.0)
 
-Try shooting Ash Titan in the head. Break its jaw and it can’t use its breath attack anymore. Break an arm and its next slam gets weaker. Fighting a ship? Aim for the engines to slow it down, or the gun array to stop its volleys. The cyan brackets show exactly what you’ve locked onto.
+I wanted you to have a reason to care about one of those tiny ships flying under your guns.
 
-I also put tanks on the roads around the city. They fire at the kaiju for atmosphere. You still have to bring it down yourself. Walkers stay on the ground. In orbit you’ll see interceptors, heavy fighters and gunships, with cruisers streaking in at warp.
+Mina used to work on your rescue tug. Now she’s flying the last kids out of the city. Her ferry is called **Lantern Six**. You hear her ask for permission to dock. Six seconds later, you hear the exact same call again.
 
-Lt. Kurose now calls out threats in Japanese, with English captions. You can skip the boss introductions, turn off the tutorial and go straight into battle. On First watch, Cadet and Standard give you more time to deal with the first district strike before reinforcements arrive.
+Try to bring her home. Break the kaiju’s head armor or take out the gun array on Red Crown. Intercept the marked raider in orbit. Then find the Devourer’s core. Each transmission is worth 1,600 points. Get all three in one run for an extra 3,200 and a different ending.
 
-Look for the sunrise over Earth in Pacific Arc. As you fly, nearby wreckage slips past the stations in the distance. Back in the city, wind streaks cross the clouds and each weapon has its own burst, trail and impact. Between battles, the field refit shows how much hull you’ll take into the next fight.
+![Vanguard and Red Crown trade fire above the waterfront in Hong Kong](docs/night.jpg)
 
-[Read the flight manual](GUIDE.md) for controls, difficulty settings and upgrade paths.
+Roll the wheel back to see the whole fight. Move your mouse over a target and click the part you want to hit. Watch your fighters change from **Patrol** to **Focused**. Look closely when the railgun fires and you’ll see the city bend for a split second around the impact.
+
+I also added a **Hardpoints** view at HQ. Pick a gun on your ship and open its blueprint to see what you can change.
+
+[Read the captain’s story and flight manual](GUIDE.md#player-story) · [Download the illustrated field guide](https://github.com/time7676/bloodwake/releases/download/v1.2.0/Bloodwake-Review.html)
 
 ## What can you do?
 

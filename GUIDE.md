@@ -1,4 +1,4 @@
-# Bloodwake 1.1.0 flight manual
+# Bloodwake 1.2.0 flight manual
 
 [Play online](https://time7676.github.io/bloodwake/) · [Back to Bloodwake](README.md) · [First flight](#play-offline) · [Controls](#controls) · [Missions](#missions-and-contracts) · [Shipyard](#shipyard-and-engineering) · [Save slots](#saves-and-limits) · [Build from source](#build-from-source)
 
@@ -11,6 +11,28 @@
 ![The eight-port command globe](docs/earth.jpg)
 
 Command a flying dreadnought in an original single-player campaign. Protect one of eight cities, escort the last ferries through low orbit and close the Sunda Rift. Spend your earnings on the flagship and its escorts, then fly again against stronger waves.
+
+## Player story
+
+> As a former rescue pilot commanding a Pacific Guard dreadnought, I want to clear the ferry lane and find the source of a false distress call so my old deckhand Mina can bring the last children home.
+
+**2168** · You’re at the controls of a rescue tug when you hear your own voice requesting docking clearance. Six seconds later you say the words. Mina, your deckhand, switches off the radio. You teach her to steer by the ferry lights.
+
+**3 November 2186** · You have a flagship now. Mina has a command of her own, the ferry Lantern Six. The last children from the quay are aboard. Her warning comes over the rescue channel.
+
+> “If you hear me twice, only answer the second call.”
+
+Watch for the small gold **LANTERN 06** label on approach. Check the three signal marks at the top right. Each belongs to a different leg of this campaign.
+
+| Mission | How to recover the transmission | What you carry forward |
+| --- | --- | --- |
+| City defense | On Kaiju break the **head**. On Helix break Red Crown’s **gun array**. Either works in Crossfire. Disable the part while the target is alive. | Mina clears the harbor and sends an extra repair kit for orbit. |
+| Pacific Arc | Destroy the marked relay raider before its jamming countdown finishes. Use a cannon mark to bring the fighters with you. | Recover the original signal and get an extra repair kit at the Rift. |
+| Sunda Rift | Score a critical hit on the Devourer’s **core**. Aim **5** at the active diamond or switch **Q** to Laser and hold fire on it. | Cut the echo. Finish the battle to hear the reply. |
+
+Each signal adds **1,600 points** once. Recover all three in one campaign for a further **3,200** and a different ending. That’s **8,000** rescue points in total. Normal interception and district bonuses still count. A missed signal leaves the primary mission open. For all three, start in a city and continue through both field refits.
+
+**First decision.** Let the automatic cannon cover you while you line up a shot on the head. Aiming for the exposed core first can kill the Titan faster. Disabling its breath gives you more room to protect the ferries and earns that kit for the next fight.
 
 ## Play offline
 
@@ -38,7 +60,7 @@ The game includes the music, radio audio, fonts and artwork. For the browser ver
 | Shift + left drag, middle drag, or move the pointer to an edge | Pan independently of the ship. Watch the PAN indicator, coordinates and speed. |
 | H | Return to ship follow. |
 | Z / X or right drag | Rotate the combat camera. |
-| Wheel or + / − | Zoom the battlefield. On Earth, use the wheel or on-screen buttons. |
+| Wheel or + / − | Zoom the battlefield from about 48% to 351%. On Earth, use the wheel or on-screen buttons. |
 | 0 or 360° | Reset the battlefield camera. |
 | 1 / 2 / 3 / 4 / 5 | Select cannon, missiles, torpedoes, arc or railgun. Click to fire. |
 | Left click or hold | Fire at the pointer. Click an enemy within range to mark it. Hold to fire again as the selected weapon reloads. |
@@ -59,9 +81,11 @@ The game includes the music, radio audio, fonts and artwork. For the browser ver
 
 ### Targets and weak points
 
-**Mark a contact.** Hover over an enemy to see its name and health. RANGE means you need to move closer. Click to fire and pin it. The cyan LOCK brackets follow your target. A mark made with gun **1** also keeps that cannon firing after you let go. Use **L** to clear the mark, or fire at another contact to change targets. With automatic fire enabled by **T**, the cannon can find another target on its own.
+**Mark a contact.** Hover over an enemy to see its name and health. RANGE means you need to move closer. Click to fire and pin it. The white rings turn red over a contact. Brackets close around the mark and the label changes from ENEMY to TGT. A mark made with gun **1** also keeps that cannon firing after you let go. Use **L** to clear the mark, or fire at another contact to change targets. With automatic fire enabled by **T**, the cannon can find another target on its own.
 
-**Pick a part.** Hover over a large target and click a labeled marker. The brackets close around your selection, then flash gold when you hit it. If motion is off, the brackets appear in place. A projectile already in flight keeps its original assignment. Changing targets redirects later shots. Release a mark with **L**.
+**Wing status.** Watch the fighter count under the signal marks. Fighters on patrol concentrate on your marked enemy while it is in range. Check for **Focused**. Release with **L** to send them back on patrol. A jam or a resupply countdown can interrupt support. The green confirmation tells you when a resupply finishes or a repair succeeds.
+
+**Pick a part.** Hover over a large target and click a labeled marker. Watch the local outline, part name and integrity bar. A hit flashes at the selected point. If motion is off, the brackets appear in place. A projectile already in flight keeps its original assignment. Changing targets redirects later shots. Release a mark with **L**.
 
 | Aim here | What happens when the part breaks |
 | --- | --- |
@@ -81,6 +105,8 @@ The game includes the music, radio audio, fonts and artwork. For the browser ver
 A laser critical replaces the regular hit. A railgun critical adds the bonus to its regular hit. After a boss critical, the bonus needs 3.6 seconds to recover. After a cruiser critical it needs 0.65 seconds. **Settings → Damage numbers → Off** hides floating values and CORE HIT text while keeping hit flashes and targeting brackets.
 
 **Aiming.** Cannon rounds fly a ballistic arc. Lead a moving target. Missiles and torpedoes track only a contact you designate at launch. Aim at empty space and they fly to the marked point. Arc needs a direct target to chain to up to six nearby enemies. The railgun charges for 0.65 seconds, then pierces along the firing line. Aim through several enemies for a stronger opening.
+
+**Follow the shot.** Pan with Shift and drag, zoom out to see both fleets, then press **H** to follow your ship again. Watch the muzzle, the tracer or missile wake, then the hit. Heavy impacts briefly bend the view. Turn off motion in Settings to suppress the pressure wave. Old trails stay where they were fired. Smoke, fires and craters help you see where the fighting has been.
 
 **Firing arcs.** Turrets turn before firing. If your hull blocks the shot, click another point to retarget or maneuver to expose a battery. A fully blocked cannon or railgun order eventually cancels and refunds the unused shot. A barrage fires in sequence. Switch weapons or click to take direct control.
 
@@ -196,6 +222,8 @@ Win the Rift fight to earn clearance for the next tier. Buy the required system 
 
 ![Vanguard entering the maintenance dock](docs/dock.jpg)
 
+Select **Hardpoints** in HQ dock and rotate the model to trace each station to its mounting point. Select a station on your equipped flagship to open the matching blueprint. A hull you’re previewing is read-only.
+
 Drag the ship on the main menu to rotate it. Open **Upgrades → Full shipyard → HQ dock** or select a ship picture in the shipyard to enter the crewed hangar. Drag to orbit 360° and change the viewing angle. Scroll to zoom or use the Hull, Crew, Engines and Bow presets. Buy a new ship or equip one you own. On your equipped ship, **Repair** restores all damaged stations at one credit per missing point. When everything is healthy, **Run check** plays the 3.5-second inspection.
 
 Choose **Line fleet** for the first three ships or **Specialists** for the last three. Compare live stats in the shipyard. These base values exclude captain skills, power routing and equipment. Specialty weapon bonuses multiply the ship damage bonus.
@@ -236,9 +264,9 @@ Choose **Line fleet** for the first three ships or **Specialists** for the last 
 | Rapid | 240 CR | 14% less damage, 25% shorter reload. |
 | Ion | 360 CR | Area burst for 18% of damage and 4 shield restored per enemy hit. Reload takes 15% longer. |
 
-**Damage control.** A shield breach can damage a station near the hit. At zero condition a station still deals half damage. Each mission starts with three kits. **K** or the on-screen **Repair kit** button uses one kit for up to 165 hull without pausing. The button shows how much you can restore and how many kits remain. **V** pauses combat for a closer look. Use the same stock of kits to restore a station to full condition or repair the hull. After a mission, the shipyard stores at least 40% condition per station. Select a damaged blueprint and choose **Service to 100%**. Service costs one credit per missing point.
+**Damage control.** A shield breach can damage a station near the hit. At zero condition a station still deals half damage. The base allowance is three kits. Completing the previous Lantern Six objective grants one extra kit at the next launch. **K** or the on-screen **Repair kit** button uses one kit for up to 165 hull without pausing. The button shows how much you can restore and how many kits remain. **V** pauses combat for a closer look. Use the same stock of kits to restore a station to full condition or repair the hull. After a mission, the shipyard stores at least 40% condition per station. Select a damaged blueprint and choose **Service to 100%**. Service costs one credit per missing point.
 
-**Mission supplies.** Shield Reserve adds 150 shield capacity and starts fully charged. Repair Kit adds a fourth kit. Overdrive starts with full rail charge and speeds main weapon reloads by 30% for the first 20 seconds.
+**Mission supplies.** Shield Reserve adds 150 shield capacity and starts fully charged. Repair Kit adds one more kit. Overdrive starts with full rail charge and speeds main weapon reloads by 30% for the first 20 seconds.
 
 ## Saves and limits
 
@@ -246,7 +274,7 @@ Open **Load game** on the title screen. The first pilot is ready immediately. Se
 
 After a defeat, **Retry** brings you back to the map for that mission with your pilot’s banked upgrades. It starts a fresh run without the previous campaign’s refit modules.
 
-The game saves every five seconds in battle, on pause, at refits, on upgrade purchases and at mission changes. **Esc → Save & return** suspends a flight. **Abandon campaign** clears the current flight and keeps your pilot. A checkpoint restores the simulation, active projectiles, camera and city losses. Transient particles and sounds start fresh. Already collapsing structures return as rubble.
+The game saves every five seconds in battle, on pause, at refits, on upgrade purchases and at mission changes. **Esc → Save & return** suspends a flight. **Abandon campaign** clears the current flight and keeps your pilot. Checkpoints from 1.0 and 1.1 resume with no retroactive signals. A checkpoint restores the simulation, active projectiles, camera and city losses. Transient particles and sounds start fresh. Already collapsing structures return as rubble.
 
 Progress stays local. Desktop and browser saves are separate. A new browser, a moved file or clearing application data may change the available records. **NO SAVE** means storage is unavailable and progress may last only until you close the window.
 
@@ -287,8 +315,12 @@ From the repository root, install Playwright for tests. The game itself runs off
     npx playwright install --with-deps chromium webkit
     node tests/slots.cjs
     node tests/targeting.cjs
+    node tests/lantern.cjs
+    node tests/pressure.cjs
 
 Use `node tests/slots.cjs chrome` to test an installed copy of Google Chrome. Use `node tests/targeting.cjs chrome` to verify head and engine locks with mouse clicks. Each run uses isolated browser storage. The suite exercises pilot switching, checkpoints, camera recovery, active shots, refits and damaged saves.
+
+The Lantern test completes both outcomes, checks score and supply transfers, and imports earlier checkpoints. The pressure test measures shader displacement on a checkerboard, checks for light added on black and verifies that reduced motion leaves the image untouched.
 
 ### Optional balance checks
 
