@@ -3,6 +3,41 @@ const {spawn}=require('node:child_process');
 const {setTimeout:wait}=require('node:timers/promises');
 const assert=require('node:assert/strict');
 
+// A hosted Mac can return a WebGL2 object that is already lost. Read back a real pixel.
+function graphicsProbe(attributes){
+  const surface=document.createElement('canvas');
+  surface.width=surface.height=32;
+  const gl=surface.getContext('webgl2',attributes);
+  if(!gl)return {ok:false,error:'WebGL 2 unavailable'};
+  const config=gl.getContextAttributes();
+  if(!config||gl.isContextLost())return {ok:false,error:'Lost on creation',glError:gl.getError()};
+  gl.clearColor(.2,.4,.6,1);
+  gl.clear(gl.COLOR_BUFFER_BIT);
+  const pixel=new Uint8Array(4);
+  gl.readPixels(12,16,1,1,gl.RGBA,gl.UNSIGNED_BYTE,pixel);
+  const ext=gl.getExtension('WEBGL_debug_renderer_info');
+  const renderer=gl.getParameter(ext?.UNMASKED_RENDERER_WEBGL||gl.RENDERER);
+  const error=gl.getError();
+  const ok=!error&&!gl.isContextLost()&&pixel.every((value,i)=>Math.abs(value-[51,102,153,255][i])<=1);
+  return {ok,renderer,error,antialias:config.antialias,pixel:Array.from(pixel)};
+}
+async function warmup(js){
+  const game={alpha:true,antialias:true,powerPreference:'high-performance'};
+  const probe=async options=>{
+    const result=await js('return ('+graphicsProbe+')('+JSON.stringify(options)+')');
+    console.log('WebGL 2 readback',options,result);
+    return result?.ok===true;
+  };
+  if(await probe(game))return;
+  await wait(1500);
+  if(await probe(game))return;
+  // Alternate attributes are diagnostics only. The renderer must still start with its real settings.
+  await probe({});
+  await probe({alpha:true,antialias:false,powerPreference:'low-power'});
+  await wait(3000);
+  assert(await probe(game),'No usable Safari WebGL 2 framebuffer. Check the host GPU or use an Apple Silicon runner.');
+}
+
 async function run(){
   const driver=spawn('/usr/bin/safaridriver',['-p','51768'],{stdio:'inherit'});
   const server=spawn(process.execPath,[require.resolve('./safari.cjs')],{env:{...process.env,PORT:51769,SAFARI_CI:'1'},stdio:'inherit'});
@@ -28,6 +63,8 @@ async function run(){
     const js=script=>request(api+'/execute/sync',{script,args:[]});
     console.log('Safari',session.capabilities.browserVersion);
     await request(api+'/window/rect',{x:0,y:0,width:1000,height:680});
+    await request(api+'/url',{url:'http://127.0.0.1:51769/probe'});
+    await warmup(js);
     await request(api+'/url',{url:'http://127.0.0.1:51769/'});
     const deadline=Date.now()+8*60*1000;
     let previous='';

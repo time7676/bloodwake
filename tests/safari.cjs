@@ -123,6 +123,7 @@ const server=createServer((req,res)=>{
     return;
   }
   res.setHeader('Content-Type','text/html; charset=utf-8');
+  if(req.url==='/probe')return res.end('<!doctype html><title>Bloodwake graphics check</title>');
   if(req.url==='/')return res.end(`<!doctype html><meta charset="utf-8"><title>Bloodwake • Local Safari check</title>
     <style>body{margin:0;background:#090b15;color:#ffd091}iframe{position:fixed;inset:0;width:100%;height:100%;border:0;pointer-events:none}div{position:fixed;bottom:24%;left:50%;transform:translateX(-50%);background:#071223f7;font:15px monospace;padding:12px}</style>
     <iframe id="flight" title="Isolated test pilot"></iframe><div id="status">Preparing test</div><script>(${suite})(${JSON.stringify(stages)},${process.env.SAFARI_CI==='1'})</script>`);
