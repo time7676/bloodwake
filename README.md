@@ -68,5 +68,3 @@ I kept going back to benkimchi's [devlog](https://www.youtube.com/watch?v=TR2IKv
 Hope you guys have fun!
 
 If you want to collaborate on something, send me an email at [lohchupeng.jp@gmail.com](mailto:lohchupeng.jp@gmail.com).
-
-Julian
