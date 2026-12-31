@@ -3,10 +3,11 @@
 #panel.refit #heading{margin-bottom:.3rem;font-size:2.52rem}
 #panel.refit #heading:after{content:"艦艇改修";display:inline-block;vertical-align:.26em;font:900 .98rem/1 var(--mincho);letter-spacing:.15em;margin-left:1.45rem;color:var(--signal-light);transform:scaleX(1.15)}
 .rfBank,.rfStep,.rfActions,.rfSummary,.rfApplied,.rfGauge>div:first-child{display:flex;align-items:center}
-.rfBank{position:absolute;right:2rem;top:2.25rem;gap:.55rem;color:var(--mint);font:600 1.65rem Head;letter-spacing:.035em}
+.rfBank{position:absolute;right:2rem;top:2.25rem;gap:.55rem;justify-content:flex-end;min-width:22rem;padding-bottom:1.28rem;color:var(--mint);font:600 1.65rem Head;letter-spacing:.035em}
 .rfBank i{width:1.28rem;height:1.28rem}
 .rfBank small,.rfStep small,.rfApplied span{color:#aec6d2;font:500 .86rem/1.26 Mono,monospace;letter-spacing:.035em;text-transform:uppercase}
 .rfBank small{padding-left:.8rem;margin-left:.26rem;border-left:1px solid var(--line)}
+.rfBank span{position:absolute;right:0;bottom:0;white-space:nowrap;color:#bbcfdb;letter-spacing:0;font:500 .95rem/1.15 Text}
 .rfStory,.rfNote{color:#d7e2e6;font:500 1.03rem/1.3 Text,sans-serif}
 .rfStep{gap:.72rem;border-top:1px solid var(--line);padding:.84rem 0 .64rem;margin-top:1.03rem;font:600 1.25rem/1.28 Head,sans-serif;letter-spacing:.064em;text-transform:uppercase}
 .rfStep b{color:#ff956e;font:500 1rem Mono;letter-spacing:.07em}
@@ -32,13 +33,22 @@
 .rfRoute em{top:1.12rem;left:10rem}
 .rfApplied{margin-top:1rem;gap:.56rem;letter-spacing:.03em;color:var(--mint);font:600 1.15rem Head;text-transform:uppercase}
 .rfApplied i{width:1.17rem;height:1.17rem}
-.rfSummary{gap:2rem;padding:1.05rem 0;border-top:1px solid var(--line);margin-top:1.04rem}
+.rfSummary{gap:1.6rem;padding:.8rem 0;border-top:1px solid var(--line);margin-top:1.04rem}
+.rfGuard,.rfBase{display:flex;gap:.6rem;align-items:center}
+.rfGuard{margin-top:.75rem;color:#ffe3c1;font:500 1.05rem Text}
+.rfGuard i,.rfGuard b{color:#ffaf79}
+.rfGuard b,.rfBase,.rfNote strong{text-transform:uppercase;font:600 1.08rem Head;letter-spacing:.05em}
+.rfBase{color:#b8cedc;margin-top:.44rem;font-size:.95rem}
+.rfBase b{color:var(--mint);font-weight:600}
+.rfBase b:first-child{margin-left:auto}
+.rfBase b+b{border-left:1px solid var(--line);padding-left:.6rem}
 .rfGauge{flex:1}
 .rfGauge>div:first-child{color:#d7e7f4;gap:.55rem;font:600 1.08rem Head;letter-spacing:.06em;text-transform:uppercase}
 .rfGauge i{height:1rem;width:1rem;color:var(--ice)}
 .rfGauge strong{font:500 1rem Mono;color:var(--mint)}
 .rfMeter{height:.58rem;margin-top:.35rem;background:linear-gradient(90deg,#6f9fae var(--before),#8affdf var(--before) var(--after),#293e4a var(--after));mask-image:repeating-linear-gradient(90deg,#000 0 calc(4% - .12rem),transparent calc(4% - .12rem) 4%);transform:skewX(-16deg)}
-.rfNote{width:25rem;color:#c4d5df;font-size:1rem}
+.rfNote{width:28rem;color:#dae5ec;font-size:1rem;min-height:4.15rem}
+.rfNote strong{display:block;margin-bottom:.24rem;color:#ffb580}
 #panel.refit .rfActions{display:grid;grid-template-columns:1fr 1.6fr;gap:.86rem}
 #panel.refit .cmd{height:3.17rem;margin:0}
 #panel.refit .cmd.primary{letter-spacing:.085em;font-size:1.2rem}
@@ -54,7 +64,9 @@
   .rfOption em{font-size:.96rem}
   .rfRoute em{left:11rem}
   .rfDrawing{height:2.84rem}
-  .rfNote{width:35rem}
+  .rfNote{width:39rem;min-height:4.9rem}
+  .rfSummary{padding:.52rem 0}
+  .rfBase,.rfGuard,.rfGuard b,.rfNote strong,.rfBank span{font-size:1.14rem}
   .rfGauge>div:first-child,.rfGauge strong,.rfApplied{font-size:1.26rem}
   .rfCheck{width:1.4rem;height:1.4rem}
   .rfCheck i{width:1.24rem;height:1.24rem}

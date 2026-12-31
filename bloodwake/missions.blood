@@ -22,7 +22,11 @@ priv fn lantern_signal(mut s: Flagship, bit: u32) {
     if s.phase != 1 || s.lantern & bit != 0 { return }
     s.lantern = s.lantern | bit
     s.score += 1600
-    if s.lantern == 7 { s.score += 3200 }
+    if s.lantern == 7 {
+        s.score += 3200
+        // Bits 0–3 are refits. Bit 4 banks Mina's single-use guard across saves.
+        if s.sector == 3 { s.modules = s.modules | 16 }
+    }
 }
 
 test "Lantern Six grants one supply per leg and a single full rescue score" {
@@ -63,4 +67,58 @@ test "fighter wing follows a valid manual mark and goes back to patrol on releas
     sight(mut s, 0, 0)
     allies(mut s, mut enemies, mut events, 0.55)
     assert enemies[0].hp < 100.0 && s.lantern == 0
+}
+
+test "Mina's guard survives a checkpoint and absorbs only the first hull breach" {
+    let s = Flagship { sector: 3, lantern: 3, modules: 10, shield: 80.0, pulse: 9.0 }
+    let events = [Signal {}; 16]
+    let boss = Alien { kind: 4, id: 77, hp: 54000.0, armor: 54000.0 }
+    breach_core(mut s, mut boss, mut events, true)
+    assert s.modules == 26 && s.lantern == 7 && s.score == 4800
+    harm(mut s, mut events, 45.0, 600.0, 520.0)
+    assert s.shield == 35.0 && s.modules == 26 && s.immune == 0.0
+    let resumed = s.clone()
+    harm(mut resumed, mut events, 110.0, 600.0, 520.0)
+    assert resumed.shield == 0.0 && resumed.hull == s.hull && resumed.immune == 2.4
+    assert resumed.modules == 10 && resumed.pulse == 9.0 && resumed.kits == 3
+    assert events[2].kind == 4 && events[2].a == 0.0 && events[3].kind == 46
+    assert events[3].a == 2.4 && events[3].b == 75.0 && events[3].size == 3.0
+    let continued = resumed.clone()
+    breach_core(mut continued, mut boss, mut events, false)
+    assert continued.modules == 10 && continued.score == 4800
+    harm(mut continued, mut events, 150.0, 600.0, 520.0)
+    assert continued.hull == s.hull
+    for _ in 0..145 { steer(mut continued, 0.016667, 0.0, 0.0) }
+    harm(mut continued, mut events, 100.0, 600.0, 520.0)
+    assert continued.hull < s.hull && continued.immune == 0.0
+}
+
+test "active protection and an exact shield hit keep the rescue guard in reserve" {
+    let s = Flagship { sector: 3, lantern: 3, immune: 2.4 }
+    let events = [Signal {}; 12]
+    lantern_signal(mut s, 4)
+    harm(mut s, mut events, 600.0, 400.0, 500.0)
+    assert s.modules == 16 && s.shield == s.capacity && s.immune == 2.4 && s.signals == 0
+    s.immune = 0.0
+    harm(mut s, mut events, s.capacity, 400.0, 500.0)
+    assert s.shield == 0.0 && s.modules == 16 && s.immune == 0.0
+    harm(mut s, mut events, 4000.0, 400.0, 500.0)
+    assert s.hull == s.armor && s.modules == 0 && s.immune == 2.4
+}
+
+test "a partial rescue still scores and a new campaign starts without a guard" {
+    let events = [Signal {}; 8]
+    let enemies = [Alien {}; 4]
+    let shots = [Shell {}; 4]
+    for mask in 0u32..3u32 {
+        let s = Flagship { sector: 3, lantern: mask, shield: 0.0, modules: 5 }
+        lantern_signal(mut s, 4)
+        harm(mut s, mut events, 60.0, 600.0, 520.0)
+        assert s.score == 1600 && s.modules == 5 && s.hull == 940.0 && s.immune == 0.0
+    }
+    let s = Flagship { sector: 3, lantern: 3, modules: 6 }
+    lantern_signal(mut s, 4)
+    assert s.modules == 22
+    launch(mut s, mut enemies, mut shots, 1, Profile {}, 0)
+    assert s.modules == 0 && s.lantern == 0 && s.sector == 1
 }

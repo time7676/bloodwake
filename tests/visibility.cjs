@@ -72,10 +72,11 @@ async function scenario(stage){
     record={label,samples:0,min:255,flat:0};
     results.push(record);
   };
-  const render=(check=true)=>{
+  const render=async(check=true)=>{
     qa.sigma=null;qa.check=check;
     nextFrame(last+68);
     if(intro)key('Enter');
+    if(window.flightWait)await window.flightWait();
     if(!check)return;
     if(qa.sigma===null)throw Error('Missing 3D frame in '+qa.label);
     record.samples++;
@@ -87,7 +88,7 @@ async function scenario(stage){
   const random=Math.random;
   try{Math.random=()=>0;act('launch')}finally{Math.random=random}
   key('Enter');
-  for(let i=0;i<55&&mode!=='battle';i++)render(false);
+  for(let i=0;i<55&&mode!=='battle';i++)await render(false);
   if(mode!=='battle'||s.sector!==(stage||1))throw Error('Mission did not launch '+[stage,s.sector,mode,page]);
   fx.magnify(-.1675);
   if(!stage){
@@ -116,7 +117,7 @@ async function scenario(stage){
         aim={x,y};focus=i%67>=59;
         if(!focus)pressed.add('Space');
       }
-      render(i%5===0||time>=30);
+      await render(i%5===0||time>=30);
       if(record.impact&&time>=record.impact.seconds+2)break;
     }
     if(!record.impact)qa.errors.push('Natural bomber strike not reached');
@@ -125,17 +126,17 @@ async function scenario(stage){
     for(const kind of [38,39,3]){
       start('Sector '+stage+' '+(kind===3?'cruiser breakup':'signal '+kind));
       fx.reset();fx.magnify(-.1675);
-      for(let i=0;i<14;i++)render(false);
-      render();
+      for(let i=0;i<14;i++)await render(false);
+      await render();
       fx.event({kind,x:s.x+80,y:s.y+32,a:0,b:kind===3?5:120,size:kind===3?480:stage});
-      for(let i=0;i<(kind===3?87:19);i++){render(i%2===0);if(i%12===0)await present()}
+      for(let i=0;i<(kind===3?87:19);i++){await render(i%2===0);if(i%12===0)await present()}
     }
     start('Sector '+stage+' flagship breakup');
     fx.reset();fx.magnify(-.1675);
     const destroyed=core.snapshot();
     for(const field of ['hull','quiet'])destroyed[0][Object.keys(s).indexOf(field)]=0;
     if(!core.loadFlight(destroyed,'battle'))throw Error('Could not set up flagship loss');
-    for(let i=0;i<92;i++){render(i%2===0);if(i%12===0)await present()}
+    for(let i=0;i<92;i++){await render(i%2===0);if(i%12===0)await present()}
     if(s.phase!==3||mode!=='end')throw Error('Flagship destruction did not play');
   }
   if(!qa.writes)qa.errors.push('No pressure uniform uploaded');

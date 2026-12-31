@@ -96,6 +96,8 @@ const widths=[157,21,13],counts=[1,48,240];
 function legacy(slot,oldWidths){
   const copy=structuredClone(slot);
   const {run}=copy;
+  // Earlier pilots never had the one-use guard in the module word.
+  run.sim[0][139]&=15;
   run.sim=run.sim.map((words,i)=>{
     assert.equal(words.length,counts[i]*widths[i]);
     return Array.from({length:counts[i]},(_,j)=>words.slice(j*widths[i],j*widths[i]+oldWidths[i])).flat();
@@ -169,8 +171,12 @@ async function migration(tab,call,load,fixtures,engine){
   const active=await tab.evaluate(()=>core.snapshot());
   const malformed=structuredClone(fixtures.battle.run.sim);
   malformed[0][156]=8;
+  const impossible=structuredClone(fixtures.battle.run.sim);
+  impossible[0][139]|=16;
+  const unknown=structuredClone(fixtures.battle.run.sim);
+  unknown[0][139]|=32;
   const [ship,aliens,shells]=fixtures.battle.run.sim;
-  for(const record of [malformed,[ship,aliens.slice(1),shells]]){
+  for(const record of [malformed,impossible,unknown,[ship,aliens.slice(1),shells]]){
     assert.equal(await tab.evaluate(words=>core.loadFlight(words,'battle'),record),false);
     assert.deepEqual(await tab.evaluate(()=>core.snapshot()),active);
   }

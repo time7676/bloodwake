@@ -9,8 +9,9 @@ const build=createHash('sha256').update(game).digest('hex').slice(0,12);
 const stages=process.argv.includes('--tokyo')?[0]:[0,1,2,3];
 const port=Number(process.env.PORT||0);
 let host;
-function isolated(stage){
+function isolated(stage,ci){
   const boot=window.flightBoot={errors:[],graphics:[],images:0};
+  let renderer;
   const stop=message=>{
     if(boot.errors.length<4)boot.errors.push(String(message).slice(0,650));
   };
@@ -31,6 +32,7 @@ function isolated(stage){
     if(type==='webgl2'&&boot.graphics.length<3){
       if(!gl)stop('WebGL 2 context unavailable for '+JSON.stringify(args[0])+'; verify Metal support on the virtualized host');
       else{
+        renderer??=gl;
         const ext=gl.getExtension('WEBGL_debug_renderer_info');
         boot.graphics.push({renderer:gl.getParameter(ext?.UNMASKED_RENDERER_WEBGL||gl.RENDERER),
           maxTexture:gl.getParameter(gl.MAX_TEXTURE_SIZE),samples:gl.getParameter(gl.MAX_SAMPLES),
@@ -41,6 +43,29 @@ function isolated(stage){
     return gl;
   };
   window.flightProgress=state=>window.parent.postMessage({stage,progress:state},location.origin);
+  if(ci){
+    // Hosted Safari queues GPU work in another process. Keep only one frame in flight.
+    const nextPaint=()=>new Promise(resolve=>requestAnimationFrame(resolve));
+    boot.frames=0;
+    window.flightWait=async()=>{
+      const gl=renderer,qa=window.visibilityTest;
+      if(!gl||gl.isContextLost())throw Error('No live WebGL context at frame '+boot.frames);
+      const sync=gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE,0);
+      if(!sync)throw Error('GPU fence creation failed');
+      const deadline=performance.now()+30000;
+      try{
+        gl.flush();
+        let state;
+        do{
+          await nextPaint();
+          state=gl.clientWaitSync(sync,0,0);
+          if(gl.isContextLost()||state===gl.WAIT_FAILED||performance.now()>deadline)
+            throw Error('GPU completion failed at frame '+boot.frames+', state '+state);
+        }while(state===gl.TIMEOUT_EXPIRED);
+      }finally{gl.deleteSync(sync)}
+      if(boot.frames++%60===0)window.flightProgress({label:qa.label,frames:boot.frames,samples:qa.samples,ms:Math.round(performance.now())});
+    };
+  }
   window.flightProgress('Starting script');
   const memory=new Map();
   Object.defineProperty(window,'localStorage',{value:{
@@ -57,7 +82,7 @@ async function replay(stage,run){
     return info;
   };
   try{
-    const end=performance.now()+30000;
+    const end=performance.now()+60000;
     let next=0;
     while(!window.nextFrame||!ready){
       if(!boot||boot.errors.length||!window.visibilityTest)throw Error('Startup failed');
@@ -67,20 +92,21 @@ async function replay(stage,run){
     }
     if(boot.errors.length)throw Error('Startup failed');
     window.flightProgress({...status(),step:'Rendering'});
+    if(window.flightWait)await window.flightWait();
     const result=await run(stage);
     const expected=stage?[11,11,45,46]:[130];
     if(result.results.length!==expected.length||result.results.some((r,i)=>r.samples!==expected[i]||r.flat!==0||!(r.min>=2))
       ||!result.writes||!boot.graphics.length||!canvas.width||!canvas.height)result.errors.push('Incomplete scene evidence');
     result.errors.push(...boot.errors);
     report({stage,...result,resolution:[canvas.width,canvas.height],ua:navigator.userAgent,diagnostics:status()});
-  }catch(e){report({stage,errors:[String(e),...(boot?.errors||[])],diagnostics:status(),results:[]})}
+  }catch(e){report({stage,errors:[String(e),...(boot?.errors||[]),...(window.visibilityTest?.errors||[])],stack:e.stack?.slice(0,700),diagnostics:status(),results:[]})}
 }
 function suite(stages,ci){
   const status=document.getElementById('status'),flight=document.getElementById('flight');
   const done=[],failures=[];
   if(ci){
     // Limit framebuffer traffic on hosted VMs while retaining the actual game renderer.
-    flight.style.width='832px';flight.style.height='468px';
+    flight.style.width='640px';flight.style.height='360px';
   }
   function launch(){
     const stage=stages[0];
@@ -129,7 +155,7 @@ const server=createServer((req,res)=>{
     <iframe id="flight" title="Isolated test pilot"></iframe><div id="status">Preparing test</div><script>(${suite})(${JSON.stringify(stages)},${process.env.SAFARI_CI==='1'})</script>`);
   const match=req.url.match(/^\/stage\/([0-3])$/);
   if(!match){res.statusCode=404;return res.end()}
-  const start='<script>('+isolated+')('+match[1]+');('+instrument+')();</script>';
+  const start='<script>('+isolated+')('+match[1]+','+(process.env.SAFARI_CI==='1')+');('+instrument+')();</script>';
   const finish='<script>('+replay+')('+match[1]+','+scenario+')</script>';
   res.end(game.replace('<head>',()=>'<head>'+start).replace('</body>',()=>finish+'</body>'));
 });

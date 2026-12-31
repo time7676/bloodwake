@@ -89,6 +89,7 @@
       <div><b>LANTERN 06</b><span id="lanternPips"><i></i><i></i><i></i></span></div>
       <strong id="lanternGoal"></strong>
       <div id="wingLine"><b id="wingCrew"></b><span id="wingStatus"></span></div>
+      <div id="guardState" hidden><span>Mina’s guard</span><b>Armed</b></div>
       <div id="contactKeys">
         <button id="scout" hidden data-action="scout" title="Inspect the next contact without firing (J)"><kbd>J</kbd><span id="scoutText">Scout</span></button>
         <button id="clearMark" hidden data-action="clearMark" title="Release marked target (L)"><kbd>L</kbd>Clear mark</button>
@@ -143,6 +144,9 @@
 
 
 
+<section id="graphicsHold" role="alert" hidden>
+  <strong>Flight suspended</strong><span>Waiting for graphics to recover. Combat is paused.</span>
+</section>
 <audio id="song" preload="auto" loop src="data:audio/mpeg;base64,INLINE(score.mp3)"></audio>
 </div>
 <script>

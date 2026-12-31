@@ -1,8 +1,13 @@
 function makeTheater(T,canvas,images,world,prefs){
   const surface=document.createElement('canvas');
   const gpu=surface.getContext('webgl2',{alpha:true,antialias:true,powerPreference:'high-performance'});
-  if(!gpu)return null;
+  if(!gpu||gpu.isContextLost()||!gpu.getContextAttributes())return null;
   const renderer=new T.WebGLRenderer({canvas:surface,context:gpu,alpha:true,antialias:true});
+  surface.addEventListener('webglcontextlost',event=>{
+    event.preventDefault();
+    holdGraphics();
+  });
+  surface.addEventListener('webglcontextrestored',resumeGraphics);
   renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap;
   renderer.setClearColor(0x000000,0);
   const {sin,cos,PI,max,min,random,atan2,hypot}=Math,TAU=PI*2,A=Math.SQRT1_2,P=.55,H=Math.sqrt(1-P*P),DECK=318,CITY=.407,TITAN=1.32,HULL=1.32,BASE=.47,WIDE=.225,CLOSE=1.65;
@@ -204,7 +209,7 @@ function makeTheater(T,canvas,images,world,prefs){
   function contacts(){
     precision.clear();
     for(const e of world.enemies){
-      if(!e.kind||e.incoming||e.hp<=0||(e.id===s.gateID&&e.age<.64))continue;
+      if(!e.kind||e.incoming||e.hp<=0||(e.id===s.gateID&&e.age<1.25))continue;
       let model=null,spot,body=pos(e.x,e.y);
       if(e.kind===4&&titan.root.visible){
         model=titan.root;spot=anchor(titan.core);
@@ -627,6 +632,12 @@ function makeTheater(T,canvas,images,world,prefs){
     return hit?hit.point.addScaledVector(snap.ray.direction,-6):to;
   }
   function event({kind,x,y,a,b,size,emit,dest:goal,slots=[],shooter,chained,coreHit}){
+    if(kind===46){
+      tip('Mina’s guard   /   '+Math.ceil(b)+' hull saved   /   '+a.toFixed(1)+'s cover',a);
+      if(s.hull>s.armor*.35)comms('Mina caught that hit. We’re on our own now.',3.3);
+      sfx.play('repair');
+      return;
+    }
     if(kind===45){
       tip('Precision intercept   /   Protected for '+a.toFixed(1)+'s',a);
       return;
@@ -1450,6 +1461,6 @@ function makeTheater(T,canvas,images,world,prefs){
     },blueprint:(...args)=>(engineer??=makeSchematics(T,renderer,ships)).draw(...args),title,resize,preview,tacticalStep,strikePoint,damageSites,reset:setup,fight,impact,burst:(x,y,r)=>blast(pos(x,y),r,true),screen,steer,
     dryDock:(...args)=>(yard??=buildDock(T,renderer,ships))(...args),prime,lossDuration,transition:(v,t)=>ink.transition?.(v,t),pan,follow,free:()=>free,projectTarget:(x,y)=>project(pos(x,y)),
     targetParts:id=>precision.get(id)?.zones.map(z=>({id:z.id,x:z.x,y:z.y,name:z.name}))||[],beforeDamage:hitReadout.before,afterDamage:hitReadout.after,sight,clearMark,hasPin:()=>gunPin&&tracked&&tracked===s.lock,corePoint:id=>{const m=precision.get(id);return m?[m.u,m.w]:null},
-    event:enqueue,fireControl,magnify:v=>requested=clamp(requested+v,WIDE,CLOSE),zoom:()=>max(WIDE,zoom*framing),turn:v=>turning=v,rotate:v=>angle+=v,
+    graphicsLost:()=>gpu.isContextLost(),event:enqueue,fireControl,magnify:v=>requested=clamp(requested+v,WIDE,CLOSE),zoom:()=>max(WIDE,zoom*framing),turn:v=>turning=v,rotate:v=>angle+=v,
     inspect:v=>inspectYaw+=v,resetAngle:()=>{follow();angle=0;requested=BASE;inspectYaw=-.82},angle:()=>angle};
 }

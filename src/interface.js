@@ -51,6 +51,8 @@ function bridge(wasm,layout) {
       });
       if(buffers.some(v=>!v))return false;
       const get=name=>buffers[0][ship.fields.findIndex(([k])=>k===name)];
+      const modules=get('modules');
+      if(modules>31||((modules&16)&&(kind!=='battle'||get('sector')!==3||get('lantern')!==7)))return false;
       if(get('lantern')>7||get('phase')!==(kind==='refit'?2:1)||![1,2,3].includes(get('sector'))||get('ship')>5||get('difficulty')>2||get('strain')>2||get('districtID')>7)return false;
       groups.forEach((g,i)=>new Uint32Array(api.memory.buffer,g.ptr,g.n*g.width).set(buffers[i]));
       return true;

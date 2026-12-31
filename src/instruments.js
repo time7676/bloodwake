@@ -93,7 +93,7 @@ function createScope(){
       if(raid){
         alert.classList.toggle('armed',!!pinned);
         alert.classList.toggle('imminent',s.channel>2.5);
-        textAt('interceptText',pinned?'Hold mark for shield':'Mark for 2.4s shield');
+        textAt('interceptText',pinned?'Hold lock to kill':'Mark + kill for cover');
         textAt('raidETA',s.channel>0?(4-s.channel).toFixed(1)+'s':'Inbound');
       }
     }

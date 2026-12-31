@@ -13,6 +13,18 @@ function moduleDrawing(id){
   return '<svg class="rfDrawing" viewBox="0 0 100 44" fill="none" stroke="currentColor" stroke-width="1.25" stroke-linejoin="round" aria-hidden="true">'+drawing+'</svg>';
 }
 
+function refitOrders(first,fast,part){
+  const objective=first?'Hold 40 s · '+(fast?'Faster waves':'Slower waves'):
+    fast?'Destroy Devourer + cruiser':'Destroy the Devourer';
+  const tactic=[
+    first?(fast?'Ship damage rises 25% in orbit and 56.25% in the Rift with Siege.':'Focus the stronger cannon on the gold raider before it jams your wing.'):
+      'Aim the boosted railgun at the exposed core.',
+    'Use Shield when the barrier runs low to refill it instantly.',
+    first?'Scout the gold raider, then aim Missiles at it to fire all 18.':'Fire Missiles at the Devourer between rail shots.',
+    first?'Hunt the gold raider while your new fighters fire at nearby ships.':'Aim at the core while your fighters cover the flanks.'
+  ][part];
+  return `<strong>${missions[s.sector].name} · ${objective}</strong>${tactic}`;
+}
 function refit(){
   const first=s.sector===1, recommended=refitDefault();
   if(!refitOrder.includes(choice)||s.modules&(1<<choice))choice=recommended;
@@ -30,11 +42,12 @@ function refit(){
       <span class="rfCheck" aria-hidden="true">${on?badge('check'):''}</span>
     </button>`;
   };
-  const modules=refitOrder.filter(i=>!(s.modules&(1<<i))).map(i=>selected('tile',i,mods[i][1],mods[i][2])).join('');
+  const modules=refitOrder.filter(i=>!(s.modules&(1<<i))).map(i=>
+    selected('tile',i,mods[i][1],i===2?'12 → 18 missiles. Base reload drops to 6 s.':mods[i][2])).join('');
   const routes=first?`<div class="rfStep" id="rfRoute"><b>02</b>Choose a route <small>Applies to the next two missions</small></div>
     <div class="rfOptions" role="group" aria-labelledby="rfRoute">
-      ${selected('route',1,'Convoy','Fewer enemies. Repair up to 500 hull before the Rift.','repair')}
-      ${selected('route',2,'Siege','More enemies. Deal 25% more damage in the Rift.','target')}
+      ${selected('route',1,'Convoy','Slower waves. Repair up to 500 hull before the Rift.','repair')}
+      ${selected('route',2,'Siege','Faster waves. +25% weapon damage in the Rift.','target')}
     </div>`:'';
   const mission=first?
     `${s.ruins} buildings lost.${s.ruins<220?' +200 CR.':''} ${s.lantern&1?'Mina cleared the harbor. +1 kit in orbit.':'Lantern Six is off the air. Find her signal in orbit.'}`:
@@ -44,20 +57,27 @@ function refit(){
   const limit=s.armor+upgrade;
   const recovery=!first&&route===1?500:s.escalation?220:[410,300,220][s.difficulty];
   const hp=Math.ceil(Math.min(limit,s.hull+upgrade+recovery));
+  const repaired=hp-Math.ceil(s.hull)-upgrade;
+  const shield=s.capacity-(s.cargo===1?150:0)+(choice===1?160:0);
+  const kits=s.lantern&(first?1:2)?4:3;
+  const benefit=route===1?(repaired?`Convoy · +${repaired} hull repaired`:'Convoy · Hull already full'):
+    (choice===0||s.modules&1?'Siege + Hot barrels · +56.25% damage':'Siege · +25% weapon damage');
   const nextMission=missions[s.sector].name;
   dialog('refit',`Mission 0${s.sector} clear${commendation()}${missionBonus()}`,'Field refit',`
-    <div class="rfBank">${badge('credit')} +${cash(earnings)} CR <small>Banked · LV. ${p.level}</small></div>
+    <div class="rfBank">${badge('credit')} +${cash(earnings)} CR <small>Banked · LV. ${p.level}</small><span>Credits buy permanent shipyard upgrades.</span></div>
     <div class="rfStory">${mission}</div>
     <div class="rfStep" id="rfModule"><b>01</b>Choose a free upgrade <small>This campaign only</small></div>
     <div class="rfOptions" role="group" aria-labelledby="rfModule">${modules}</div>
     ${routes}
-    ${!first?`<div class="rfApplied">${badge('check')} ${route===1?'Convoy · Up to 500 hull restored':'Siege · +25% weapon damage'}${fitted.length?' <span>Installed · '+fitted.join(', ')+'</span>':''}</div>`:''}
+    ${!first?`<div class="rfApplied">${badge('check')} ${benefit}${fitted.length?' <span>Installed · '+fitted.join(', ')+'</span>':''}</div>`:''}
+    ${!first&&(s.lantern&3)===3?`<div class="rfGuard">${badge('shield')} <b>Mina’s Guard</b> Rail or laser the core to block the next hull hit.</div>`:''}
     <div class="rfSummary" aria-live="polite">
       <div class="rfGauge">
         <div>${badge('hull')} Hull after refit <strong>${cash(hp)} / ${cash(limit)}</strong></div>
         <div class="rfMeter" style="--before:${s.hull/limit*100}%;--after:${hp/limit*100}%"></div>
+        <div class="rfBase">Before supplies <b>${cash(shield)} shield</b><b>${kits} kits</b></div>
       </div>
-      <div class="rfNote">Credits carry over. Spend them at the shipyard for permanent upgrades.</div>
+      <div class="rfNote">${refitOrders(first,route===2,choice)}</div>
     </div>
     <div class="rfActions">${cmd('saveHome','Save & return','credit')}${cmd('next','Continue to '+nextMission,'go',true)}</div>
   `,'refit',false);

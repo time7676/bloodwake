@@ -93,7 +93,7 @@ function resize(){
   document.documentElement.style.fontSize=Math.min(width/92,height/49)+'px';
   fx?.resize(width,height);
   if(ready&&['pause','end'].includes(mode))fx.fight(0,false,null,null);
-  if(ready&&mode==='home')fx.title(elapsed);
+  if(ready&&mode==='home'&&!graphicsHold&&!fx.graphicsLost())fx.title(elapsed);
 }
 const cmd=(action,name,ic='go',primary=false)=>`<button data-action="${action}" class="cmd ${primary?'primary':''}">${name}${badge(ic)}</button>`;
 function release(){
@@ -413,7 +413,31 @@ function step(){
   if(s.lantern!==priorLantern)receiveLantern();
   if(s.phase!==1)finish();
 }
+let graphicsHold=false;
+function holdGraphics(){
+  if(graphicsHold)return;
+  graphicsHold=true;
+  if(mode==='battle'||mode==='overview')pause();
+  release();
+  $('graphicsHold').hidden=false;
+}
+function resumeGraphics(){
+  graphicsHold=false;
+  $('graphicsHold').hidden=true;
+  if(page==='pause')textAt('heading','Graphics restored · Paused');
+  last=performance.now();
+}
 function frame(now){
+  if(graphicsHold||fx.graphicsLost()){
+    holdGraphics();last=now;requestAnimationFrame(frame);return;
+  }
+  try{runFlightFrame(now)}catch(error){
+    // The canvas copy can throw before the asynchronous context-loss event.
+    if(!fx.graphicsLost())throw error;
+    holdGraphics();requestAnimationFrame(frame);
+  }
+}
+function runFlightFrame(now){
   const dt=clamp((now-last)/1000,0,.083);last=now;elapsed+=dt;
   if(mode==='home'&&!page)fx.title(elapsed);
   if(page==='hangar'){
@@ -466,6 +490,7 @@ async function full(){
 }
 function mute(){prefs.mute=!prefs.mute;mix();if(!prefs.mute)audioStart();save()}
 function act(key,b){
+  if(graphicsHold)return;
   if(!ready){early=[key,b];return}
   audioStart();
   if(key!=='back')sfx.play('select');
@@ -595,6 +620,7 @@ function arm(bit){
   fire|=bit;
 }
 document.addEventListener('keydown',e=>{
+  if(graphicsHold)return;
   if(intro){if(!e.repeat&&['Escape','Enter','Space'].includes(e.code)){e.preventDefault();stopIntro()}return}
   if(!ready&&e.code==='Enter')early=['start',null];
   if(!ready||e.metaKey||e.ctrlKey||e.altKey)return;
@@ -655,6 +681,7 @@ document.addEventListener('keydown',e=>{
 document.addEventListener('keyup',e=>pressed.delete(e.code));
 function local(e){return {x:(turned?e.clientY:e.clientX)*1600/width,y:(turned?height-e.clientX:e.clientY)*900/height}}
 document.addEventListener('pointerdown',e=>{
+  if(graphicsHold)return;
   if(!ready||page)return;
   audioStart();
   const turn=e.target.closest('[data-spin]');

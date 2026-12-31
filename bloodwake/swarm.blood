@@ -160,12 +160,20 @@ priv fn harm(mut s: Flagship, mut events: [Signal], damage: f32, x: f32, y: f32)
     if s.immune > 0.0 { return }
     let cost = damage * s.hazard * (1.0 + 0.19 * s.escalation.to_f32())
     let breach = std.f32.max(0.0, cost - s.shield)
+    let prevented: f32 = 0.0
+    if breach > 0.0 && s.sector == 3 && s.lantern == 7 && s.modules & 16 != 0 && s.hull > 0.0 {
+        s.modules -= 16
+        s.immune = 2.4
+        prevented = breach
+        breach = 0.0
+    }
     s.hull = std.f32.max(0.0, s.hull - breach)
     s.shield = std.f32.max(0.0, s.shield - cost)
     s.repair = match assistance(s) { 2 => 1.9, 1 => 2.4, _ => 3.0 }
     if breach > 0.0 { damage_part(mut s, mut events, x, y, breach) }
     recoil(mut s, x - s.x, y - s.y, std.f32.min(82.0, cost * 0.7))
     send(mut s, mut events, 4, x, y, breach, cost, 1.0)
+    if prevented > 0.0 { send(mut s, mut events, 46, s.x, s.y, s.immune, prevented, s.sector.to_f32()) }
 }
 
 priv fn bolt(mut shots: [Shell], x: f32, y: f32, dx: f32, dy: f32, damage: f32, speed: f32) {

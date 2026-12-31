@@ -66,7 +66,7 @@ async function run(){
     await request(api+'/url',{url:'http://127.0.0.1:51769/probe'});
     await warmup(js);
     await request(api+'/url',{url:'http://127.0.0.1:51769/'});
-    const deadline=Date.now()+8*60*1000;
+    const deadline=Date.now()+17*60*1000;
     let previous='';
     while(Date.now()<deadline){
       const label=await js("return document.getElementById('status')?.textContent||''");

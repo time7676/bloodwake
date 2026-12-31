@@ -9,12 +9,13 @@ function lanternEnding(){
 }
 function receiveLantern(){
   signalTime=s.elapsed+s.transit+3.4;
-  const line=['','Lantern Six is clear! Mina sent a repair kit up to the fleet.','Mina got the original signal. One extra kit for the Rift.',s.lantern===7?'That’s her real voice. Bring Lantern Six home!':'The echo stopped. Finish the Devourer!'][s.sector];
+  const line=['','Lantern Six is clear! Mina sent a repair kit up to the fleet.','Mina got the original signal. One extra kit for the Rift.',s.lantern===7?'Mina’s on the line. She can guard one hull hit!':'The echo stopped. Finish the Devourer!'][s.sector];
   if(s.hull>s.armor*.35){comms(line,3.8);nextCall=signalTime+2}
 }
 function rescueHUD(){
   const time=s.elapsed+s.transit,bit=1<<(s.sector-1);
   const cleared=!!(s.lantern&bit);
+  $('guardState').hidden=!(s.sector===3&&s.lantern===7&&(s.modules&16));
   const line=s.sector===1?lanternOrders[s.contract]:s.sector===2?'Intercept marked raider':'Rail or laser the core';
   textAt('lanternGoal',cleared?(time<signalTime?(s.lantern===7?'+4,800  /  Echo traced':'+1,600  /  Signal found'):s.sector<3?'Next mission  /  +1 kit':'Signal traced'):line);
   $('lanternGoal').classList.toggle('saved',cleared);
