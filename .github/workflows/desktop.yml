@@ -62,15 +62,11 @@ jobs:
         working-directory: desktop
         run: |
           app=dist/Bloodwake-darwin-x64/Bloodwake.app
-          if system_profiler SPDisplaysDataType | grep -Eq 'Metal (Support|Family).*: (Supported|Metal|Apple|macOS)'; then
-            CI=false "$app/Contents/MacOS/Bloodwake" --test-flight
-          else
-            # A hosted VM has no Metal device. Expose Electron's bundled SwiftShader to ANGLE in a temporary copy.
-            testApp="$RUNNER_TEMP/Flight.app"
-            ditto "$app" "$testApp"
-            framework="$testApp/Contents/Frameworks/Electron Framework.framework/Versions/A"
-            ln -s libvk_swiftshader.dylib "$framework/Libraries/libvulkan.dylib"
-            ln -s Libraries/libvk_swiftshader.dylib "$framework/libvk_swiftshader.dylib"
-            codesign --force --deep --sign - "$testApp"
-            "$testApp/Contents/MacOS/Bloodwake" --test-flight --use-angle=swiftshader --enable-unsafe-swiftshader
-          fi
+          # A hosted VM has no Metal device. Expose Electron's bundled SwiftShader to ANGLE in a temporary copy.
+          testApp="$RUNNER_TEMP/Flight.app"
+          ditto "$app" "$testApp"
+          framework="$testApp/Contents/Frameworks/Electron Framework.framework/Versions/A"
+          ln -s libvk_swiftshader.dylib "$framework/Libraries/libvulkan.dylib"
+          ln -s Libraries/libvk_swiftshader.dylib "$framework/libvk_swiftshader.dylib"
+          codesign --force --deep --sign - "$testApp"
+          "$testApp/Contents/MacOS/Bloodwake" --test-flight --use-angle=swiftshader --enable-unsafe-swiftshader
