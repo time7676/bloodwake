@@ -6,13 +6,13 @@
 
 A big shout-out to [Dreadnought Tartarus](https://store.steampowered.com/app/4175180/DREADNOUGHT_TARTARUS/) for the inspiration and to the people building the Blood programming language. I hope you enjoy flying these ships.
 
-[Download the game](https://github.com/time7676/bloodwake/releases/latest) · [Release backlog and checks](BACKLOG.md) · [MIT license](LICENSE)
+[Download the game](https://github.com/time7676/Bloodwake-Isometric/releases/latest) · [Release backlog and checks](BACKLOG.md) · [MIT license](LICENSE)
 
 ## First launch
 
-- **macOS** — Choose arm64 for Apple Silicon or x64 for Intel. Extract the ZIP and open Bloodwake.app. These builds are signed locally and have no Apple notarization.
+- **macOS** — Choose arm64 for Apple Silicon or x64 for Intel. Extract the ZIP and open Bloodwake.app. Launching the Intel app through Rosetta can take several minutes. These builds are signed locally and have no Apple notarization.
 - **Windows x64** — Extract the entire ZIP and run Bloodwake.exe inside the Bloodwake folder. Keep the DLLs and resource folders together. The executable is unsigned.
-- **Browser** — Download [Bloodwake.html](https://github.com/time7676/bloodwake/releases/latest/download/Bloodwake.html) and open it locally. It contains the same game as the desktop packages. If your system blocks an unverified executable, the HTML runs without installing software.
+- **Browser** — Download [Bloodwake.html](https://github.com/time7676/Bloodwake-Isometric/releases/latest/download/Bloodwake.html) and open it locally. It contains the same game as the desktop packages. If your system blocks an unverified executable, the HTML runs without installing software.
 
 ![The eight-port command globe](docs/earth.jpg)
 
@@ -240,6 +240,8 @@ The desktop wrapper uses Electron. The standalone game file is included at repos
     npm run package -- win32 x64
 
 Use a Mac to package macOS. These commands write bundles under desktop/dist. For local testing of an unsigned Mac bundle, apply an ad hoc signature with codesign. For a packaged smoke test pass `--test-flight` to the executable. This launches an isolated profile and checks fullscreen, Earth, deployment and combat. The Windows workflow runs this test automatically.
+
+The GitHub Actions workflow tests the packaged simulation on Intel macOS and opens combat on both desktop platforms. Hosted machines use software rendering for the graphics check. Mac release downloads use Metal.
 
 ### Save and recovery checks
 

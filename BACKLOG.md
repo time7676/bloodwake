@@ -1,11 +1,11 @@
 # Bloodwake release backlog
 
-One campaign runs on macOS and Windows and in the standalone HTML. **CLEAR** means the feature exists and has passed the check in that row. **OPEN** identifies work still outstanding.
+Bloodwake 1.0.0 runs on macOS, Windows and in a WebGL 2 browser. **CLEAR** means the feature exists and has passed the check in that row. The checks below cover one campaign across all platforms.
 
 ## Campaign and controls
 
 - [x] **CLEAR** · Blood simulation. 47 tests cover combat, orders, mission outcomes, refits and captain progression. Check and lint pass.
-- [x] **CLEAR** · Three linked stages with briefings, supply selection, objectives, losses, victory, reward settlement and route choices. A full Standard run with Overdrive won all three stages. A separate Standard run lost at the Rift.
+- [x] **CLEAR** · Three linked stages with briefings, supply selection, objectives, losses, victory, reward settlement and route choices. A Standard run with Overdrive won all three stages and retained the victory and 3,618 CR after reload. A separate Standard run lost at the Rift.
 - [x] **CLEAR** · Three city contracts, three kaiju, the Helix Combine fleet and mixed attacks. Different approach directions, a quiet entry and telegraphed warp reinforcements. Tested offscreen arrival and scouting clocks.
 - [x] **CLEAR** · Independent enemy objectives. City raids, district attacks, quakes and relay sabotage can all cost the player the fight. The raid interrupt test awards points and protects the objective.
 - [x] **CLEAR** · Free flight, pursuit, orbit, camera rotation, zoom, mouse pan, recenter and interactive tactical navigation. Flight controls and position changes checked in city and orbit.
@@ -15,7 +15,7 @@ One campaign runs on macOS and Windows and in the standalone HTML. **CLEAR** mea
 - [x] **CLEAR** · Four escalating threat tiers gated by clearances and system ranks. Verified rank limits and a commissioned squadron in tier IV.
 - [x] **CLEAR** · Crewed dry dock with service effects, rotating and zooming camera, animated cranes and four viewpoints. Tested the service cycle and switching ships.
 - [x] **CLEAR** · Eight archive entries connect the pilot, Pacific Guard, Helix, Sounders, relay history, evacuation and final gate. Mission radio uses a dedicated part of the HUD.
-- [x] **CLEAR** · Verified three separate pilot records, new player, autosaves, exact battle state, independent camera and intermission recovery across both browser engines.
+- [x] **CLEAR** · Verified three pilot slots, new players, manual saves, five-second autosaves, active shots, free camera, refit recovery, old saves and corrupt-slot isolation in Chromium and WebKit. Transient smoke, sparks and sounds restart after loading.
 
 ## Art, scale and sound
 
@@ -36,5 +36,7 @@ One campaign runs on macOS and Windows and in the standalone HTML. **CLEAR** mea
 - [x] **CLEAR** · Live descent from Earth to the selected city. The camera blends a spinning globe into streamed terrain through clouds. The spherical map and battle use separate levels of detail and local collision geometry.
 - [x] **CLEAR** · Geographic scale and adapted city scale. Earth uses real coordinates and elevation. Each city compresses a 30 km terrain sample for combat. Compared the walking Titan's height against independent terrain intersections in Hong Kong. Ground batteries and tanks also follow the surface.
 - [x] **CLEAR** · Public GitHub project with the MIT license, credits and reproducible build instructions.
-- [ ] **OPEN** · Check the three desktop bundles against the same game file, launch each platform and verify the source archive.
-- [ ] **OPEN** · Publish the complete game, field guide, gameplay movie, source and checksums together on GitHub.
+- [x] **CLEAR** · The standalone file and all three desktop bundles share the same SHA-256 for Bloodwake.html. Rebuilding from the source archive produced identical bytes. Both balance runs finished with zero timeouts.
+- [x] **CLEAR** · Ran fullscreen and combat checks on Apple Silicon locally, Intel Mac through Rosetta and Windows x64 on GitHub Actions. The packaged Intel executable also ran the Blood simulation and restored a checkpoint on an Intel runner.
+- [x] **CLEAR** · One game and one release. The Mac archives have ad hoc signatures without Apple notarization. The Windows executable is unsigned. Use arm64 on Apple Silicon. First launch under Rosetta can take several minutes.
+- [x] **CLEAR** · [GitHub release](https://github.com/time7676/Bloodwake-Isometric/releases/tag/v1.0.0) with the complete game, illustrated field guide, gameplay movie, source archive and checksums.
