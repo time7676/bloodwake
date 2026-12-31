@@ -5,6 +5,7 @@ on:
     paths:
       - 'Bloodwake.html'
       - 'desktop/**'
+      - 'tests/mac-flight.cjs'
       - '.github/workflows/desktop.yml'
   workflow_dispatch:
 permissions:
@@ -58,7 +59,7 @@ jobs:
           codesign --verify --deep --strict "$app"
           lipo "$app/Contents/MacOS/Bloodwake" -verify_arch x86_64
           node check-mac.mjs "$app"
-      - name: Launch, toggle fullscreen, enter combat
+      - name: Fly from the title screen into battle with keyboard input
         working-directory: desktop
         run: |
           app=dist/Bloodwake-darwin-x64/Bloodwake.app
@@ -69,4 +70,5 @@ jobs:
           ln -s libvk_swiftshader.dylib "$framework/Libraries/libvulkan.dylib"
           ln -s Libraries/libvk_swiftshader.dylib "$framework/libvk_swiftshader.dylib"
           codesign --force --deep --sign - "$testApp"
-          "$testApp/Contents/MacOS/Bloodwake" --test-flight --use-angle=swiftshader --enable-unsafe-swiftshader
+          npm install --prefix "$RUNNER_TEMP/driver" --ignore-scripts --no-audit --no-fund playwright@1.59.1
+          PLAYWRIGHT_ROOT="$RUNNER_TEMP/driver/node_modules/playwright" node ../tests/mac-flight.cjs "$testApp/Contents/MacOS/Bloodwake" --use-angle=swiftshader --enable-unsafe-swiftshader
