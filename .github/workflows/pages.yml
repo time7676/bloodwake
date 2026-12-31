@@ -2,7 +2,7 @@ name: Play Bloodwake
 on:
   push:
     branches: [main]
-    paths: ['Bloodwake.html', 'docs/battle.jpg', '.github/workflows/pages.yml']
+    paths: ['Bloodwake.html', 'docs/battle.jpg', 'desktop/icon.ico', '.github/workflows/pages.yml']
   workflow_dispatch:
 permissions:
   contents: read
@@ -25,10 +25,12 @@ jobs:
         run: |
           mkdir site
           cp docs/battle.jpg site/
+          cp desktop/icon.ico site/favicon.ico
           python3 - <<'PY'
           from pathlib import Path
           html = Path('Bloodwake.html').read_text()
           preview = """
+          <link rel="icon" href="./favicon.ico">
           <meta name="description" content="Fly a dreadnought over Tokyo, stop a kaiju and escort the evacuation into orbit. A free open-source game built with Blood.">
           <meta property="og:title" content="Play Bloodwake">
           <meta property="og:description" content="Can you save Tokyo without flattening it yourself?">
