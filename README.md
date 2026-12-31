@@ -241,6 +241,16 @@ The desktop wrapper uses Electron. The standalone game file is included at repos
 
 Use a Mac to package macOS. These commands write bundles under desktop/dist. For local testing of an unsigned Mac bundle, apply an ad hoc signature with codesign. For a packaged smoke test pass `--test-flight` to the executable. This launches an isolated profile and checks fullscreen, Earth, deployment and combat. The Windows workflow runs this test automatically.
 
+### Save and recovery checks
+
+From the repository root, install Playwright for tests. The game itself runs offline without Playwright.
+
+    npm install --no-save --package-lock=false playwright@1.59.1
+    npx playwright install --with-deps chromium webkit
+    node tests/slots.cjs
+
+Use `node tests/slots.cjs chrome` to test an installed copy of Google Chrome. Each run uses isolated browser storage. The suite exercises pilot switching, checkpoints, camera recovery, active shots, refits and damaged saves.
+
 ### Optional balance checks
 
 After a successful build, generate layout.json and run either simulation.

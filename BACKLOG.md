@@ -1,6 +1,6 @@
 # Bloodwake release backlog
 
-One campaign runs on macOS and Windows and in the standalone HTML. **CLEAR** means the feature exists and has passed the check in that row. **OPEN** identifies work still outstanding. **PARTIAL** records the remaining boundary on an implemented feature.
+One campaign runs on macOS and Windows and in the standalone HTML. **CLEAR** means the feature exists and has passed the check in that row. **OPEN** identifies work still outstanding.
 
 ## Campaign and controls
 
@@ -32,8 +32,9 @@ One campaign runs on macOS and Windows and in the standalone HTML. **CLEAR** mea
 
 ## Scope and release
 
-- [ ] **PARTIAL** · Destructibility. Buildings collapse and leave wreckage. Check damage to the transport network and scenery.
-- [ ] **PARTIAL** · Planet-to-street continuity. Both sides of the descent render live. A blend connects Earth to a streamed local battlefield. This is not one planet-wide collision simulation.
-- [ ] **PARTIAL** · Physical scale. Earth uses geographic coordinates and sampled elevation. Cities use compressed heights and combat distances. Ground navigation follows a plane on slopes.
-- [ ] **OPEN** · Publish the project, MIT license, inspiration credits, build instructions and release packages on GitHub.
-- [ ] **OPEN** · Verify each packaged Mac and Windows build uses the same game file. Run flight checks and rebuild from the source archive.
+- [x] **CLEAR** · Buildings, trees, elevated routes, bridges and riverboats take damage. Verified collapses, burning and sinking, traffic removal, reset and saved damage in Chrome and WebKit. Road surfaces remain part of the terrain. Cars react in groups on damaged sections.
+- [x] **CLEAR** · Live descent from Earth to the selected city. The camera blends a spinning globe into streamed terrain through clouds. The spherical map and battle use separate levels of detail and local collision geometry.
+- [x] **CLEAR** · Geographic scale and adapted city scale. Earth uses real coordinates and elevation. Each city compresses a 30 km terrain sample for combat. Compared the walking Titan's height against independent terrain intersections in Hong Kong. Ground batteries and tanks also follow the surface.
+- [x] **CLEAR** · Public GitHub project with the MIT license, credits and reproducible build instructions.
+- [ ] **OPEN** · Check the three desktop bundles against the same game file, launch each platform and verify the source archive.
+- [ ] **OPEN** · Publish the complete game, field guide, gameplay movie, source and checksums together on GitHub.

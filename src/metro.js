@@ -1729,7 +1729,6 @@ function makeMetro(THREE,scene,k=.45){
     }
   }
   function aftermath(t){
-    dust.mesh.count=fire.mesh.count=embers.mesh.count=fragments.mesh.count=0;
     for(let i=burns.length-1;i>=0;i--){
       const {lot,at,duration,sx,sz,life,phase}=burns[i],age=t-at;
       if(age>life){burns.splice(i,1);continue}
@@ -1918,6 +1917,7 @@ function makeMetro(THREE,scene,k=.45){
       anchorX=cx;anchorZ=cz;angle=yaw;view=zoom;refresh();
     }
     for(const l of active)if(l.stamp===stamp)crumble(l,max(0,(t-l.collapse.at)/l.collapse.duration));
+    dust.mesh.count=fire.mesh.count=embers.mesh.count=fragments.mesh.count=0;
     turnWheels(t);traffic(cx,cz,t);aftermath(t);
   }
   function snapshot(){
