@@ -44,13 +44,8 @@
       <div class="jpName" aria-hidden="true" lang="ja"><span>超弩級戦艦</span>ブラッドウェイク</div>
     </div>
     <nav id="menu" aria-label="Main menu">
-      <button id="continueFlight" data-action="continue" class="cmd primary" hidden><i data-icon="play"></i>Continue<i data-icon="go"></i></button>
-      <button data-action="start" class="cmd primary"><i data-icon="play"></i>Start campaign<i data-icon="go"></i></button>
-      <button data-action="dock" class="cmd"><i data-icon="dock"></i>Shipyard</button>
-      <button data-action="archive" data-value="0" class="cmd"><i data-icon="target"></i>Fleet archive</button>
-      <button data-action="help" class="cmd"><i data-icon="book"></i>How to play</button>
-
-      <button id="pilotSwitch" class="cmd" data-action="profiles"><i data-icon="credit"></i>Save slots <b id="pilotTitle"></b></button>
+      <button data-action="start" class="cmd primary"><i data-icon="play"></i>Start game<i data-icon="go"></i></button>
+      <button id="pilotSwitch" class="cmd" data-action="profiles"><i data-icon="credit"></i>Load game<b id="pilotTitle"></b></button>
     </nav>
     <div id="turnHint"><svg viewBox="0 0 40 19" aria-hidden="true"><path d="M26 16C43 13 43 3 20 3S-2 15 15 16M10 11 16 16 10 19" fill="none" stroke="currentColor" stroke-width="1.4"/></svg>Drag ship to rotate</div>
     <div class="record"><i data-icon="trophy"></i>High score<b id="best">000000</b></div>
@@ -61,11 +56,17 @@
       <div class="tag" id="mapTag"></div>
       <h2 id="mapName"></h2>
       <div id="mapObjective"></div>
+      <div id="firstWatch"></div>
       <div id="theatres"></div>
       <div id="locations"></div>
       <button data-action="deploy" class="cmd primary"><i data-icon="play"></i>Deploy<i data-icon="go"></i></button>
+      <section id="launchOptions">
+        <button data-action="plan"><i data-icon="target"></i><span id="planText">Mission setup</span></button>
+        <button data-action="academy"><i data-icon="up"></i>Upgrades</button>
+      </section>
       <button data-action="return" class="minor"><i data-icon="back"></i>Main menu</button>
     </div>
+    <section id="mapExtras"><button data-action="archive" data-value="0">Fleet archive</button><button data-action="help">How to play</button></section>
     <div id="mapHelp">Drag to rotate &nbsp; / &nbsp; Scroll to zoom</div>
     <div id="mapControls"><button class="minor" data-action="less" aria-label="Zoom out">−</button><button class="minor" data-action="track" aria-label="Center target"><i data-icon="target"></i></button><button class="minor" data-action="more" aria-label="Zoom in">+</button></div>
   </div>
@@ -76,6 +77,10 @@
       <div class="tiny"><span id="sector"></span><span id="distance"></span></div>
       <div id="place"></div><div class="objective"><div id="goal"></div><span id="ruins"></span></div><div class="line"><u id="progress"></u></div>
     </div>
+    <div id="district"><span>District damage</span><b id="districtCount"></b><div><u id="districtBar"></u></div></div>
+    <button id="kitNow" data-action="quickRepair"><kbd>K</kbd><i data-icon="repair"></i><span id="kitLabel"></span><b id="kitStock"></b></button>
+    <div id="damageAlarm" hidden></div>
+    <section id="lesson" hidden><b id="lessonCount"></b><span id="lessonText"></span><button data-action="endLesson" title="Skip tutorial">Skip</button></section>
     <div class="points"><div class="tiny">Score</div><strong id="score"></strong><span id="combo"></span></div>
     <div class="gauges">
       <div id="hullName"></div>
@@ -93,9 +98,14 @@
     <button class="minor" data-action="damage" id="damage" title="Damage control (V)">V / Repair</button>
     <button class="minor" data-action="autoguns" id="autoguns" title="Toggle automatic ballistic cannon (T)">T / Manual</button>
     <div id="notice"></div><button class="minor" id="bomb" data-action="bomb" title="Mark an area for five bombs (B)">B / Bombing run</button><button id="broadside" data-fire="117"><kbd>Space</kbd> Aim barrage <i data-icon="go"></i></button>
-    <div id="hostile" hidden><span>HELIX  /  CRUISER</span><div class="line"><u id="hostileHp"></u></div></div>
+    <div id="hostile" hidden><span>HELIX  /  KAGERŌ</span><div class="line"><u id="hostileHp"></u></div></div>
     <div id="boss" hidden><div class="tiny"><span id="bossName">Onyx</span> <b id="bossValue"></b></div><div class="line"><u id="bossHp"></u></div></div>
   </div>
+  <button id="encounter" hidden type="button" data-action="skipIntro" aria-label="Skip enemy introduction">
+    <div class="introTop">PACIFIC GUARD &nbsp; // &nbsp; CONTACT REPORT</div>
+    <div class="introBand"><small id="introClass"></small><strong id="introName"></strong><span id="introKana" lang="ja"></span><em id="introIntel"></em></div>
+    <div class="introBottom">COMBAT PAUSED &nbsp; / &nbsp; SKIP ▸</div>
+  </button>
   <div id="tools">
     <button data-action="sound" title="Mute (M)" aria-label="Mute"><i data-icon="sound"></i></button>
     <button data-action="settings" title="Settings" aria-label="Settings"><i data-icon="gear"></i></button>

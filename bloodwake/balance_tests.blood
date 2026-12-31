@@ -1,0 +1,86 @@
+namespace bloodwake
+
+test "Cadet and Standard teach the first district attack before wing reinforcements" {
+    for d in 0u32..2u32 {
+        let s = Flagship { difficulty: d }
+        let enemies = [Alien {}; 12]
+        let shots = [Shell {}; 48]
+        let events = [Signal {}; 64]
+        approach(mut s, mut enemies, 0)
+        objective(mut s, 1200.0, 350.0)
+        for _ in 0..483 { tick(mut s, mut enemies, mut shots, mut events, 0.0, 0.0, 0.0, 0.0, 8192) }
+        assert s.wave == 0 && s.attacks == 1 && s.hull > 0.0
+        for _ in 0..125 { tick(mut s, mut enemies, mut shots, mut events, 0.0, 0.0, 0.0, 0.0, 0) }
+        assert s.wave == 1 && enemies[1].kind != 0 && s.saboteur != 0
+    }
+}
+
+test "incoming escorts count against the corridor cap and leave room for a cruiser" {
+    let s = Flagship { difficulty: 0, sector: 2, elapsed: 8.0 }
+    let enemies = [Alien {}; 12]
+    let events = [Signal {}; 64]
+    for i in 0..5 { enemies[i] = Alien { kind: 1, incoming: 1, hp: 100.0 } }
+    encounters(mut s, mut enemies, mut events, 0.016667)
+    assert s.wave == 0 && enemies[5].kind == 0
+    s.elapsed = 16.5
+    s.spawn = 0.0
+    encounters(mut s, mut enemies, mut events, 0.016667)
+    assert s.wave == 0 && s.warship == 1 && enemies[5].kind == 5
+    enemies[2].kind = 0
+    s.spawn = 0.0
+    encounters(mut s, mut enemies, mut events, 0.016667)
+    assert enemies[2].kind != 0 && enemies[6].kind == 0 && s.wave == 1
+}
+
+test "first tour shields recover between salvos and refits keep Convoy valuable" {
+    for d in 0u32..3u32 {
+        let s = Flagship { difficulty: d }
+        let enemies = [Alien {}; 8]
+        let shots = [Shell {}; 24]
+        let events = [Signal {}; 32]
+        harm(mut s, mut events, 180.0, 600.0, 520.0)
+        assert s.shield == 0.0
+        for _ in 0..165 { steer(mut s, 0.016667, 0.0, 0.0) }
+        if d == 0 { assert s.shield > 15.0 }
+        else if d == 1 { assert s.shield > 5.0 && s.shield < 7.0 }
+        else { assert s.shield == 0.0 }
+        s.hull = 100.0
+        s.phase = 2
+        assert refit(mut s, mut enemies, mut shots, 0, 1) == 1
+        let hull: f32 = match d { 0 => 510.0, 1 => 400.0, _ => 320.0 }
+        assert s.hull == hull && s.shield == s.capacity
+        s.hull = 100.0
+        s.phase = 2
+        assert refit(mut s, mut enemies, mut shots, 2, 1) == 1
+        assert s.hull == 600.0
+    }
+}
+
+test "Veteran and higher command tiers retain the six ship opening wave" {
+    for d in 0u32..3u32 {
+        let s = Flagship { difficulty: d, escalation: if d == 2 { 0 } else { 1 }, sector: 2 }
+        let enemies = [Alien {}; 12]
+        let events = [Signal {}; 64]
+        encounters(mut s, mut enemies, mut events, 0.016667)
+        assert enemies[5].kind != 0 && enemies[6].kind == 0 && s.spawn <= 2.65
+        assert first_wave(s) == 2.6
+    }
+}
+
+test "destroying the first target early never skips a required warp escort" {
+    let s = Flagship { difficulty: 0, sector: 1, contract: 2, bossSeen: 1, pattern: 2 }
+    let enemies = [Alien {}; 8]
+    let events = [Signal {}; 64]
+    resolve(mut s, mut enemies, mut events)
+    assert s.phase == 1
+    s.elapsed = 9.0
+    encounters(mut s, mut enemies, mut events, 0.016667)
+    assert s.gate > 0.0 && s.wave == 0
+    for _ in 0..152 { encounters(mut s, mut enemies, mut events, 0.016667) }
+    assert enemies[0].kind == 5 && s.warship == 1
+    resolve(mut s, mut enemies, mut events)
+    assert s.phase == 1
+    enemies[0].hp = 0.0
+    resolve(mut s, mut enemies, mut events)
+    assert s.phase == 2
+}

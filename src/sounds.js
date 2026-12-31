@@ -541,5 +541,5 @@ const sfx = (() => {
         break;
     }
   }
-  return {unlock, volume, play, engine, weather, sleep, wake};
+  return {context:()=>ctx, unlock, volume, play, engine, weather, sleep, wake};
 })();

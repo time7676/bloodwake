@@ -2,7 +2,7 @@ BLOODWAKE
 
 Gameplay simulation written in Blood, compiled to WebAssembly.
 Ships, kaiju, ground forces, scenery, materials and particle systems modeled in code.
-Original instrumental score generated using Sound. Effects synthesized by the game using Web Audio.
+Original instrumental score and Japanese voice of Lt. Kurose generated using Sound. Effects synthesized by the game using Web Audio.
 
 Earth imagery
 

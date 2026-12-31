@@ -284,7 +284,7 @@ priv fn resolve(mut s: Flagship, mut enemies: [Alien], mut events: [Signal]) {
         e.kind = 0
     }
     if s.hull <= 0.0 { s.phase = 3 }
-    else if s.bossSeen == 1 && s.boss <= 0.0 && !cruiser {
+    else if s.bossSeen == 1 && s.boss <= 0.0 && !cruiser && !cruiser_due(s) {
         s.phase = if s.sector == 1 { 2 } else { 4 }
         s.score += s.hull.to_u32() * 3
     } else if s.sector == 2 && s.elapsed >= s.duration && alive == 0 {

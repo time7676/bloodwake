@@ -6,7 +6,7 @@ pub fn approach(mut s: Flagship, mut enemies: [Alien], pattern: u32) {
     let events = [Signal {}; 4]
     s.pattern = 1 + pattern % 3
     s.quiet = 12.0
-    s.spawn = 2.6
+    s.spawn = first_wave(s)
     s.vx = 33.0
     s.vy = -6.0
     let north: f32 = if s.pattern == 1 { -1.0 } else if s.pattern == 2 { 0.6 } else { -0.28 }

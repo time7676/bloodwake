@@ -1,6 +1,6 @@
-# Bloodwake flight manual
+# Bloodwake 1.1.0 flight manual
 
-[Back to Bloodwake](README.md) · [Controls](#controls) · [Missions](#missions-and-contracts) · [Shipyard](#shipyard-and-engineering) · [Save slots](#saves-and-limits) · [Build from source](#build-from-source)
+[Back to Bloodwake](README.md) · [First flight](#play-offline) · [Controls](#controls) · [Missions](#missions-and-contracts) · [Shipyard](#shipyard-and-engineering) · [Save slots](#saves-and-limits) · [Build from source](#build-from-source)
 
 ## First launch
 
@@ -14,16 +14,21 @@ Command a flying dreadnought in an original single-player campaign. Protect one 
 
 ## Play offline
 
-Open **Bloodwake.html** in a desktop browser with WebGL 2 and hardware acceleration enabled. The soundtrack, fonts and artwork are included. Click or press Enter to start audio. **Settings** has separate music and effects levels, cinematic motion, damage numbers and difficulty. Choose Cadet, Standard or Veteran before launch. Difficulty stays fixed during the campaign.
+The game includes the music, radio audio, fonts and artwork. For the browser version, open **Bloodwake.html** with WebGL 2 and hardware acceleration enabled. Click or press Enter to start audio.
 
-1. Open **Shipyard → Captain skills**. Spend your free first point. Fortification gives you 55 more hull. Return to the shipyard to choose your flagship, power routing and mech.
-2. Choose **Start campaign**. Drag Earth to rotate it and scroll to zoom. Start at mission 1 for the full campaign, or jump to mission 2 or 3. Keys **1–3** select missions here. For a first flight, try **JP** and **First watch**.
-3. Open **Mission briefing**. Choose **Kaiju**, keep Ash Titan selected and take **Overdrive** for a charged railgun. Every briefing offers one free supply package.
-4. Launch. Fly with **WASD**. Press **1** and click the incoming target to lock your cannon. Press **2** and click the target again for guided missiles. Save **5** for a district warning. Aim at the Titan and fire before the countdown ends.
+1. Pick **Start game**. Your first pilot already has Vanguard, one skill point and 600 CR. **Load game** resumes an existing pilot’s checkpoint.
+2. On Earth, select **Launch mission** to go straight into city defense. New pilots start on **Cadet** with automatic cannon fire. If you want to customize the flight, open **Mission setup**. Drag Earth to rotate and scroll to zoom. Choose mission **1** for the full campaign or jump to **2** or **3**. For a first flight, try **JP** and **First watch**.
+3. For more options, choose **Mission setup → Mission briefing**. Pick **Kaiju**, keep **Ash Titan** and try **Overdrive** to speed up your opening volley. Then select **Launch mission**. Each briefing offers one free [supply package](#mechs-power-and-armory).
+4. Fly with **WASD** or press **C** to circle the boss. Press **1** and click it to lock the cannon. Press **2** and click again to guide your missiles. Aim and hold **Space** for a barrage. It can spend your rail charge, so keep **5** in reserve if a district strike is imminent.
+5. Watch your hull and the **District damage** meter separately. Press **5** and click the kaiju while it charges a district strike. A railgun hit before the countdown ends protects the city. If your hull drops to 35% or less, an alarm reminds you to press **K** to repair.
 
-**Fleet archive** on the main menu contains eight files covering your service record, factions, timeline, threats and mission logs. Select a location on its chart to read the matching file. During missions, Lt. Kurose sends short on-screen radio messages about raids, warp arrivals, attacks and the evacuation.
+**Flight tutorial.** Four prompts cover steering, firing, barrage and shielding. Finish the prompts or select **Skip** to turn them off for this pilot. To repeat them, open **Settings → Flight tutorial → On** on Earth or from the pause menu.
 
-Enter on the title screen resumes your checkpoint if you have one. Choose **Start campaign** for a fresh flight. Enter also advances through the map and briefing. Press Enter during descent to skip the zoom. The scouting period lasts **up to 12 seconds** and leaves the mission clock stopped. Press Enter, fire or close on the patrol to engage early. You can launch a mech while scouting, but its deployment timer starts immediately.
+**Radio.** Lt. Kurose calls out threats and weapon readiness in Japanese. **Settings → Japanese voice → Off** keeps the English captions. The **Effects** slider also controls radio volume. The **Fleet archive** on Earth contains eight files covering your service record, factions, timeline, threats and mission logs. Select a location on its chart to read the matching file.
+
+**Scouting and introductions.** Press Enter during descent to skip the zoom. Combat pauses during boss and Helix cruiser introductions. Each one shows the contact’s name and a combat tip. Click the introduction or press **Enter**, **Space** or **Esc** to skip it. You have up to 12 seconds to scout before the clock starts. Press Enter, fire or close on the patrol to engage early. If you launch a mech while scouting, its timer starts immediately.
+
+**Difficulty.** Choose Cadet, Standard or Veteran before launching a new campaign. Difficulty stays fixed for the run. On the first threat tier, Cadet and Standard delay the first city reinforcements and limit the number of ships attacking at once. Veteran and higher tiers keep the faster opening.
 
 ## Controls
 
@@ -44,10 +49,12 @@ Enter on the title screen resumes your checkpoint if you have one. Choose **Star
 | E | Refill the shield, clear incoming shots and block damage for 2.4 seconds. |
 | R | Launch the equipped mech for 12 seconds. |
 | B, then click | Mark a five-bomb run. Press B again or Esc to cancel before committing. |
-| V | Pause for damage control. Choose a numbered station or subsystem and spend a kit. Press V again to return. |
+| K | Spend one repair kit immediately for up to 165 hull. A full hull uses no kit. |
+| V | Pause for damage control. Click a station or subsystem to repair with a kit. Press V again to return. |
 | C | Pursue or circle an active boss. |
 | G | Open the live tactical map at quarter speed. Click the grid to plot a course. Press G again to return. Combat continues on the map. |
 | Esc or P | Pause, resume or go back. Esc first cancels an armed strike or queued barrage. |
+| Enter | Start a new game from the title screen, deploy from Earth, skip descent or engage during scouting. On the Field refit screen, accept the current choices. |
 | M / F | Toggle sound or fullscreen. |
 
 ### Targets and weak points
@@ -62,7 +69,7 @@ Enter on the title screen resumes your checkpoint if you have one. Choose **Star
 | Helix cruiser | 25% of maximum health | Lethal |
 | Sounders, Red Crown and Devourer | 4.4% of maximum health | 12.5% of maximum health |
 
-Critical damage adds to the regular hit. After a boss critical, the bonus needs 3.6 seconds to recover. After a cruiser critical it needs 0.65 seconds. **Settings → Damage numbers → Off** hides floating values and CORE HIT text while keeping hit flashes and targeting brackets.
+A laser critical replaces the regular hit. A railgun critical adds the bonus to its regular hit. After a boss critical, the bonus needs 3.6 seconds to recover. After a cruiser critical it needs 0.65 seconds. **Settings → Damage numbers → Off** hides floating values and CORE HIT text while keeping hit flashes and targeting brackets.
 
 **Aiming.** Cannon rounds fly a ballistic arc. Lead a moving target. Missiles and torpedoes track only a contact you designate at launch. Aim at empty space and they fly to the marked point. Arc needs a direct target to chain to up to six nearby enemies. The railgun charges for 0.65 seconds, then pierces along the firing line. Aim through several enemies for a stronger opening.
 
@@ -72,7 +79,7 @@ Critical damage adds to the regular hit. After a boss critical, the bonus needs 
 
 ## Missions and contracts
 
-Before deploying, select mission **1** on Earth and choose a **Defense zone**. The eight zones share the evacuation objective. Each uses a regional layout, landmarks, signs and approach directions.
+Open **Mission setup** on Earth, select mission **1** and choose a **Defense zone**. The eight zones share the evacuation objective. Each uses a regional layout, landmarks, signs and approach directions.
 
 | Code | City | Code | City |
 | --- | --- | --- | --- |
@@ -89,7 +96,7 @@ Losing the hull ends the mission. An intact flagship can still lose the city or 
 | Pacific Arc clearance time after the 40-second defense | 36 s | 26 s | 18 s |
 | Sunda Rift breach deadline from engagement | 210 s | 180 s | 150 s |
 
-**City defense.** Keep building losses below 220 and clear the mission for a 200 CR bonus. Footsteps, strikes, heavy impacts and your own bombs can level buildings. Operational ground batteries intercept inbound fire. Allied fighters and ground crews support your attack.
+**City defense.** District damage counts lost buildings. Reach the limit and the evacuation fails, even if you have full hull. The bonus is a separate goal. Finish with fewer than 220 buildings lost for 200 CR. Footsteps, strikes, heavy impacts and your own bombs can level buildings. Operational ground batteries intercept inbound fire. Allied fighters and ground crews support your attack.
 
 | Contract | Objective |
 | --- | --- |
@@ -101,13 +108,25 @@ For **Kaiju** and **Crossfire**, click the creature name in the briefing to cycl
 
 **Interceptions.** Follow Kurose’s warning to the marked bomber or raider. Once in position, it needs four seconds to finish the attack. Shoot it down in time for **350 extra points**. A city bomber can destroy a block. In orbit and at the Rift, raiders can jam the relay for six seconds, stopping fighter and escort fire. Your mech can still attack. Watch for walking mechs among the Marauders.
 
-**Pacific Arc.** Hold for 40 seconds, then destroy all survivors before the clearance window closes. Use flak against tight formations. Stations and wreckage help you judge movement. The Convoy route restores up to 500 hull before the last fight. Siege draws extra attackers and grants 25% more ship damage in the final mission.
+**Pacific Arc.** Hold for 40 seconds, then destroy all survivors before the clearance window closes. Use flak against tight formations. Watch the sunrise, dock and stations. Nearby debris moves faster across your view than distant solar arrays, so you can judge your heading and speed. The Convoy route restores up to 500 hull before the last fight. Siege draws extra attackers and grants 25% more ship damage in the final mission.
 
 **Sunda Rift.** Survive the opening wave and destroy the Devourer before the Rift breaches. The Siege route also brings a Helix escort. Leave marked strike zones or shield before impact. The Devourer attacks faster below half health.
 
 **Reinforcements.** Watch the approach indicators for incoming formations. Some cruisers warp in after a **2.5-second warning**. The gate stays fixed once marked. Move clear and aim at the arrival point.
 
-**Refits.** Each intermission offers one free module for the rest of the run. A module can only be installed once. Hull and system damage carry between missions. A refit restores up to 220 hull, or up to 500 before the Rift on the Convoy route. Choose a supply package again at each briefing.
+### Field refits
+
+After a mission, pick one free module for the rest of this campaign. Each module can be installed once. The refit screen recommends **Bulwark** first and shows your hull after repairs. After the city, choose **Convoy** for fewer attackers and extra repairs before the Rift, or **Siege** for more attackers and a stronger final volley. Press **Enter** to accept the selected options or choose **Save & return** to finish later.
+
+Your shield refills between missions. Hull and station damage carry over after repairs. The table shows how much hull a normal refit can restore and how fast shields recover during combat after the last hit.
+
+| Difficulty and tier | Hull restored at refit | Shield delay | Shield per second |
+| --- | ---: | ---: | ---: |
+| Cadet · First watch | Up to 410 | 1.9 s | 19 |
+| Standard · First watch | Up to 300 | 2.4 s | 16 |
+| Veteran or any higher tier | Up to 220 | 3 s | 13 |
+
+The Convoy refit before the Rift restores up to 500 hull at any difficulty. Pick supplies again in the next briefing. Banked credits stay with your pilot. Spend them on [permanent upgrades](#permanent-upgrades) outside the campaign.
 
 | Refit | Effect for the rest of this run |
 | --- | --- |
@@ -130,9 +149,21 @@ Each mission pays one credit per 32 points and one XP per 60 points earned in th
 - **A** requires the bonus goal and at least 60% hull. Earn 50 extra XP.
 - **B** requires either the bonus goal or at least 60% hull. Other clears receive **C**.
 
+### Permanent upgrades
+
+Open **Upgrades** on Earth before a campaign or from a victory or defeat screen. Each recommendation shows the cost and the change for your equipped ship. On a fresh pilot, the starting point and credits cover these three steps.
+
+| Step | Cost | What changes on Vanguard |
+| --- | ---: | --- |
+| Train Fortification | 1 skill point (SP) | Hull rises from 1,100 to 1,155. |
+| Reinforce hull | 300 CR | Hull rises from 1,155 to 1,270. |
+| Upgrade cannon | 300 CR | With the starting equipment, each shell goes from 72 to 84 displayed damage. |
+
+The guide suggests one affordable upgrade at a time. If you need more credits, it shows the shortfall. **Full shipyard** lets you choose equipment, develop another system or commission a ship. Permanent upgrades apply across your fleet on new launches. A suspended mission keeps its saved loadout.
+
 ### Captain skills
 
-Every 500 XP raises the captain by one level, up to level 30. Start with one skill point and gain another per level through level 12. In **Shipyard → Captain skills**, spend one point per node, working down any branch. Rank III grants both the regular increase and the branch bonus. Skills apply across the fleet. Refund all points for free before launch.
+Every 500 XP raises the captain by one level, up to level 30. Start with one skill point and gain another per level through level 12. In **Full shipyard → Captain skills**, spend one point per node, working down any branch. Rank III grants both the regular increase and the branch bonus. Skills apply across the fleet. Refund all points for free before launch.
 
 | Branch | Per rank | Extra at rank III |
 | --- | --- | --- |
@@ -156,7 +187,7 @@ Win the Rift fight to earn clearance for the next tier. Buy the required system 
 
 ![Vanguard entering the maintenance dock](docs/dock.jpg)
 
-Drag the ship on the main menu to rotate it. Open **Shipyard → HQ dock** or select the ship picture to enter the crewed hangar. Drag to orbit 360° and change the viewing angle. Scroll to zoom or use the Hull, Crew, Engines and Bow presets. Buy a new ship or equip one you own. On your equipped ship, **Repair** restores all damaged stations at one credit per missing point. When everything is healthy, **Run check** plays the 3.5-second inspection.
+Drag the ship on the main menu to rotate it. Open **Upgrades → Full shipyard → HQ dock** or select a ship picture in the shipyard to enter the crewed hangar. Drag to orbit 360° and change the viewing angle. Scroll to zoom or use the Hull, Crew, Engines and Bow presets. Buy a new ship or equip one you own. On your equipped ship, **Repair** restores all damaged stations at one credit per missing point. When everything is healthy, **Run check** plays the 3.5-second inspection.
 
 Choose **Line fleet** for the first three ships or **Specialists** for the last three. Compare live stats in the shipyard. These base values exclude captain skills, power routing and equipment. Specialty weapon bonuses multiply the ship damage bonus.
 
@@ -171,7 +202,7 @@ Choose **Line fleet** for the first three ships or **Specialists** for the last 
 
 ### Escorts
 
-**Shipyard → Escorts** commissions permanent support ships. Meet both the captain level and Hull rank requirement. Every commissioned ship joins the formation automatically. All three can fly together and take turns firing. These base effects scale with Allies rank, fighter bay condition, Command routing and carrier bonuses.
+**Full shipyard → Escorts** commissions permanent support ships. Meet both the captain level and Hull rank requirement. Every commissioned ship joins the formation automatically. All three can fly together and take turns firing. These base effects scale with Allies rank, fighter bay condition, Command routing and carrier bonuses.
 
 | Escort | Level | Hull rank | Cost | Base effect |
 | --- | ---: | ---: | ---: | --- |
@@ -196,13 +227,15 @@ Choose **Line fleet** for the first three ships or **Specialists** for the last 
 | Rapid | 240 CR | 14% less damage, 25% shorter reload. |
 | Ion | 360 CR | Area burst for 18% of damage and 4 shield restored per enemy hit. Reload takes 15% longer. |
 
-**Damage control.** A shield breach can damage a station near the hit. At zero condition a station still deals half damage. Each mission starts with three kits. A kit restores one station to full or repairs up to 165 hull. After a mission, the shipyard stores at least 40% condition per station. Select a damaged blueprint and choose **Service to 100%**. Service costs one credit per missing point.
+**Damage control.** A shield breach can damage a station near the hit. At zero condition a station still deals half damage. Each mission starts with three kits. **K** or the on-screen **Repair kit** button uses one kit for up to 165 hull without pausing. The button shows how much you can restore and how many kits remain. **V** pauses combat for a closer look. Use the same stock of kits to restore a station to full condition or repair the hull. After a mission, the shipyard stores at least 40% condition per station. Select a damaged blueprint and choose **Service to 100%**. Service costs one credit per missing point.
 
 **Mission supplies.** Shield Reserve adds 150 shield capacity and starts fully charged. Repair Kit adds a fourth kit. Overdrive starts with full rail charge and speeds main weapon reloads by 30% for the first 20 seconds.
 
 ## Saves and limits
 
-Open **Save slots** on the title screen. The first pilot is ready immediately. Select **New player** in an empty slot to name another pilot. **Rename → Replace pilot** creates a fresh pilot in the same slot after confirmation. It erases that pilot’s fleet, progress and active flight. The defense map tracks each pilot’s best grade across all eight ports. Each of the three slots has its own fleet, skills, upgrades, level, credits, settings, high score and active campaign. Select a pilot, then **Continue**.
+Open **Load game** on the title screen. The first pilot is ready immediately. Select **New player** in an empty slot to name another pilot. **Rename → Replace pilot** creates a fresh pilot in the same slot after confirmation. It erases that pilot’s fleet, progress and active flight. The defense map tracks each pilot’s best grade across all eight ports. Each of the three slots has its own fleet, skills, upgrades, level, credits, settings, high score and active campaign. Select a pilot marked **Resume** to load that checkpoint directly. A pilot without a current flight opens the Earth map. **Start game** opens the map for the active pilot. Launching a new campaign asks for confirmation before replacing a suspended flight.
+
+After a defeat, **Retry** brings you back to the map for that mission with your pilot’s banked upgrades. It starts a fresh run without the previous campaign’s refit modules.
 
 The game saves every five seconds in battle, on pause, at refits, on upgrade purchases and at mission changes. **Esc → Save & return** suspends a flight. **Abandon campaign** clears the current flight and keeps your pilot. A checkpoint restores the simulation, active projectiles, camera and city losses. Transient particles and sounds start fresh. Already collapsing structures return as rubble.
 
@@ -266,11 +299,11 @@ Both scripts drive the simulation directly. They omit the browser's camera, 3D o
 ## Source map and credits
 
 - **bloodwake/** runs the Blood simulation at 60 updates per second. main.blood handles state, launch and refit. Arsenal, wings and swarm handle combat, movement, aiming, enemies, projectile flight and support units. Approach handles scouting and warp gates. Precision handles targeting and core hits. Sabotage handles raids. Command handles escort commissions, threat tiers and squadron fire. Missions enforces stage limits. Dock handles purchases, mission grades and rewards. Captain handles skill points and launch bonuses. Systems handles weapon models, power routing, recoil, damage, supplies and repairs.
-- **src/interface.js** connects WebAssembly memory to the browser. **game.js** handles controls, saves, mission transitions and the HUD. **engineering.js**, **schematics.js** and **brief.js** provide shipyard diagrams, repairs and mission briefings. **archive.js** holds the interactive mission files. **hangar.js** renders the crewed HQ dock.
-- **src/theater.js** coordinates the camera, contact checks and battles. **vessels.js**, **kaiju.js**, **forces.js** and **metro.js** construct the models. **crown.js** animates Helix armor. **support.js** handles escorts and hit numbers. **relay.js** shows raids and relay warnings. **optics.js** handles depth effects and city shading. **weather.js** renders volumetric clouds, mist, wind and rain. **parallax.js** places orbital landmarks and debris.
+- **src/interface.js** connects WebAssembly memory to the browser. **game.js** handles controls, saves, mission transitions and the HUD. **command.js** handles the launch controls, tutorial, radio and introductions. **academy.js** guides permanent upgrades and **refit.js** handles campaign refits. **engineering.js**, **schematics.js** and **brief.js** provide shipyard diagrams, repairs and mission briefings. **archive.js** holds the interactive mission files. **hangar.js** renders the crewed HQ dock.
+- **src/theater.js** coordinates the camera, contact checks and battles. **vessels.js**, **kaiju.js**, **forces.js** and **metro.js** construct the models. **crown.js** animates Helix armor. **support.js** handles escorts and hit numbers. **relay.js** shows raids and relay warnings. **optics.js** handles depth effects and city shading. **weather.js** combines volumetric clouds with painted crests, mist, wind and rain. **parallax.js** places orbital landmarks, debris and the sunrise.
 - **src/tracers.js**, **impact.js** and **bombing.js** provide 3D ordnance trails, explosions and procedural smoke. **ink.js** adds animated 2D contact flashes, dust, debris and ash. The HUD, reticles, warnings and some lighting accents also use a canvas overlay.
 - **src/globe.js** and **atlas.js** render Earth, mission selection, descent and the tactical map. **sounds.js** synthesizes effects and weather with Web Audio.
-- **src/three.min.js** bundles Three.js r180. **assets/** contains the original score generated with Sound, NASA-derived Earth textures, typefaces, credits and licenses. The game constructs its models at runtime. **src/terrain.js** samples the regional DEMs. **src/profiles.js** manages pilot slots and checkpoints.
+- **src/three.min.js** bundles Three.js r180. **assets/** contains the original score and Japanese radio voice generated with Sound, NASA-derived Earth textures, typefaces, credits and licenses. The game constructs its models at runtime. **src/terrain.js** samples the regional DEMs. **src/profiles.js** manages pilot slots and checkpoints.
 
 The standalone HTML includes the full credits and license texts in the `credits-and-licenses` element.
 

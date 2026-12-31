@@ -16,7 +16,9 @@ async function test(){
     const win=await game.browserWindow(page);
     await win.evaluate(w=>{w.setContentSize(960,540);w.focus()});
     await page.waitForFunction(()=>typeof ready!=='undefined'&&ready&&mode==='home');
-    console.log('Bridge ready');
+    assert.deepEqual(await page.locator('#menu button:visible').evaluateAll(bs=>bs.map(b=>b.dataset.action)),['start','profiles']);
+    assert.equal(await page.evaluate(()=>prefs.difficulty),0);
+    console.log('Bridge ready on Cadet');
     if(process.env.BLOODWAKE_FULLSCREEN==='1'){
       await page.keyboard.press('f');
       await page.waitForFunction(()=>!!document.fullscreenElement);
@@ -30,15 +32,18 @@ async function test(){
     await enter();
     await page.waitForFunction(()=>mode==='map');
     console.log('Earth loaded');
+    assert(await page.evaluate(()=>auto));
+    await page.locator('[data-action="plan"]').click();
     await enter();
     await page.waitForFunction(()=>window.document.querySelector('[data-action="launch"]')?.offsetWidth>0);
     console.log('Briefing opened');
     await enter();
     await page.waitForFunction(()=>mode==='dive'||mode==='battle');
-    await enter();
+    if(await page.evaluate(()=>mode==='dive'))await enter();
     await page.waitForFunction(()=>mode==='battle'&&s.hull>0);
-    await enter();
-    await page.waitForFunction(()=>s.elapsed>.25&&s.hull>0);
+    if(await page.evaluate(()=>!!intro))await enter();
+    if(await page.evaluate(()=>!!s.quiet))await enter();
+    await page.waitForFunction(()=>!intro&&s.elapsed>.25&&s.hull>0);
     assert(await page.evaluate(()=>!!fx&&document.getElementById('field').width>0));
     assert.deepEqual(errors,[]);
     console.log('Mac keyboard flight passed');

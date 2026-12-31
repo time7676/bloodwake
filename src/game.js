@@ -11,7 +11,7 @@ let grades=pilotGrades(saved);
 playerName=pilotName(saved?.name,book.active);
 if(saved?.fleet)core.restore(saved.fleet);
 if(ports[saved?.port])setPort(saved.port);
-const initialPrefs={resolution:1,damageNumbers:1,volume:72,music:38,mute:false,motion:!matchMedia('(prefers-reduced-motion: reduce)').matches,difficulty:1,frame:0,bus:0};
+const initialPrefs={resolution:1,damageNumbers:1,volume:72,music:38,mute:false,motion:!matchMedia('(prefers-reduced-motion: reduce)').matches,difficulty:0,voice:1,tutorial:1,frame:0,bus:0};
 const prefs={...initialPrefs,...saved?.prefs};
 const ships=[
   ['iso','Vanguard','1,100 hull. Balanced power and handling.'],
@@ -65,15 +65,15 @@ const bar=(id,v)=>$(id).style.width=clamp(v*100,0,100)+'%';
 const badge=n=>`<i data-icon="${n}"></i>`;
 function save(){
   stored=book.write({fleet:{...p},prefs:{...prefs},run:checkpoint,grades:[...grades],name:playerName,port:portIndex});
-  $('continueFlight').hidden=!checkpoint;
-  button('start').classList.toggle('primary',!checkpoint);
-  textAt('pilotTitle',stored?playerName:'NO SAVE');
+  $('pilotSwitch').classList.toggle('saved',!!checkpoint);
+  textAt('pilotTitle',stored?(checkpoint?'M0'+checkpoint.stage+' / '+playerName:playerName):'NO SAVE');
   textAt('level','LV. '+String(p.level).padStart(2,'0'));textAt('best',format(p.best));textAt('credits',cash(p.credits)+' CR');
 }
 function mix(){
   sfx.volume(prefs.mute?0:prefs.volume/100);
   sfx.weather?.(mode==='battle'&&s.sector===1?1:0);
   sfx.engine(mode==='battle'?.37:.11);
+  if(prefs.mute)stopRadio();
   song.volume=prefs.mute?0:(prefs.music/100)*(mode==='battle'?.77:mode==='map'?.42:.24);
   musicButton.innerHTML=badge(prefs.mute?'mute':'sound');paintIcons(musicButton);
   musicButton.title=prefs.mute?'Unmute (M)':'Mute (M)';
@@ -99,6 +99,8 @@ function release(){
   targeting=paint=false;edge=dragMap=mark=null;barrage=0;canvas.style.cursor='';tapped=null;designate=null;pivot=null;spin=0;pressed.clear();focus=false;aim=stick=swipe=null;fire=0;
 }
 function screen(state){
+  if(state!=='battle')stopIntro();
+  if(state!==mode)stopRadio();
   mode=state;release();
   $('mapUI').classList.toggle('live',state==='overview');
   button('deploy').innerHTML=badge(state==='overview'?'target':'play')+(state==='overview'?'Back to battle':'Mission briefing')+badge('go');
@@ -106,7 +108,7 @@ function screen(state){
   $('home').hidden=mode!=='home';$('mapUI').hidden=!['map','overview'].includes(mode);
   $('hud').hidden=!['battle','pause','end'].includes(mode);
   button('pause').hidden=mode!=='battle';
-  $('tools').hidden=['dive','end','pause'].includes(mode);
+  $('tools').hidden=['home','dive','end','pause'].includes(mode);
   canvas.style.cursor=mode==='battle'?'none':['map','overview','home'].includes(mode)?'grab':'default';
   if(state==='dive'&&prefs.motion){
     $('overlay').style.pointerEvents='none';$('overlay').inert=true;
@@ -114,6 +116,7 @@ function screen(state){
     $('overlay').hidden=true;$('overlay').style.cssText='';$('overlay').inert=false;panel.innerHTML='';
   }
   page='';
+  if(mode==='map')launchPanel();
   mix();
 }
 function dialog(id,tag,heading,body,kind='',close=true){
@@ -134,6 +137,8 @@ function pauseMenu(){
 function back(){
   sfx.play('back');
   if(page==='pilotName'||page==='resetPilot'){profileMenu();return}
+  if(page==='dock'&&resumePage==='academy'){academy();return}
+  if(page==='academy'&&mode==='end'){results();return}
   if(page==='hangar'){dock();return}
   if(page==='engineering'){
     if(mode==='pause'){refresh();if(directPanel)screen('battle');else pauseMenu()}
@@ -157,7 +162,7 @@ function help(){
     ['Q','Sub guns','Cycle to laser. Hold on the orange diamond for a core hit. A rail hit can sink a cruiser.'],
     ['E / R','Defend / deploy','Block hits for 2.4s or launch a giant mech for 12s.'],
     ['B','Bombing run','Select a strike, then tap a point. Five bombs hit in sequence. Press B again to cancel.'],
-    ['V','Damage control','Inspect the hull. Spend a kit to repair a system or restore 165 hull.'],
+    ['K / V','Repair','K restores up to 165 hull instantly. V pauses for a system repair.'],
     ['C / G','Orbit / Earth' ,'Circle the kaiju or issue flight orders from Earth view. Esc pauses.']
   ];
   dialog('help','Fleet manual  /  01','How to play',rows.map(([a,b,d])=>`<div class="row"><kbd>${a}</kbd><strong>${b}</strong><span>${d}</span></div>`).join('')+cmd('back','Got it','check',true),'wide');
@@ -168,7 +173,9 @@ function options(key,labels,pos,locked=false){
 function settings(){
   const slider=(id,label)=>`<div class="row"><label for="${id}">${label}</label><input type="range" id="${id}" min="0" max="100" value="${prefs[id]}"><output>${prefs[id]}%</output></div>`;
   dialog('settings','Bridge controls','Settings',slider('music','Music')+slider('volume','Effects')+
-  `<div class="row"><label>Cinematic motion</label>${options('motion',['Off','On'],Number(prefs.motion))}</div>
+  `<div class="row"><label>Japanese voice</label>${options('voice',['Off','On'],prefs.voice)}</div>
+  <div class="row"><label>Flight tutorial</label>${options('tutorial',['Off','On'],prefs.tutorial)}</div>
+  <div class="row"><label>Cinematic motion</label>${options('motion',['Off','On'],Number(prefs.motion))}</div>
   <div class="row"><label>Render limit</label>`+options('resolution',['900p','1440p','4K'],prefs.resolution)+`</div>
   <div class="row"><label>Damage numbers</label>${options('damageNumbers',['Off','On'],Number(prefs.damageNumbers))}</div>
   <div class="row"><label>Difficulty</label>${options('difficulty',friendly,prefs.difficulty,activeRun)}</div>
@@ -223,21 +230,12 @@ function commendation(){
   const g=core.grade();
   return '  /  Grade '+['F','C','B','A','S'][g]+(g>=3?'  +'+(g===4?100:50)+' XP':'');
 }
-function refit(){
-  const tiles=mods.map(([ic,n,d],i)=>(s.modules&(1<<i))?'':`<button class="tile ${choice===i?'active':''}" data-action="tile" data-value="${i}">${badge(ic)}${n}<span>${d}</span></button>`).join('');
-  const paths=s.sector===1?`<div class="tiny">Choose a route to low orbit</div><div class="choices">
-  <button class="pick ${route===1?'active':''}" data-action="route" data-value="1">${badge('repair')} Convoy<span>+500 hull before boss</span></button>
-  <button class="pick ${route===2?'active':''}" data-action="route" data-value="2">${badge('target')} Siege<span>Harder • +25% boss damage</span></button></div>`:
-  `<p>${s.route===1?'Convoy secured. Restoring up to 500 hull.':'Siege complete. +25% ship damage for the final fight.'}</p>`;
-  dialog('refit','Mission clear  /  +'+cash(earnings)+' CR  /  LV. '+p.level+missionBonus()+commendation(),'Choose a refit',
-    `<p class="tight">${s.sector===1?'The ferries are airborne. '+s.ruins+' buildings lost. '+(s.ruins<220?'City bonus +200 CR included.':'Keep losses under 220 for +200 CR.'):'The last ferry cleared orbit. Its log traces the signal to the Sunda Rift.'}</p><div class="choices">${tiles}</div>${paths}`+cmd('next','Continue to '+missions[s.sector].name,'go',true)+cmd('saveHome','Save & return','credit'),'wide',false);
-}
 function results(){
   const win=s.phase===4;
   dialog('results',win?'Earth secured'+missionBonus()+commendation():'Mission failed  /  '+missions[s.sector-1].name,win?'Victory':failureTitle(),
   `<div class="stats">${[['Score',format(s.score)],['Kills',s.kills],['Credits','+'+cash(earnings)]].map(([a,b])=>`<div class="stat"><span class="tiny">${a}</span><strong>${b}</strong></div>`).join('')}</div>
   <p>${win?'“Bay control to Bloodwake. We can hear the ferry bells again.” The last convoy is home. The gate has gone quiet.':failureReport()}</p>`+
-  cmd('start','New campaign','redo',true)+cmd('dock','Shipyard  •  '+cash(p.credits)+' CR','dock')+cmd('home','Main menu','back'),'',false);
+  (win?cmd('start','New campaign','redo',true):cmd('retry','Retry '+missions[current].name,'redo',true))+cmd('academy','Upgrades  •  '+cash(p.credits)+' CR','up')+cmd('home','Main menu','back'),'',false);
 }
 function pick(index){
   current=index;
@@ -248,9 +246,10 @@ function pick(index){
   $('locations').innerHTML=missions.map((a,i)=>`<button class="location ${i===index?'current':''}" data-action="location" data-value="${i}" ${activeRun&&i!==current?'disabled':''}><b>0${i+1}</b>${a.zone}<small>${activeRun&&i<current?'Cleared':a.type}</small></button>`).join('');
   $('locations').querySelectorAll(':disabled').forEach(n=>n.style.opacity=.48);
   button('return').lastChild.textContent=activeRun?'Leave campaign':'Main menu';
+  if(mode==='map')launchPanel()
 }
 function map(index=0){
-  screen('map');pick(index);orb.start(index);
+  planning=false;screen('map');pick(index);orb.start(index);
   if(index)orb.select(index);
 }
 function deploy(){
@@ -259,13 +258,14 @@ function deploy(){
   way=mark=null;paint=false;battery=0;cycleIndex=spacing=barrage=0;
   if(!activeRun){core.start(prefs.difficulty,prefs.frame);core.stage(current+1)}
   core.supplies(packageIndex,prefs.bus);core.contract(operation);core.strain(strain);core.orders(escalation,portIndex);core.approach(Math.floor(Math.random()*3));activeRun=true;screen('dive');fx.reset();
-  skip=0;impact=false;accum=0;saveFlight('battle');sfx.play('launch');
+  resetBridge();skip=0;impact=false;accum=0;saveFlight('battle');sfx.play('launch');
 }
 function begin(){
   screen('battle');
   for(let i=0;i<2;i++)step();
   alertEnd=0;
   comms(s.sector===2?'Relay in sight. Keep the convoy in the sun.':s.sector===3?'I hear the pilot. The gate is answering her.':s.contract===1?'Red Crown on approach. Guard those ferries.':strainNames[s.strain]+' ahead. Wait for a clear shot.',3.85);
+  radioVoice(s.sector===2?16:0);
   if(prefs.motion)$('hud').animate([{opacity:0},{opacity:1}],{duration:670,easing:'ease-out'});
   refresh();
 }
@@ -280,9 +280,9 @@ function tip(name,duration=2){alertText=name;alertEnd=s.elapsed+s.transit+durati
 function finish(){
   earnings=core.claim();
   if(s.phase===2&&s.sector===1)grades[portIndex]=Math.max(grades[portIndex],core.grade());
-  if(s.phase===2){choice=mods.findIndex((_,i)=>!(s.modules&(1<<i)));route=s.route||1;saveFlight('refit')}
+  if(s.phase===2){choice=refitDefault();route=s.route||1;saveFlight('refit')}
   else {checkpoint=null;save()}
-  screen('end');
+  screen('end');if(s.phase!==3)radioVoice(15);
   endDelay=fx.lossDuration?.()||(s.sector===2?1.9:s.sector===3?3.85:2.62);
   if(fx.lossDuration?.())$('hud').hidden=true;
   else sfx.play(s.phase===3?'alarm':'victory');
@@ -300,7 +300,7 @@ function refresh(){
   textAt('bomb',s.bomb>0?'B / Bombs  '+Math.ceil(s.bomb)+'s':targeting?'Cancel run':'B / Bombing run');
   $('bomb').disabled=s.bomb>0;
   $('bomb').classList.toggle('active',targeting);
-  missionHUD();
+  missionHUD();bridgeHud();
   textAt('score',format(s.score));textAt('combo',s.chain>2?'×'+s.chain+' CHAIN':'');
   textAt('sector','MISSION 0'+s.sector+' / 03');textAt('place',missions[current].zone);
   bar('hp',s.hull/s.armor);bar('sp',s.shield/s.capacity);
@@ -313,11 +313,11 @@ function refresh(){
   const broad=core.enemies.find(e=>e.kind===5);
   $('hostile').hidden=!broad;
   if(broad)bar('hostileHp',broad.hp/broad.armor);
-  textAt('hullName',ships[s.ship][1]+'  /  '+buses[s.bus]);
+  textAt('hullName',registry[s.ship]+'  '+ships[s.ship][1]+'  /  '+buses[s.bus]);
   for(let i=1;i<=7;i++){const hp=s['hp'+i];bar('sys'+i,hp/100);$('sys'+i).style.background=hp<65?'#ff583d':hp<85?'#ffae54':'#7be4df'}
   let count=0;
   const repair=$('damage'),worn=tiers.some((a,i)=>i&&s['hp'+i]<65);
-  textAt('damage','V   /   Repair  '+s.kits);
+  textAt('damage','V / Systems');
   repair.classList.toggle('worn',worn||s.hull<s.armor*.36);
   textAt('autoguns',fx.hasPin()?'T / Gun lock':auto?'T / Auto gun':'T / Cannon');
   textAt('follow',fx.free()?'H / Follow':'H / Ship');
@@ -382,7 +382,7 @@ function step(){
       if(j===4?s.charge<1:s[slot[4]]>0){barrage&=~bit;continue}
       cycleIndex=(j+1)%5;barrage&=~bit;bits|=2056|bit;point=mark;spacing=.56;break;
     }
-  }else if((auto||fx.hasPin())&&!designate&&!spacing&&!s.salvos&&!s.salvoLeft&&!s.windup&&s.lock&&s.cannon<=0&&!barrage&&!hold)bits|=16;
+  }else if(((auto&&!s.quiet)||fx.hasPin())&&!designate&&!spacing&&!s.salvos&&!s.salvoLeft&&!s.windup&&s.lock&&s.cannon<=0&&!barrage&&!hold)bits|=16;
   const [tx,ty]=point||(aim?fx.screen(aim.x,aim.y):[s.x+500,s.y]);
   designate=null;tapped=null;
   fx.fireControl(1/60);fx.beforeDamage();core.tick(dx,dy,tx,ty,bits);fx.afterDamage();fire=0;
@@ -415,8 +415,10 @@ function frame(now){
     if(v>=1)begin();
   }
   if(mode==='battle'){
+    if(intro){introTick(dt);requestAnimationFrame(frame);return}
     accum+=dt;
     while(accum>=1/60&&mode==='battle'){step();accum-=1/60}
+    if(mode==='battle')bridgeTick(dt);
     if(edge&&!dragMap&&!pivot&&!focus&&!pressed.has('Space'))fx.pan(edge.x*dt,edge.y*dt);
     if(s.elapsed+s.transit>=radioEnd)$('radio').hidden=true;
     refresh();fx.fight(dt,focus,aim,stick,1,targeting);
@@ -424,7 +426,7 @@ function frame(now){
     endDelay-=dt;fx.fight(dt,false,null,null);
     if(endDelay<=0){
       if(s.phase===2){
-        choice=mods.findIndex((_,i)=>!(s.modules&(1<<i)));route=s.route||1;
+        choice=refitDefault();route=s.route||1;
         refit();
       }else {activeRun=false;sfx.play(s.phase===4?'victory':'defeat');results()}
     }
@@ -445,10 +447,17 @@ function act(key,b){
   audioStart();
   if(key!=='back')sfx.play('select');
   const v=Number(b?.dataset.value);
+  if(key.startsWith('learn-')&&academyAction(key,v))return;
   if(key.startsWith('eng-')&&engineerAction(key,v))return;
   switch(key){
+    case 'plan':planning=!planning;launchPanel();break;
+    case 'academy':if(!activeRun){resumePage=page;academy()}break;
+    case 'endLesson':endLesson();break;
+    case 'skipIntro':stopIntro();break;
+    case 'quickRepair':quickRepair();break;
+    case 'retry':activeRun=false;auto=prefs.difficulty===0;resumePage='';map(current);break;
     case 'profiles':profileMenu();break;
-    case 'pilot':changePilot(v);break;
+    case 'pilot':changePilot(v);if(!page){if(checkpoint)continueFlight();else act('start')}break;
     case 'rename':pilotEdit(v);break;
     case 'create':changePilot(editingPilot,$('callsign').value);break;
     case 'resetPilot':
@@ -461,16 +470,16 @@ function act(key,b){
     case 'continue':continueFlight();break;
     case 'saveHome':saveReturn();break;
     case 'abandon':checkpoint=null;save();activeRun=false;resumePage='';screen('home');break;
-    case 'start':activeRun=false;auto=false;operation=0;packageIndex=0;resumePage='';map();break;
+    case 'start':activeRun=false;auto=prefs.difficulty===0;operation=0;strain=0;packageIndex=0;resumePage='';map();break;
     case 'home':activeRun=false;resumePage='';screen('home');break;
     case 'return':if(activeRun)leave();else screen('home');break;
     case 'tactics':openTactical();break;
     case 'bomb':if(mode==='battle'&&!s.bomb){targeting=!targeting;paint=focus=false}break;
     case 'north':edge=null;fx.resetAngle();break;
     case 'follow':edge=null;fx.follow();break;
-    case 'deploy':if(mode==='overview')deploy();else if(mode==='map')briefing();break;
+    case 'deploy':if(mode==='overview')deploy();else if(mode==='map'){if(planning)briefing();else act('launch')};break;
     case 'launch':
-      if(mode==='map'&&page==='brief'){
+      if(mode==='map'&&(page==='brief'||!page)){
         if(!activeRun&&checkpoint)dialog('replace','Saved campaign','Replace current flight?', '<p>Your saved mission will be replaced. Your fleet, credits and captain rank stay with this pilot.</p>'+cmd('replace','Launch new campaign','play',true)+cmd('continue','Continue saved flight','go'),'',true);
         else deploy();
       }break;
@@ -505,6 +514,9 @@ function act(key,b){
     case 'quit':leave();break;
     case 'cancel':if(mode==='map')screen('map');else pauseMenu();break;
     case 'option':
+      if(b.dataset.key==='difficulty'&&!activeRun)auto=v===0;
+      if(b.dataset.key==='tutorial'&&v){lesson=0;lessonDelay=0;lessonClick=false}
+      if(b.dataset.key==='voice'&&!v)stopRadio();
       prefs[b.dataset.key]=b.dataset.key==='motion'?!!v:v;save();
       if(b.dataset.key==='resolution')resize();
       if(page==='dock')dock();else {settings();if(mode==='map')pick(current)}
@@ -551,6 +563,7 @@ function arm(bit){
   fire|=bit;
 }
 document.addEventListener('keydown',e=>{
+  if(intro){if(!e.repeat&&['Escape','Enter','Space'].includes(e.code)){e.preventDefault();stopIntro()}return}
   if(!ready&&e.code==='Enter')early=['start',null];
   if(!ready||e.metaKey||e.ctrlKey||e.altKey)return;
   const key=e.code;
@@ -570,16 +583,18 @@ document.addEventListener('keydown',e=>{
     else if(mode==='map')act('return');
     return;
   }
+  if(page==='refit'&&key==='Enter'){act('next');return}
   if(page==='brief'&&key==='Enter'){act('launch');return}
   if(page==='engineering'&&mode==='pause'&&key==='KeyV'){back();return}
   if(page)return;
   if(key==='KeyG'&&(mode==='battle'||mode==='overview')){openTactical();return}
   if(key==='Enter'){
     if(mode==='battle'&&s.quiet){fire|=8192;return}
-    if(mode==='home')act(checkpoint?'continue':'start');else if(mode==='map'||mode==='overview')act('deploy');else if(mode==='dive')skip=1;
+    if(mode==='home')act('start');else if(mode==='map'||mode==='overview')act('deploy');else if(mode==='dive')skip=1;
     return;
   }
   if(mode==='battle'){
+    if(key==='KeyK'){quickRepair();return}
     const control={KeyH:'follow',KeyT:'autoguns',KeyV:'damage',Equal:'zoomIn',NumpadAdd:'zoomIn',Minus:'zoomOut',NumpadSubtract:'zoomOut',Digit0:'north'};
     if(control[key]){act(control[key]);return}
     if(key==='KeyL'){fx.clearMark();tip('Target released');return}
@@ -627,7 +642,7 @@ document.addEventListener('pointerdown',e=>{
     if(paint){mark=fx.screen(x,y);barrage=117;paint=focus=false;aim={x,y,id:e.pointerId};return}
     if(targeting){designate=fx.strikePoint(x,y);fire|=1024;targeting=false;focus=false;return}
     if(e.pointerType==='touch'&&x<640){stick={x,y,ox:x,oy:y,id:e.pointerId}}
-    else {aim={x,y,id:e.pointerId};tapped=aim;focus=true}
+    else {aim={x,y,id:e.pointerId};tapped=aim;focus=true;if(lesson===1)lessonClick=true}
   }
 });
 canvas.addEventListener('pointermove',e=>{

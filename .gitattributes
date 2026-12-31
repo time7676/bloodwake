@@ -5,3 +5,5 @@
 *.css text eol=lf
 *.html text eol=lf
 *.dem binary
+
+Bloodwake.html linguist-generated=true

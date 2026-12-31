@@ -1,0 +1,63 @@
+#panel.refit{width:60rem;padding:1.55rem 2rem 1.85rem}
+#panel.refit .tag{letter-spacing:.09em;margin-bottom:.4rem}
+#panel.refit #heading{margin-bottom:.3rem;font-size:2.52rem}
+#panel.refit #heading:after{content:"艦艇改修";display:inline-block;vertical-align:.26em;font:900 .98rem/1 var(--mincho);letter-spacing:.15em;margin-left:1.45rem;color:var(--signal-light);transform:scaleX(1.15)}
+.rfBank,.rfStep,.rfActions,.rfSummary,.rfApplied,.rfGauge>div:first-child{display:flex;align-items:center}
+.rfBank{position:absolute;right:2rem;top:2.25rem;gap:.55rem;color:var(--mint);font:600 1.65rem Head;letter-spacing:.035em}
+.rfBank i{width:1.28rem;height:1.28rem}
+.rfBank small,.rfStep small,.rfApplied span{color:#aec6d2;font:500 .86rem/1.26 Mono,monospace;letter-spacing:.035em;text-transform:uppercase}
+.rfBank small{padding-left:.8rem;margin-left:.26rem;border-left:1px solid var(--line)}
+.rfStory,.rfNote{color:#d7e2e6;font:500 1.03rem/1.3 Text,sans-serif}
+.rfStep{gap:.72rem;border-top:1px solid var(--line);padding:.84rem 0 .64rem;margin-top:1.03rem;font:600 1.25rem/1.28 Head,sans-serif;letter-spacing:.064em;text-transform:uppercase}
+.rfStep b{color:#ff956e;font:500 1rem Mono;letter-spacing:.07em}
+.rfStep small,.rfApplied span,.rfGauge strong{margin-left:auto}
+.rfOptions{display:grid;gap:.62rem;grid-auto-flow:column;grid-auto-columns:1fr}
+.rfOption{position:relative;min-width:0;display:flex;gap:.7rem;padding:1rem;text-align:left;border:1px solid #7191a36e;background:linear-gradient(110deg,#2438479e,#081725b8);clip-path:var(--plate);color:#e7f1f4}
+.rfOption strong{font:600 1.29rem/1 Head,sans-serif;letter-spacing:.045em}
+.rfOption small{display:block;color:#c4d4dc;font:500 1.02rem/1.22 Text,sans-serif;text-transform:none;letter-spacing:0;margin-top:.36rem}
+.rfOption em{position:absolute;left:1rem;top:.82rem;font:500 .76rem/1 Mono,monospace;letter-spacing:.044em;color:#9eedda}
+.rfOption:hover,.rfOption:focus-visible{border-color:#bbfbee;filter:brightness(1.2)}
+.rfOption[aria-pressed=true]{border-color:#7ef8d6;background:var(--scan),linear-gradient(127deg,#144442,#123039 75%,#0e2027);box-shadow:inset .17rem 0 #7af5dc}
+.rfOption[aria-pressed=true] small{color:#ebfbf7}
+.rfOption[aria-pressed=true] strong{color:#fff6e5}
+.rfCheck{width:1.14rem;height:1.14rem;position:absolute;top:.64rem;right:.72rem;display:grid;place-items:center;border:1px solid #82a0b370;background:#091522;clip-path:polygon(.16rem 0,100% 0,100% calc(100% - .16rem),calc(100% - .16rem) 100%,0 100%,0 .16rem)}
+.rfCheck i{width:.94rem;height:.94rem}
+.rfOption[aria-pressed=true] .rfCheck{color:#093b3d;background:#85f8da;border-color:#85f8da}
+.rfCheck path{stroke-width:3}
+.rfModule{flex-direction:column;gap:.65rem;padding-top:2rem}
+.rfDrawing{width:100%;height:3.15rem;color:#89babf;background:repeating-linear-gradient(90deg,#8ddfdb0d 0 1px,transparent 1px .87rem),repeating-linear-gradient(0deg,#8ddfdb0e 0 1px,transparent 1px .87rem)}
+.rfModule[aria-pressed=true] .rfDrawing{color:#a2ffea;filter:drop-shadow(0 0 .22rem #44e9c987)}
+.rfRoute{align-items:center;gap:1rem;padding-right:2.6rem}
+.rfRoute>i{width:2rem;height:2rem;color:var(--ice)}
+.rfRoute em{top:1.12rem;left:10rem}
+.rfApplied{margin-top:1rem;gap:.56rem;letter-spacing:.03em;color:var(--mint);font:600 1.15rem Head;text-transform:uppercase}
+.rfApplied i{width:1.17rem;height:1.17rem}
+.rfSummary{gap:2rem;padding:1.05rem 0;border-top:1px solid var(--line);margin-top:1.04rem}
+.rfGauge{flex:1}
+.rfGauge>div:first-child{color:#d7e7f4;gap:.55rem;font:600 1.08rem Head;letter-spacing:.06em;text-transform:uppercase}
+.rfGauge i{height:1rem;width:1rem;color:var(--ice)}
+.rfGauge strong{font:500 1rem Mono;color:var(--mint)}
+.rfMeter{height:.58rem;margin-top:.35rem;background:linear-gradient(90deg,#6f9fae var(--before),#8affdf var(--before) var(--after),#293e4a var(--after));mask-image:repeating-linear-gradient(90deg,#000 0 calc(4% - .12rem),transparent calc(4% - .12rem) 4%);transform:skewX(-16deg)}
+.rfNote{width:25rem;color:#c4d5df;font-size:1rem}
+#panel.refit .rfActions{display:grid;grid-template-columns:1fr 1.6fr;gap:.86rem}
+#panel.refit .cmd{height:3.17rem;margin:0}
+#panel.refit .cmd.primary{letter-spacing:.085em;font-size:1.2rem}
+@media (prefers-reduced-motion:no-preference){
+  .rfOption[aria-pressed=true] .rfCheck{animation:rfSelect .24s ease-out}
+  @keyframes rfSelect{from{transform:scale(.4);opacity:.6}}
+}
+@media(max-width:1000px) and (orientation:landscape),(max-height:1000px) and (orientation:portrait),(max-height:500px) and (orientation:landscape),(max-width:500px) and (orientation:portrait){
+  #panel.refit{width:81rem;padding:1.2rem 1.7rem 1.5rem}
+  #panel.refit .tag,.rfStep small,.rfBank small,.rfApplied span{font-size:1.04rem}
+  .rfStep,.rfOption strong{font-size:1.49rem}
+  .rfOption small,.rfStory,.rfNote{font-size:1.24rem}
+  .rfOption em{font-size:.96rem}
+  .rfRoute em{left:11rem}
+  .rfDrawing{height:2.84rem}
+  .rfNote{width:35rem}
+  .rfGauge>div:first-child,.rfGauge strong,.rfApplied{font-size:1.26rem}
+  .rfCheck{width:1.4rem;height:1.4rem}
+  .rfCheck i{width:1.24rem;height:1.24rem}
+  .rfStep,.rfSummary{margin-top:.8rem}
+  #panel.refit .rfActions .cmd{height:3.53rem;font-size:1.42rem}
+}

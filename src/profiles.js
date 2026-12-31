@@ -12,7 +12,7 @@ function pilotBook(){
         const data=JSON.parse(raw);
         if(!data?.fleet)throw Error();
         const prefs={};
-        for(const [key,max] of Object.entries({volume:100,music:100,frame:2,bus:2,difficulty:2,resolution:2,damageNumbers:1})){
+        for(const [key,max] of Object.entries({voice:1,tutorial:1,volume:100,music:100,frame:2,bus:2,difficulty:2,resolution:2,damageNumbers:1})){
           const value=data.prefs?.[key];
           if(Number.isInteger(value)&&value>=0&&value<=max)prefs[key]=value;
         }
@@ -50,10 +50,10 @@ function profileMenu(){
     const f=a?.fleet,run=a?.run;
     const label=a?.unreadable?'Unreadable save':fresh?'New player':pilotName(a.name,i);
     const detail=f?'LV. '+f.level+'   /   '+cash(f.credits)+' CR   /   '+(ships[f.selected]?.[1]||'Vanguard'):'';
-    const note=run?'Mission 0'+run.stage+'   /   '+(run.kind==='refit'?'Refit':run.kind==='map'?'Briefing':run.stage===1?ports[run.port]?.[1]:missions[run.stage-1]?.zone):f?'High score   '+format(f.best):fresh?'Create a pilot':'Use a different slot';
+    const note=run?'Resume  /  Mission 0'+run.stage+'   /   '+(run.kind==='refit'?'Refit':run.kind==='map'?'Briefing':run.stage===1?ports[run.port]?.[1]:missions[run.stage-1]?.zone):f?'High score   '+format(f.best):fresh?'Create a pilot':'Use a different slot';
     return `<div class="pilotCard${active?' current':''}"><button data-action="pilot" data-value="${i}" ${a?.unreadable?'disabled':''}><small>SLOT   0${i+1} ${active?' / ACTIVE':''}</small><b>${label}</b><span>${detail}</span><span>${note}</span></button>${f?'<button class="pilotEdit" data-action="rename" data-value="'+i+'">Rename</button>':''}</div>`;
   }).join('');
-  dialog('profiles','Pacific Guard  /  Pilot records','Save slots',cards+'<p class="pilotNote">'+(stored?'Local autosave every 5 seconds and at mission changes.':'Storage unavailable. Progress lasts until this window closes.')+'</p>'+cmd('back','Back','back'),'pilots');
+  dialog('profiles','Pacific Guard  /  Pilot records','Load game',cards+'<p class="pilotNote">'+(stored?'Local autosave every 5 seconds and at mission changes.':'Storage unavailable. Progress lasts until this window closes.')+'</p>'+cmd('back','Back','back'),'pilots');
 }
 function pilotEdit(id){
   editingPilot=id;
@@ -82,7 +82,7 @@ function saveFlight(kind){
   if(!activeRun)return;
   checkpoint={version:1,kind,stage:s.sector,port:portIndex,operation,escalation,strain,packageIndex,
     auto,battery,choice,route,earnings,sim:core.snapshot(),pose:fx.flightPose(),
-    city:kind==='battle'&&s.sector===1?fx.citySave():null};
+    bridge:bridgeSave(),city:kind==='battle'&&s.sector===1?fx.citySave():null};
   checkpointClock=0;save();
 }
 function continueFlight(){
@@ -93,6 +93,7 @@ function continueFlight(){
   setPort(q.port);current=s.sector-1;operation=q.operation;escalation=q.escalation;strain=q.strain;
   packageIndex=q.packageIndex;auto=q.auto;battery=q.battery;choice=q.choice;route=q.route;earnings=q.earnings;
   activeRun=true;checkpointClock=0;accum=0;way=null;alertEnd=0;resumePage='';spacing=0;cycleIndex=0;
+  resetBridge(q.bridge);
   if(q.kind==='map'){map(current);return}
   fx.reset();fx.poseLoad(q.pose);if(q.city)fx.cityLoad(q.city);
   screen(q.kind==='refit'?'end':'battle');fx.fight(0,false,null,null);

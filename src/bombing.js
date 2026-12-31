@@ -30,11 +30,13 @@ function smokeTexture() {
       const n = field(u*3,v*3)*.79 + field(u*7,v*7)*.42 + field(u*15,v*15)*.22 +
                 field(u*30,v*30)*.11 + field(u*55,v*55)*.065;
       const depth = .76-d+.53*n;
-      const alpha = unit(depth*5.2)*unit((1-d)*8);
+      const alpha = unit(depth*8.2)*unit((1-d)*8);
       if (!alpha) continue;
-      const ash = 56-16*y-9*x+58*n-18*depth;
+      const shade=56-16*y-9*x+58*n-18*depth;
+      const ash=.37*shade+13*Math.round(shade/20)-16*unit(1-depth*7);
       for (let frame=0; frame<steps; frame++) {
-        const age = frame/(steps-1), t = unit(1.18-age*1.84+.87*n+.53*depth+.22*y);
+        const age = frame/(steps-1), heat = unit(1.18-age*1.84+.87*n+.53*depth+.22*y);
+        const t=.42*heat+.145*Math.round(heat*4);
         const p = ((iy*steps+frame)*size+ix)*4;
         rgba[p]   = ash+5 + 232*unit(t*2.53);
         rgba[p+1] = ash + 51*t + 193*t*t*t;

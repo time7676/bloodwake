@@ -1,8 +1,35 @@
 # Bloodwake release backlog
 
-Bloodwake 1.0.0 runs on macOS, Windows and in a WebGL 2 browser. **CLEAR** means the feature exists and has passed the check in that row. The checks below cover one campaign across all platforms.
+[Game and downloads](README.md) · [Flight manual](GUIDE.md) · [Desktop checks](https://github.com/time7676/bloodwake/actions/workflows/desktop.yml)
 
-## Campaign and controls
+## 1.1.0 · What to try
+
+| Area | Player check |
+| --- | --- |
+| First launch | Select **Start game → Launch mission** and follow the tutorial. Use **Mission setup** to choose a different city, opponent or supply package. |
+| Getting back into battle | Pause and choose **Save & return**. Select **Load game** and the pilot marked **Resume**. Try **Retry** after a defeat. |
+| Radio and introductions | Listen for Lt. Kurose’s Japanese calls and read the English captions. Check the voice and tutorial settings. Skip a boss introduction by clicking or pressing Enter, Space or Esc. |
+| Damage control | Watch **District damage** separately from hull. Interrupt a district strike with a railgun. Press **K** to spend a kit for up to 165 hull or **V** to pause and repair a station. |
+| First watch | Compare Cadet and Standard with Veteran. Look for a later first wave, fewer simultaneous attackers and faster shield recovery on the first two difficulties. |
+| Permanent upgrades | Open **Upgrades** before a run. Train Fortification, reinforce the hull and upgrade the cannon. Check the projected stats and local save. Open **Full shipyard** for other choices. |
+| Field refits | After city defense, choose a free module and a route. Check the hull preview and recommended choices. Save and resume the refit, then continue to Pacific Arc. |
+| City and orbit | Look for painted cloud banks, wind, blast smoke and different weapon trails. Fly past the orbital dock, stations and debris at sunrise. Check target visibility against both backgrounds. |
+
+### 1.1.0 checks completed during development
+
+- [x] **CLEAR** Chrome and WebKit resumed a 1.0.0 Standard battle in 1.1.0. Ship, city damage, camera and shots survived the update and a second save and reload.
+- [x] **CLEAR** Chrome and WebKit preserved all three pilots, the current refit and the route into orbit. The simulation snapshot stayed frozen during the Ash Titan introduction.
+- [x] **CLEAR** All 52 Blood tests passed, including opening-wave timing, escort limits, shield recovery, route repairs and required warp arrivals.
+- [x] **CLEAR** In the integrated build, Chrome followed **Start game → Upgrades → Full shipyard**, returned to Earth, launched from the briefing and resumed the saved battle from **Load game**. The pilot kept all three starter upgrades.
+- [x] **CLEAR** Chrome and WebKit both disabled the tutorial and voice, skipped the opening contact and tested a damaged Vanguard. With 800 of 1,100 hull, **K** restored 165 and the on-screen repair button restored the remaining 135. Pressing **K** at full hull kept the last kit.
+- [x] **CLEAR** Chrome and WebKit both ran the city battle effects test through 198 rendered frames without browser or shader errors. Compared matched frames for muzzle flashes, projectiles, rail impacts, smoke and clouds.
+- [x] **CLEAR** In isolated Chrome and WebKit tests, the guided upgrade screen spent the starter point and 600 CR, showed the shortfall for the next purchase and retained the ranks after reload. A funded test pilot completed the remaining 49 upgrades. The shipyard damage and hull estimates matched after purchase.
+
+## 1.0.0 · Original release checks
+
+The checks below describe the [original release](https://github.com/time7676/bloodwake/releases/tag/v1.0.0). **CLEAR** records a feature and its test result for that version.
+
+### Campaign and controls
 
 - [x] **CLEAR** · Blood simulation. 47 tests cover combat, orders, mission outcomes, refits and captain progression. Check and lint pass.
 - [x] **CLEAR** · Three linked stages with briefings, supply selection, objectives, losses, victory, reward settlement and route choices. A Standard run with Overdrive won all three stages and retained the victory and 3,618 CR after reload. A separate Standard run lost at the Rift.
@@ -17,7 +44,7 @@ Bloodwake 1.0.0 runs on macOS, Windows and in a WebGL 2 browser. **CLEAR** means
 - [x] **CLEAR** · Eight archive entries connect the pilot, Pacific Guard, Helix, Sounders, relay history, evacuation and final gate. Mission radio uses a dedicated part of the HUD.
 - [x] **CLEAR** · Verified three pilot slots, new players, manual saves, five-second autosaves, active shots, free camera, refit recovery, old saves and corrupt-slot isolation in Chromium and WebKit. Transient smoke, sparks and sounds restart after loading.
 
-## Art, scale and sound
+### Art, scale and sound
 
 - [x] **CLEAR** · Reviewed the official store listing, trailer, development logs and supplied visual references. The ships, characters and story use original designs.
 - [x] **CLEAR** · Dark rotating Earth with real surface relief, moving cloud shells, night lights, deployment markers, map scale and live activity in tactical view. Verified zoom, rotation and camera descent.
@@ -30,7 +57,7 @@ Bloodwake 1.0.0 runs on macOS, Windows and in a WebGL 2 browser. **CLEAR** means
 - [x] **CLEAR** · Compact mecha interface, Japanese lettering, status bars, animated hologram schematics, portrait and radio panel. Measured the radio against the navigation controls.
 - [x] **CLEAR** · Original music, synthesized battle effects, weather, mute and separate volume controls. Captured stereo gameplay audio and measured the mix for clipping.
 
-## Scope and release
+### Scope and release
 
 - [x] **CLEAR** · Buildings, trees, elevated routes, bridges and riverboats take damage. Verified collapses, burning and sinking, traffic removal, reset and saved damage in Chrome and WebKit. Road surfaces remain part of the terrain. Cars react in groups on damaged sections.
 - [x] **CLEAR** · Live descent from Earth to the selected city. The camera blends a spinning globe into streamed terrain through clouds. The spherical map and battle use separate levels of detail and local collision geometry.

@@ -6,9 +6,9 @@ Big shout-out to **benkimchi**, the dev behind DREADNOUGHT TARTARUS. This game i
 
 If this looks like your kind of game and you want to experience the real thing, **[please wishlist DREADNOUGHT TARTARUS on Steam](https://store.steampowered.com/app/4175180/DREADNOUGHT_TARTARUS/)**.
 
-**[Download the full game](https://github.com/time7676/bloodwake/releases/latest)** · [Launch announcement](https://github.com/time7676/bloodwake/releases/tag/v1.0.0) · [48 seconds of gameplay with sound](https://github.com/time7676/bloodwake/releases/latest/download/Bloodwake-Gameplay.mp4)
+**[Download the full game](https://github.com/time7676/bloodwake/releases/latest)** · [What’s new in 1.1.0](https://github.com/time7676/bloodwake/releases/tag/v1.1.0) · [48-second gameplay reel with sound · v1.0](https://github.com/time7676/bloodwake/releases/download/v1.0.0/Bloodwake-Gameplay.mp4)
 
-![In-game footage of a dreadnought firing missiles and a railgun at the Ash Titan over Tokyo Bay](docs/first-salvo.webp)
+![Bloodwake v1.0 gameplay. A dreadnought fires missiles and a railgun at the Ash Titan over Tokyo Bay.](docs/first-salvo.webp)
 
 I also wanted to see how far I could get building a game with the [Blood programming language](https://blood-lang.org/) in under eight hours.
 
@@ -27,15 +27,33 @@ Just download it. You don't need to install Blood or build anything.
 
 Every download runs the same full game offline. The Mac apps aren't notarized and the Windows app is unsigned, so you may see a warning. The HTML file is handy if your machine blocks the app.
 
-There are three pilot slots and the game autosaves every five seconds in battle. Saves stay local to the app or browser you play in.
+There are three pilot slots. The game autosaves every five seconds in battle. Saves stay local to the app or browser you play in. Choose **Load game** and pick your pilot to get back into the fight.
+
+## First flight
+
+Choose **Start game → Launch mission**. New pilots start on **Cadet** with the cannon on auto. The tutorial walks you through the fight. If you want to choose a different city, enemy or supply package, open **Mission setup** first.
+
+- Fly with **WASD** or press **C** to circle the kaiju. Press **2**, aim at it and click to fire guided missiles.
+- Watch **District damage**. When the Titan charges a district strike, press **5** and click the Titan. A railgun hit stops the attack. Keep your bombs away from the buildings.
+- Press **E** to block a hit or **K** to spend a repair kit for up to **165 hull**. Want to fire everything? Point at the target and press **Space**.
+
+If you want a little extra armor before you go, open **Upgrades** on Earth. Try **Fortification → Hull → Cannon**. Your first skill point and 600 starting credits cover all three.
+
+## What changed in 1.1.0?
+
+Lt. Kurose now calls out threats in Japanese, with English captions. You can skip the boss introductions, turn off the tutorial and go straight into battle. On First watch, Cadet and Standard give you more time to deal with the first district strike before reinforcements arrive.
+
+Look for the sunrise over Earth in Pacific Arc. As you fly, nearby wreckage slips past the stations in the distance. Back in the city, wind streaks cross the clouds and each weapon has its own burst, trail and impact. Between battles, the field refit shows how much hull you’ll take into the next fight.
+
+[Read the flight manual](GUIDE.md) for controls, difficulty settings and upgrade paths.
 
 ## What can you do?
 
-| Pick your city on Earth | Interrupt a kaiju attack over Tokyo Bay |
+| Pick your city on Earth | Fight a kaiju over Tokyo Bay |
 | --- | --- |
-| ![Earth with the Tokyo Bay, Pacific Arc and Sunda Rift mission markers](docs/earth.jpg) | ![Vanguard stops the Ash Titan's district strike with its railgun](docs/battle.jpg) |
+| ![Earth with the Tokyo Bay, Pacific Arc and Sunda Rift mission markers](docs/earth.jpg) | ![Vanguard fires a barrage at Ash Titan over Tokyo](docs/battle.jpg) |
 | **Protect the evacuation in low orbit** | **Take your ship back to HQ** |
-| ![Missiles crossing the Pacific Arc convoy route above Earth](docs/orbit.jpg) | ![A docked flagship and maintenance crew at Yokosuka HQ](docs/dock.jpg) |
+| ![Vanguard fires between stations along the Pacific Arc at sunrise](docs/orbit.jpg) | ![A docked flagship and maintenance crew at Yokosuka HQ](docs/dock.jpg) |
 
 - Defend one of eight cities, from Tokyo to Jakarta to Rio. Fight a kaiju, a corporate fleet, or both. Your own bombs can flatten buildings too.
 - Fly around the target. Let the cannons fire while you aim missiles, torpedoes and the railgun. Hit an exposed core and you can take a ship down in one shot.
@@ -43,19 +61,13 @@ There are three pilot slots and the game autosaves every five seconds in battle.
 - Start with Vanguard and work your way up to six flagships. Upgrade individual weapons, unlock captain skills and bring up to three escort ships into the next fight.
 - Get the evacuation through orbit and close the Sunda Rift. Clear it to unlock a harder run.
 
-## First flight
-
-Try **Start campaign → Tokyo Bay → Mission briefing → Kaiju → Overdrive → Launch mission**.
-
-Fly with **WASD**. Press **C** to circle the kaiju. Pick a weapon with **1–5**, aim and click. When the Titan starts charging a district strike, hit it with **5** and a click. If you just want to see what the whole ship can do, point at the target and press **Space**.
-
 ## What I used
 
 | Job | Tools and references |
 | --- | --- |
 | Combat, AI and progression | [Blood](https://blood-lang.org/) 0.0.28, [WebAssembly](https://webassembly.org/), LLVM wasm-ld from [WASI SDK](https://github.com/WebAssembly/wasi-sdk) |
 | 3D world, effects and cockpit | [Three.js](https://threejs.org/), WebGL 2, JavaScript, HTML, CSS, Canvas 2D and Web Audio |
-| Development and artwork | [Codex](https://openai.com/codex/) with parallel agents, OpenAI image generation for concept art and the radio portrait, Sound for the original music |
+| Development and artwork | [Codex](https://openai.com/codex/) with parallel agents, OpenAI image generation for concept art and the radio portrait, Sound for the original music and Lt. Kurose’s Japanese voice |
 | Earth and terrain | [NASA Blue Marble](https://science.nasa.gov/earth/earth-observatory/the-blue-marble-true-color-global-imagery-at-1km-resolution/), [night lights](https://science.nasa.gov/earth/earth-observatory/earth-at-night/maps/), [Mapzen Terrain Tiles](https://registry.opendata.aws/terrain-tiles/), Python, NumPy and Pillow |
 | Desktop apps | [Node.js](https://nodejs.org/), npm, [Electron](https://www.electronjs.org/), Electron Packager, macOS codesign and ZIP |
 | Testing and release | Blood tests, [Playwright](https://playwright.dev/), Chrome, Chromium, WebKit, SwiftShader, Rosetta, Git, GitHub CLI and GitHub Actions |

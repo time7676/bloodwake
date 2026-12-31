@@ -292,11 +292,18 @@ pub fn refit(mut s: Flagship, mut enemies: [Alien], mut shots: [Shell], module_i
     }
     if s.sector == 1 { s.route = path }
     if s.sector == 2 && s.route == 2 { s.damage *= 1.25 }
-    let recovery: f32 = if s.sector == 2 && s.route == 1 { 500.0 } else { 220.0 }
+    let recovery: f32 = if s.sector == 2 && s.route == 1 { 500.0 }
+        else { match assistance(s) { 2 => 410.0, 1 => 300.0, _ => 220.0 } }
     s.hull = std.f32.min(s.armor, s.hull + recovery)
     s.sector += 1
     reset_zone(mut s, mut enemies, mut shots)
     1
+}
+
+// Higher command tiers keep their original combat tempo, even on a return to the city.
+priv fn assistance(s: Flagship) -> u32 {
+    if s.escalation > 0 || s.difficulty >= 2 { return 0 }
+    if s.difficulty == 0 { 2 } else { 1 }
 }
 
 priv fn steer(mut s: Flagship, dt: f32, dx: f32, dy: f32) {
@@ -320,7 +327,10 @@ priv fn steer(mut s: Flagship, dt: f32, dx: f32, dy: f32) {
     s.pulse = std.f32.max(0.0, s.pulse - dt)
     s.immune = std.f32.max(0.0, s.immune - dt)
     s.repair = std.f32.max(0.0, s.repair - dt)
-    if s.repair == 0.0 { s.shield = std.f32.min(s.capacity, s.shield + 13.0 * dt) }
+    if s.repair == 0.0 && s.shield < s.capacity {
+        let recharge: f32 = match assistance(s) { 2 => 19.0, 1 => 16.0, _ => 13.0 }
+        s.shield = std.f32.min(s.capacity, s.shield + recharge * dt)
+    }
     s.charge = std.f32.min(1.0, s.charge + dt * 0.068 / cycle(s, 5))
     s.elapsed += dt
 }

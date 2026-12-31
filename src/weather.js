@@ -175,14 +175,76 @@ function makeWeather(T,district){
         }
         float alpha=1.-transmittance;
         float exposure=light/max(.001,alpha);
+        exposure=mix(exposure,.25*floor(4.*exposure+.5),.44);
         vec3 tint=mix(vec3(.189,.246,.336),vec3(.498,.59,.684),smoothstep(.065,.725,exposure));
         tint=mix(tint,vec3(.982,.959,.921),smoothstep(.547,.975,exposure));
-        gl_FragColor=vec4(tint,alpha*coverage*.718);
+        gl_FragColor=vec4(tint,alpha*coverage*.57);
       }`
   }),169);
   bank.name='Rain clouds';bank.frustumCulled=false;bank.renderOrder=-7;
   const matrix=new T.Matrix4(),density=new T.Color();
   bank.setColorAt(0,density);district.add(bank);
+  // Silver edges, soft bases and stepped shadows are painted once. Each bank keeps
+  // its own position under the ship as the camera pans and rotates.
+  function cloudSheet(){
+    const paper=document.createElement('canvas');
+    paper.width=1536;paper.height=384;
+    const c=paper.getContext('2d');
+    const lobe=new Path2D('M-110 36Q-126 3 -99 -10Q-101 -34 -73 -38Q-62 -68 -39 -58Q-15 -92 17 -61Q48 -70 56 -47Q83 -46 81 -21Q115 -16 111 18Q108 39 82 43Q53 58 25 49Q-1 62 -32 49Q-53 59 -71 49Q-93 52 -110 36');
+    const top=new Path2D('M-109 15Q-116 -3 -94 -8Q-99 -32 -72 -35Q-58 -66 -35 -50Q-19 -87 16 -57Q45 -69 53 -43Q81 -43 76 -19Q107 -17 106 10Q96 -3 74 2Q56 -19 40 -9Q22 -22 -3 -12Q-25 -33 -54 -15Q-78 -19 -85 0Q-98 -1 -109 15');
+    const ice=new Path2D('M-86 -26Q-78 -36 -69 -33Q-62 -59 -40 -51Q-20 -83 12 -59Q43 -68 51 -44Q28 -53 19 -35Q11 -51 -19 -34Q-36 -42 -44 -30Q-55 -39 -69 -25Q-79 -32 -86 -26M62 -38Q85 -30 75 -14Q97 -19 101 -1Q89 -14 67 -8Q74 -24 62 -38');
+    const glint=new Path2D('M-58 -45Q-50 -53 -37 -50Q-20 -79 10 -59Q23 -64 35 -58Q23 -60 12 -53Q-13 -68 -30 -52Q-21 -55 -16 -51Q-26 -52 -35 -44Q-43 -49 -58 -45M-89 -17Q-91 -36 -71 -31Q-84 -29 -89 -17');
+    const twist=new Path2D('M-88 25Q-66 15 -59 26Q-48 8 -29 16Q-39 6 -55 10Q-41 1 -22 10Q-8 -1 8 5Q26 -10 41 1Q21 -4 13 12Q39 7 48 20Q65 9 82 18Q54 19 48 31Q21 16 -1 29Q-34 19 -47 34Q-73 23 -88 25');
+    const stream=new Path2D('M-361 54Q-292 20 -189 31L-243 29Q-163 2 -56 22Q-117 21 -166 38L-139 29Q-284 37 -361 54 M-272 71Q-197 49 -134 56Q-229 60 -272 71 M43 65Q161 29 252 35L220 39Q290 33 366 51Q298 42 216 46L253 40Q151 53 43 65 M144 16Q207 2 258 16Q216 9 144 16');
+    for(let k=0;k<2;k++){
+      c.save();c.translate(384+768*k,198);
+      c.fillStyle='#afbfd3';c.fill(stream);
+      const masses=k?[[119,-14,1.47],[-21,-54,1.39],[-140,-10,.96],[-211,20,.79],[37,12,1.07],[235,32,.62]]:[[18,-28,1.86],[153,13,1.08],[-129,9,1.21],[14,32,.87],[-229,31,.68],[226,39,.58]];
+      for(const [x,y,d] of masses){
+        c.save();c.translate(x,y);c.scale(d,d);
+        for(const [p,tint] of [[lobe,'#526781'],[top,'#97afc8'],[ice,'#dbe3ee'],[twist,'#768ca7'],[glint,'#fff8e8']]){
+          c.fillStyle=tint;c.fill(p);
+        }
+        c.restore();
+      }
+      c.translate(-2,12);c.scale(-.93,.89);c.fillStyle='#eaf4ff';c.fill(stream);
+      c.restore();
+    }
+    c.globalCompositeOperation='destination-in';
+    const fade=c.createLinearGradient(0,130,0,298);
+    fade.addColorStop(0,'#fff');fade.addColorStop(.71,'#ffffffb8');fade.addColorStop(1,'#ffffff00');
+    c.fillStyle=fade;c.fillRect(0,0,1536,384);
+    return new T.CanvasTexture(paper);
+  }
+  const caps=new T.InstancedMesh(new T.PlaneGeometry(),new T.ShaderMaterial({
+    uniforms:{...uniforms,atlas:{value:cloudSheet()}},transparent:true,depthWrite:false,depthTest:true,toneMapped:false,
+    vertexShader:`
+      varying vec2 tc;
+      varying float weight;
+      uniform float wind,coverage;
+      void main(){
+        vec4 mv=viewMatrix*modelMatrix*vec4(instanceMatrix[3].xyz,1.);
+        float spin=instanceColor.b*6.28;
+        float pulse=sin(wind*.31+spin);
+        vec2 size=vec2(instanceMatrix[0].x,instanceMatrix[1].y);
+        mv.xy+=position.xy*size*vec2(1.+pulse*.038,1.+.09*pulse);
+        mv.y+=size.y*(.14+.13*pulse)*position.x*cos(spin*3.);
+        float h=uv.y+.052*uv.y*sin(uv.x*9.+spin*6.+wind*.23);
+        tc=vec2(((spin>3.14?1.-uv.x:uv.x)+instanceColor.g)*.5,clamp(h,0.,1.));
+        weight=coverage*instanceColor.r*(1.+pulse*.15);
+        gl_Position=projectionMatrix*mv;
+      }`,
+    fragmentShader:`
+      varying vec2 tc;
+      varying float weight;
+      uniform sampler2D atlas;
+      void main(){
+        vec4 tint=texture2D(atlas,tc);
+        gl_FragColor=vec4(tint.rgb,tint.a*weight);
+      }`
+  }),169);
+  caps.name='Painted cloud crests';caps.frustumCulled=false;caps.renderOrder=-6;
+  caps.setColorAt(0,density);district.add(caps);
   const precipitation=new T.InstancedBufferGeometry(),strip=new T.PlaneGeometry(1,1);
   precipitation.setIndex(strip.index);precipitation.setAttribute('position',strip.attributes.position);
   const drops=3900;
@@ -198,23 +260,23 @@ function makeWeather(T,district){
       varying float alpha;
       varying vec2 off;
       void main(){
-        bool gust=seeds.a<.019;
+        bool gust=seeds.a<.016;
         float speed=.85+seeds.b*.36;
         float phase=fract(seeds.z+wind*speed*(gust?.57:1.21));
         float height=gust?65.+seeds.b*380.:910.*(1.-phase);
         vec2 drift=flow*(gust?2.:1.);
-        drift+=gust?vec2(430.,-184.)*phase:vec2(194.,-91.)*(phase-.5);
+        drift+=gust?vec2(870.,-371.)*phase:vec2(194.,-91.)*(phase-.5);
         vec2 d=mod(seeds.xy*4300.+drift-eye.xz+2150.,4300.)-2150.;
         vec3 p=vec3(eye.x+d.x,height,eye.z+d.y);
         vec3 dir=gust?vec3(.919,.06*sin(wind+seeds.b*50.),-.39):vec3(.241,-1.,-.113);
         vec3 along=(viewMatrix*vec4(dir,0.)).xyz;
         vec2 perp=normalize(vec2(along.y,-along.x));
         vec4 mv=viewMatrix*vec4(p,1.);
-        mv.xyz+=position.y*along*(gust?128.+83.*seeds.b:26.+33.*seeds.a);
-        mv.xy+=perp*position.x*(gust?2.54:1.45+seeds.b*.97);
+        mv.xyz+=position.y*along*(gust?195.+263.*seeds.b:26.+33.*seeds.a);
+        mv.xy+=perp*position.x*(gust?31.:1.45+seeds.b*.97);
         float fade=smoothstep(0.,.15,phase)*(1.-smoothstep(.84,1.,phase));
-        alpha=(1.-smoothstep(1740.,2150.,length(d)))*fade*strength*(gust?.25:.12+.31*seeds.a);
-        off=position.xy*2.;
+        alpha=(1.-smoothstep(1740.,2150.,length(d)))*fade*strength*(gust?.35:.12+.31*seeds.a);
+        off=position.xy*2.;if(gust)off.y+=4.;
         gl_Position=projectionMatrix*mv;
       }`,
     fragmentShader:`
@@ -222,6 +284,15 @@ function makeWeather(T,district){
       varying vec2 off;
       void main(){
         float opacity=(1.-abs(off.x))*(1.-abs(off.y));
+        if(off.y>2.){
+          float t=off.y-4.;
+          float k=1.-t*t;
+          float d=off.x-.39*k;
+          float line=1.-smoothstep(.042*k,.19,abs(d));
+          float h=abs(d+.47-.19*t*t);
+          float split=(1.-smoothstep(.012,.14,h))*smoothstep(.03,.74,t+.39);
+          opacity=(line+.72*split)*k;
+        }
         gl_FragColor=vec4(.76,.89,1.,alpha*opacity);
       }`
   }));
@@ -237,7 +308,7 @@ function makeWeather(T,district){
     const sx=830,sz=683;
     const cx=Math.round((center.x-flow.value.x)/sx),cz=Math.round((center.z-flow.value.y)/sz);
     const span=Math.min(6,Math.ceil((1630/camera.zoom+500)/sz));
-    bank.count=0;
+    caps.count=bank.count=0;
     for(let u=cx-span;u<=cx+span;u++)for(let v=cz-span;v<=cz+span;v++){
       const seed=(u*1597+v*5737)&65535;
       const px=u*sx+(lattice[seed]-.5)*.62*sx+flow.value.x;
@@ -248,7 +319,15 @@ function makeWeather(T,district){
       matrix.setPosition(px,119+j*61,pz);
       bank.setMatrixAt(bank.count,matrix);
       bank.setColorAt(bank.count++,density.setRGB(.53+f*.51,0,0));
+      if(f>.65){
+        const width=526+f*392+178*lattice[seed^389];
+        matrix.makeScale(width,width*(.26+j*.19),1);
+        matrix.setPosition(px+96*(j-.5),138+91*j,pz);
+        caps.setMatrixAt(caps.count,matrix);
+        caps.setColorAt(caps.count++,density.setRGB(.22+.34*(f-.61),lattice[seed^151]>.5?1:0,j));
+      }
     }
+    caps.instanceMatrix.needsUpdate=true;caps.instanceColor.needsUpdate=true;
     bank.instanceMatrix.needsUpdate=true;bank.instanceColor.needsUpdate=true;
   }
   return {update};

@@ -1,0 +1,150 @@
+let planning=false,intro=null;
+const registry=['PG-01','PG-08','PG-12','PG-17','PG-24','PG-31'];
+function launchPanel(){
+  const ship=activeRun?s.ship:p.selected;
+  $('mapUI').classList.toggle('simple',!planning);
+  button('academy').hidden=activeRun;
+  textAt('firstWatch',registry[ship]+'   /   '+ships[ship][1]+'     ·     '+playerName);
+  textAt('planText',planning?'Quick launch':'Mission setup');
+  textAt('mapObjective',!planning&&!current?
+    ['Stop '+strainNames[strain],'Destroy Red Crown','Destroy '+strainNames[strain]+' and the cruiser'][operation]+' before '+theaterLimits[prefs.difficulty].city+' buildings fall. Save the ferries.':missions[current].objective);
+  button('deploy').innerHTML=badge('play')+(planning?'Mission briefing':'Launch mission')+badge('go');
+  paintIcons(button('deploy'));
+  fx.prime(current+1,ship,operation);
+}
+const voiceStarts=[0,4,7.7,11.54,15.22,18.86,22.65,26.77,30.20,33.68,37.31,41.27,45,48.8,52.27,56,59.9,63.8];
+const voiceEnds=[3.2,6.8,10.5,14.2,18.47,22.08,25.86,29.54,32.78,36,39.88,44.1,48.18,51.46,55.26,59.25,63.07,66.35];
+let voiceFile,voiceNode,voiceGeneration=0;
+function stopRadio(){
+  voiceGeneration++;
+  if(voiceNode){voiceNode.stop();voiceNode=null}
+}
+async function radioVoice(i){
+  stopRadio();
+  const ctx=sfx.context(),token=voiceGeneration;
+  if(!prefs.voice||prefs.mute||!prefs.volume||!ctx)return;
+  try{
+    voiceFile??=ctx.decodeAudioData(Uint8Array.from(atob('INLINE(comms.mp3)'),ch=>ch.charCodeAt(0)).buffer);
+    const data=await voiceFile;
+    if(token!==voiceGeneration)return;
+    const gain=ctx.createGain();
+    gain.gain.value=prefs.volume/100;
+    gain.connect(ctx.destination);
+    const line=ctx.createBufferSource();
+    line.buffer=data;line.connect(gain);
+    line.onended=()=>{gain.disconnect();if(voiceNode===line)voiceNode=null};
+    line.start(0,voiceStarts[i],voiceEnds[i]-voiceStarts[i]);
+    voiceNode=line;
+  }catch{voiceFile=null}
+}
+let seen=0,lesson=0,lessonDelay=0,lessonClick=false,alarmAt=0,nextCall=0,readiness=0,warned=false;
+function bridgeSave(){return {seen,lesson,warned}}
+function resetBridge(data){
+  seen=data?.seen|0;lesson=data?.lesson|0;warned=!!data?.warned;
+  lessonDelay=0;lessonClick=false;alarmAt=0;nextCall=7;readiness=0;
+  radioEnd=-1;$('radio').hidden=true;
+}
+function endLesson(){
+  lesson=4;prefs.tutorial=0;$('lesson').hidden=true;save();
+}
+const instructions=[
+  ['Steer with W A S D. Move before opening fire.','Drag on the left to steer your ship.'],
+  ['Point at an enemy and click to fire.','Tap an enemy to fire the selected gun.'],
+  ['Aim at an enemy and hold Space for a barrage.','Tap Aim barrage, then tap the enemy.'],
+  ['Press E to block incoming fire for 2.4 seconds.','Tap Shield to block fire for 2.4 seconds.']
+];
+function bridgeHud(){
+  const city=s.sector===1,limit=theaterLimits[s.difficulty].city;
+  $('district').hidden=!city;
+  if(city){
+    textAt('districtCount',s.ruins+' / '+limit);
+    bar('districtBar',s.ruins/limit);
+  }
+  const heal=Math.min(165,Math.ceil(s.armor-s.hull));
+  const low=s.hull>0&&s.hull<=s.armor*.35&&s.phase===1;
+  $('damageAlarm').hidden=!low;
+  if(low)textAt('damageAlarm',s.kits?'Hull critical   /   K  •  Use repair kit':'Hull critical   /   No kits left');
+  $('kitNow').classList.toggle('urgent',low&&s.kits>0);
+  $('kitNow').disabled=!s.kits||heal<=0||mode!=='battle';
+  textAt('kitLabel',s.kits&&heal>0?'Repair +'+heal+' hull':'Repair kit');
+  textAt('kitStock','× '+s.kits);
+  $('lesson').hidden=!(mode==='battle'&&prefs.tutorial&&lesson<4&&!low);
+  if(!$('lesson').hidden){
+    textAt('lessonCount','Flight 0'+(lesson+1)+' / 04');
+    textAt('lessonText',instructions[lesson][+touch]);
+  }
+}
+function quickRepair(){
+  if(mode!=='battle'||intro||s.phase!==1)return;
+  if(!s.kits||s.hull>=s.armor){tip(s.kits?'Hull at full integrity':'No repair kits left');return}
+  const before=s.hull;
+  core.repair(0);
+  if(s.hull<=before)return;
+  sfx.play('repair');radioVoice(7);comms('Repair complete. +'+Math.round(s.hull-before)+' hull.');
+  nextCall=s.elapsed+s.transit+6;
+  if(prefs.motion)$('kitNow').animate([{background:'#baffef',color:'#061426'},{background:'#06443a'}],{duration:660});
+  saveFlight('battle');refresh();
+}
+const contactBook=[
+  ['Ash Titan','アッシュタイタン','SOUNDER  /  01','Interrupt district strikes with the railgun.'],
+  ['Rimeback','ライムバック','SOUNDER  /  02','Move outside the quake ring before impact.'],
+  ['Sickle Maw','シックルモウ','SOUNDER  /  03','Use the railgun to interrupt repeated strikes.'],
+  ['Red Crown','レッドクラウン','HELIX  /  FLAGSHIP','Break away from the marked strike zone.'],
+  ['Devourer','デヴァウラー','RIFT  /  APEX','Fire through the exposed core.'],
+  ['Kagerō','カゲロウ','HELIX  /  CRUISER','Aim for the reactor. Watch the broadside.']
+];
+function introduce(e){
+  const code=e.kind===5?5:s.sector===3?4:s.contract===1?3:s.strain;
+  const [name,kana,kind,advice]=contactBook[code];
+  seen|=1<<e.kind;
+  intro={x:e.x,y:e.y,blend:0,t:0,zoom:code<3?1.25:1.12};
+  textAt('introName',name);textAt('introKana',kana);textAt('introClass',kind);textAt('introIntel',advice);
+  release();$('encounter').classList.toggle('motion',!!prefs.motion);$('encounter').hidden=false;
+  sfx.play('radio');radioVoice(8+code);nextCall=s.elapsed+s.transit+6;
+}
+function stopIntro(){
+  if(!intro)return;
+  intro=null;$('encounter').hidden=true;stopRadio();release();
+}
+function introTick(dt){
+  const t=intro.t+=dt;
+  const q=clamp(Math.min(t/.86,(3.85-t)/.74),0,1);
+  intro.blend=prefs.motion?q*q*(3-2*q):0;
+  fx.fight(0,false,null,null);
+  if(t>=3.85)stopIntro();
+}
+function bridgeTick(dt){
+  const time=s.elapsed+s.transit;
+  if(time>=3.4&&s.phase===1){
+    const target=core.enemies.find(e=>{
+      if((e.kind!==4&&e.kind!==5)||(seen&(1<<e.kind))||e.hp<=0)return false;
+      const [x,y]=fx.projectTarget(e.x,e.y);
+      return x>0&&x<1600&&y>0&&y<900;
+    });
+    if(target){introduce(target);return}
+  }
+  lessonDelay+=dt;
+  if(prefs.tutorial&&lesson<4&&lessonDelay>.65){
+    const done=[stick||['KeyW','KeyS','KeyA','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].some(k=>pressed.has(k)),focus||lessonClick,(pressed.has('Space')&&aim)||barrage,s.pulse>0][lesson];
+    if(done){lessonDelay=0;lessonClick=false;if(++lesson===4)endLesson()}
+  }
+  const now=+(s.cannon<=0)+2*(s.salvo<=0)+4*(s.charge>=1)+8*(s.fish<=0&&s.arc<=0);
+  const readyNow=now&~readiness;
+  readiness=now;
+  if(s.hull<=s.armor*.35){
+    if(time>=alarmAt){
+      alarmAt=time+14;nextCall=time+7;
+      sfx.play('alarm');radioVoice(s.kits?5:6);comms(s.kits?'Hull critical. Press K to repair now.':'Hull critical. Take evasive action!');
+    }
+    return;
+  }
+  if(time<nextCall||s.quiet||time<radioEnd)return;
+  let line;
+  if(!warned&&s.sector===1&&s.ruins>=theaterLimits[s.difficulty].city*.5){
+    line=[14,'Half the district limit reached. Stop those strikes.'];warned=true;
+  }else if(readyNow&&now===15)line=[4,touch?'All guns ready. Tap Aim barrage.':'All guns ready. Aim and hold Space.'];
+  else if(readyNow&4)line=[3,'Railgun charged. Select 5 and aim for the core.'];
+  else if(readyNow&2)line=[2,'Missiles reloaded. Select 2 to launch.'];
+  else if(readyNow&1&&!auto)line=[1,'Cannon ready. Select 1 and fire.'];
+  if(line){comms(line[1],3.6);radioVoice(line[0]);nextCall=time+13}
+}

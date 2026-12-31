@@ -43,7 +43,7 @@ function makeTracers(T,scene){
       void main(){
         float d=abs(vLateral);
         float core=1.-smoothstep(.02,.16,d);
-        float band=1.-smoothstep(.06,.35,d);
+        float band=1.-smoothstep(.17,.30,d);
         float halo=pow(max(1.-d,0.),2.7);
         vec3 tint=vTint.rgb*(.57*halo+.71*band)+vec3(1.,.96,.90)*core*.89;
         gl_FragColor=vec4(tint,vTint.a);
@@ -151,12 +151,15 @@ function makeTracers(T,scene){
       varying vec4 tint;
       void main(){
         float f=tint.x;
-        float alpha=1.-smoothstep(.04,.78,dot(shape.xy,shape.xy));
-        float rim=smoothstep(-.24,.75,shape.y-.22*shape.x+tint.z*.12);
-        vec3 white=mix(vec3(.39,.47,.57),vec3(.98,.98,1.),rim);
+        float edge=dot(shape.xy,shape.xy);
+        float alpha=mix(1.-smoothstep(.49,.71,edge),1.-smoothstep(.04,.78,edge),.41+f*.59);
+        float h=shape.y-.22*shape.x+tint.z*.12;
+        float rim=.65*smoothstep(-.09,.045,h)+.35*smoothstep(.29,.4,h);
+        vec3 white=mix(vec3(.27,.32,.46),vec3(.98,.98,1.),rim);
         vec3 vapor=mix(white,vec3(.18,.61,.95)+.3*rim,tint.y);
         vec3 flame=mix(vec3(1.,.64,.30),vec3(.45,.88,1.),tint.y);
-        vapor=mix(flame,vapor,smoothstep(.035,.29,f));
+        vapor=mix(flame,vapor,smoothstep(.035,.24,f));
+        vapor=mix(vapor,vec3(.135,.19,.28),.63*smoothstep(.42,.58,edge));
         gl_FragColor=vec4(vapor,alpha*(1.-f)*(1.-f)*tint.w);
       }`
   }));
@@ -247,7 +250,7 @@ function makeTracers(T,scene){
       const f=p.t+=dt/(p.heavy?1.37:1.86);
       if(f>=1)continue;
       smokePos.setXYZW(size,p.x,p.y,p.z,p.phase);
-      smokePhase.setXYZW(size,f,p.heavy?1:0,p.heavy?1.34:1,p.heavy?.55:.74);
+      smokePhase.setXYZW(size,f,p.heavy?1:0,p.heavy?1.34:1,p.heavy?.44:.62);
       size++;
     }
     exhaust.visible=size>0;driftGeo.instanceCount=size;
