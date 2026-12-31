@@ -5,7 +5,7 @@ on:
       host:
         description: Test Mac
         type: choice
-        default: macos-15
+        default: macos-15-intel
         options: [macos-15, macos-15-intel, macos-26]
 permissions:
   contents: read
@@ -22,6 +22,9 @@ jobs:
           node-version: 24
       - name: Start Safari automation on the temporary test Mac
         run: |
+          sw_vers
+          uname -m
+          system_profiler SPDisplaysDataType | grep -E 'Chipset Model:|Metal Support:|Metal Family:|Resolution:' || true
           safaridriver --version
           sudo safaridriver --enable
       - name: Run Tokyo combat and destruction regressions on Safari
