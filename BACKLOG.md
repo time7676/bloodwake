@@ -2,6 +2,14 @@
 
 [Game and downloads](README.md) · [Flight manual](GUIDE.md) · [Desktop checks](https://github.com/time7676/bloodwake/actions/workflows/desktop.yml)
 
+## 1.2.1 · Watch the radar
+
+- [x] **CLEAR** · Reproduce a gray scene with active markers in isolated Mac Safari using the 1.2.0 Pages build. Trace the failure to invalid ripple lifetimes on raid events and ship breakups. Correct the arguments and guard the rendering inputs.
+- [x] **CLEAR** · Replay the Tokyo approach, movement and barrage at 63% zoom. Check all three sectors through a raid, interception and both flagship and cruiser destruction. WebKit and Chrome each passed 13 scenarios with zero flat samples out of 469. [Repeat on a Mac](GUIDE.md#save-and-recovery-checks).
+- [x] **CLEAR** · Check radar clicks with a rotated camera. Test pan, zoom, camera return, part locks, barrage, quick help and plotted courses. Check the new cockpit in landscape, portrait and critical alerts.
+- [x] **CLEAR** · Follow hardpoint fire to contact, keep old trails in place and prevent a second launch flash after resuming. Confirm the optical displacement adds no glow and respects reduced motion.
+- [x] **CLEAR** · Chain kills to recharge the railgun. Test the boost thresholds, expiry and cap. Pass 63 Blood tests, legacy slot recovery and both Lantern Six outcomes.
+
 ## 1.2.0 · Lantern Six
 
 - [x] **CLEAR** · Zoom from the port to individual stations. Pan away from the ship, rotate around the target and return to tracking. Check city shadows, night highways, clouds and the orbital horizon.

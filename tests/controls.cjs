@@ -54,6 +54,19 @@ async function check(browser, engine, mobile) {
     return mobile ? p.touchscreen.tap(x,y) : p.mouse.click(x,y);
   };
   const scope = async (u,v) => point(u,v,await p.locator('#scope').boundingBox());
+  const scopeCovered = () => p.evaluate(() => {
+    const r = document.getElementById('scope').getBoundingClientRect();
+    const hit = document.elementFromPoint(r.x+r.width/2,r.y+r.height/2);
+    return r.width > 0 && document.getElementById('overlay').contains(hit);
+  });
+  const checkHelp = async () => {
+    await key('Slash'); await step();
+    assert.equal((await state()).page, 'help');
+    assert.ok(await scopeCovered(), 'battle help must block input at the center of the radar');
+    await action('back'); await action('resume'); await step();
+    assert.equal((await state()).mode, 'battle');
+    await buttons();
+  };
   const buttons = async () => {
     const blocked = await p.evaluate(() => Array.from(document.querySelectorAll('#hud button,#tools button')).filter(b => {
       if (!b.offsetWidth || !b.offsetHeight || b.disabled) return false;
@@ -151,6 +164,7 @@ async function check(browser, engine, mobile) {
   await press(p.locator('#broadside'));
   await mark(1);
   assert.ok((await state()).barrage > 0, 'release between ticks must retain barrage order');
+  await checkHelp();
   if (mobile) {
     await p.setViewportSize({width:1024,height:768});
     await step(4); await buttons();
@@ -158,6 +172,7 @@ async function check(browser, engine, mobile) {
     assert.ok((await state()).free, 'tablet scope pans after orientation change');
     await scope(.5,.5);
     assert.ok(!(await state()).free);
+    await checkHelp();
   } else {
     await key('KeyL'); await step();
     assert.equal((await state()).pin, 0);

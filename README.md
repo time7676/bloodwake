@@ -1,6 +1,6 @@
 # Bloodwake
 
-**[Play Bloodwake now](https://time7676.github.io/bloodwake/)** · [Download for Mac or Windows](https://github.com/time7676/bloodwake/releases/latest) · [Watch 18 seconds of gameplay](https://github.com/time7676/bloodwake/releases/download/v1.2.0/Bloodwake-Gameplay.mp4)
+**[Play Bloodwake now](https://time7676.github.io/bloodwake/)** · [Download for Mac or Windows](https://github.com/time7676/bloodwake/releases/latest) · [Watch 18 seconds of gameplay](https://github.com/time7676/bloodwake/releases/download/v1.2.1/Bloodwake-Gameplay.mp4)
 
 ![Vanguard disables Ash Titan’s breath weapon over Tokyo Bay.](docs/first-salvo.webp)
 
@@ -42,7 +42,15 @@ If you want a little extra armor before you go, open **Upgrades** on Earth. Try 
 
 **My Tokyo Bay challenge** — Can you get the ferries out with fewer than **220 buildings lost**? You’ll earn 200 extra credits. [Show me your loadout and the damage count](https://github.com/time7676/bloodwake/issues/new).
 
-## [1.2.0 · Lantern Six](https://github.com/time7676/bloodwake/releases/tag/v1.2.0)
+## [1.2.1 · Watch the radar](https://github.com/time7676/bloodwake/releases/tag/v1.2.1)
+
+While you’re fighting Ash Titan, watch for a gold contact on the radar. That’s the bomber going after the city. Click it to move the camera, then click the bomber itself with **1** to send the fighters after it. **H** brings the camera home. **?** opens the controls mid-flight.
+
+Here’s a trick. Use **4** on a pack of small ships. Get three kills in quick succession and you’ll get an extra 12% rail charge. Keep going for another boost at six and nine. Save **5** for the Titan’s next district strike.
+
+I also fixed a bug that turned the battlefield gray while the fight kept going. If you’re already playing in a browser, save and return to the title screen before reloading the page. Pick **Load game** in the same browser.
+
+## Lantern Six
 
 I wanted you to have a reason to care about one of those tiny ships flying under your guns.
 
@@ -56,7 +64,7 @@ Roll the wheel back to see the whole fight. Move your mouse over a target and cl
 
 I also added a **Hardpoints** view at HQ. Pick a gun on your ship and open its blueprint to see what you can change.
 
-[Read the captain’s story and flight manual](GUIDE.md#player-story) · [Download the illustrated field guide](https://github.com/time7676/bloodwake/releases/download/v1.2.0/Bloodwake-Review.html)
+[Read the captain’s story and flight manual](GUIDE.md#player-story) · [Download the illustrated field guide](https://github.com/time7676/bloodwake/releases/download/v1.2.1/Bloodwake-Review.html)
 
 ## What can you do?
 
@@ -81,7 +89,7 @@ I also added a **Hardpoints** view at HQ. Pick a gun on your ship and open its b
 | Development and artwork | [Codex](https://openai.com/codex/) with parallel agents, OpenAI image generation for concept art and the radio portrait, Sound for the original music and Lt. Kurose’s Japanese voice |
 | Earth and terrain | [NASA Blue Marble](https://science.nasa.gov/earth/earth-observatory/the-blue-marble-true-color-global-imagery-at-1km-resolution/), [night lights](https://science.nasa.gov/earth/earth-observatory/earth-at-night/maps/), [Mapzen Terrain Tiles](https://registry.opendata.aws/terrain-tiles/), Python, NumPy and Pillow |
 | Desktop apps | [Node.js](https://nodejs.org/), npm, [Electron](https://www.electronjs.org/), Electron Packager, macOS codesign and ZIP |
-| Testing and release | Blood tests, [Playwright](https://playwright.dev/), Chrome, Chromium, WebKit, SwiftShader, Rosetta, Git, GitHub CLI, GitHub Actions and GitHub Pages |
+| Testing and release | Blood tests, [Playwright](https://playwright.dev/), Chrome, Chromium, WebKit, Safari, SwiftShader, Rosetta, Git, GitHub CLI, GitHub Actions and GitHub Pages |
 | Gameplay capture and type | [FFmpeg](https://ffmpeg.org/), img2webp, Barlow, Barlow Condensed, IBM Plex Mono and Noto Serif JP |
 
 I kept going back to benkimchi's [devlog](https://www.youtube.com/watch?v=TR2IKv5xa-0), [kaiju battle](https://www.youtube.com/watch?v=TpX8BFUnHwQ) and [weapons footage](https://www.youtube.com/watch?v=w5IffKhXDZM). The part I wanted to get right was how slowly a ship that big should move while all those guns are going off.

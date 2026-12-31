@@ -1,4 +1,4 @@
-# Bloodwake 1.2.0 flight manual
+# Bloodwake 1.2.1 flight manual
 
 [Play online](https://time7676.github.io/bloodwake/) · [Back to Bloodwake](README.md) · [First flight](#play-offline) · [Controls](#controls) · [Missions](#missions-and-contracts) · [Shipyard](#shipyard-and-engineering) · [Save slots](#saves-and-limits) · [Build from source](#build-from-source)
 
@@ -57,14 +57,16 @@ The game includes the music, radio audio, fonts and artwork. For the browser ver
 | Input | Action |
 | --- | --- |
 | WASD or arrow keys | Fly relative to the camera. Steering cancels a plotted course or automatic orbit. |
-| Shift + left drag, middle drag, or move the pointer to an edge | Pan independently of the ship. Watch the PAN indicator, coordinates and speed. |
-| H | Return to ship follow. |
+| Shift + left drag, middle drag, horizontal scroll, Shift + scroll or move the pointer to an edge | Pan independently. Watch the PAN indicator and the viewport on the radar. |
+| Click radar | Look at a contact or location without firing or steering. |
+| H or radar center | Follow your ship again. |
+| ? or / | Pause to check flight, weapon and support controls. |
 | Z / X or right drag | Rotate the combat camera. |
-| Wheel or + / − | Zoom the battlefield from about 48% to 351%. On Earth, use the wheel or on-screen buttons. |
+| Wheel, trackpad pinch or + / − | Zoom the battlefield from about 48% to 351%. On Earth, use the wheel or on-screen buttons. |
 | 0 or 360° | Reset the battlefield camera. |
 | 1 / 2 / 3 / 4 / 5 | Select cannon, missiles, torpedoes, arc or railgun. Click to fire. |
 | Left click or hold | Fire at the pointer. Click an enemy within range to mark it. Hold to fire again as the selected weapon reloads. |
-| L | Release the marked contact. |
+| L or Clear mark | Release the marked contact. |
 | Space | Aim first. Tap for a staggered volley of ready weapons at that point. Hold and move the pointer to direct subsequent launches. |
 | T | Toggle automatic cannon fire. If Gun lock is active, T releases it and turns automatic fire off. Weapons 2–5 require your aim. |
 | Q | Cycle automatic Gatling, automatic flak and manual laser. Hold fire over a contact to use the laser. |
@@ -78,6 +80,14 @@ The game includes the music, radio audio, fonts and artwork. For the browser ver
 | Esc or P | Pause, resume or go back. Esc first cancels an armed strike or queued barrage. |
 | Enter | Start a new game from the title screen, deploy from Earth, skip descent or engage during scouting. On the Field refit screen, accept the current choices. |
 | M / F | Toggle sound or fullscreen. |
+
+### Reading the cockpit
+
+**Lower left.** The green arrow sits on your ship. The pale rectangle shows where your camera is looking. A gold ring identifies the raider, a large red diamond marks a heavy contact and a white ring marks your target. Click a contact on the radar to look at it. Then click the target in the battle view to attack. If you want to move the ship there, open **G** and plot a course instead.
+
+**Lower right.** The lit hexagon is the selected weapon. Use **1** to mark the boss. Switch to **2** and click an incoming bomber to move the mark and fire missiles. Press **L** to release a mark. Tap **Space** to commit a volley or hold to guide the next guns. Once fired, a shot keeps its own path.
+
+**Upper right.** The chain bar counts down 2.4 seconds from each kill. Keep it alive with small targets. Kills three, six and nine each add 12 percentage points of rail charge, capped at full. Try **4** against a tight formation while **5** is recharging. Look for **Rail boost** or **Rail ready**. The three Lantern marks above the wing readout track the rescue across missions.
 
 ### Targets and weak points
 
@@ -317,10 +327,16 @@ From the repository root, install Playwright for tests. The game itself runs off
     node tests/targeting.cjs
     node tests/lantern.cjs
     node tests/pressure.cjs
+    node tests/visibility.cjs
+    node tests/controls.cjs
 
 Use `node tests/slots.cjs chrome` to test an installed copy of Google Chrome. Use `node tests/targeting.cjs chrome` to verify head and engine locks with mouse clicks. Each run uses isolated browser storage. The suite exercises pilot switching, checkpoints, camera recovery, active shots, refits and damaged saves.
 
 The Lantern test completes both outcomes, checks score and supply transfers, and imports earlier checkpoints. The pressure test measures shader displacement on a checkerboard, checks for light added on black and verifies that reduced motion leaves the image untouched.
+
+The controls test covers pointer and keyboard input, simulated gestures, part locks, radar clicks after rotating the camera, camera recovery and waypoints. The visibility test samples the 3D scene before the HUD appears. It drives movement and weapons in Tokyo Bay at 63% zoom and checks raid outcomes and ship breakups across all three sectors. It fails on a flat scene, a lost graphics context or invalid ripple data.
+
+**Native Mac Safari.** Run `node tests/safari.cjs` and open the printed loopback URL in a new private Safari window. Leave it visible until the result appears. The four test flights use in-memory pilots and print their sample counts to the terminal. Expect 13 scenarios and zero flat images. Press Control+C in the terminal when finished. For a shorter replay, use `node tests/safari.cjs --tokyo`. The manual test needs Node and a Mac with WebGL 2. It does not require Playwright or changes to your Safari settings.
 
 ### Optional balance checks
 
@@ -341,7 +357,7 @@ Both scripts drive the simulation directly. They omit the browser's camera, 3D o
 ## Source map and credits
 
 - **bloodwake/** runs the Blood simulation at 60 updates per second. main.blood handles state, launch and refit. Arsenal, wings and swarm handle combat, movement, aiming, enemies, projectile flight and support units. Approach handles scouting and warp arrivals. Precision handles targeting and core hits. Parts tracks damage to individual limbs and ship systems. Sabotage handles raids. Command handles escort commissions, threat tiers and squadron fire. Missions enforces stage limits. Dock handles purchases, mission grades and rewards. Captain handles skill points and launch bonuses. Systems handles weapon models, power routing, recoil, damage, supplies and repairs.
-- **src/interface.js** connects WebAssembly memory to the browser. **game.js** handles controls, saves, mission transitions and the HUD. **command.js** handles the launch controls, tutorial, radio and introductions. **academy.js** guides permanent upgrades and **refit.js** handles campaign refits. **engineering.js**, **schematics.js** and **brief.js** provide shipyard diagrams, repairs and mission briefings. **archive.js** holds the interactive mission files. **hangar.js** renders the crewed HQ dock.
+- **src/interface.js** connects WebAssembly memory to the browser. **game.js** handles controls, saves, mission transitions and the HUD. **instruments.js** draws the radar, maps clicks to camera movement and shows chain timing. **command.js** handles the launch controls, tutorial, radio and introductions. **academy.js** guides permanent upgrades and **refit.js** handles campaign refits. **engineering.js**, **schematics.js** and **brief.js** provide shipyard diagrams, repairs and mission briefings. **archive.js** holds the interactive mission files. **hangar.js** renders the crewed HQ dock.
 - **src/theater.js** coordinates the camera, contact checks and battles. **vessels.js**, **kaiju.js**, **forces.js** and **metro.js** construct the models. **crown.js** animates Helix armor. **support.js** handles escorts and hit numbers. **relay.js** shows raids and relay warnings. **optics.js** handles depth effects and city shading. **weather.js** combines volumetric clouds with painted crests, mist, wind and rain. **parallax.js** places orbital landmarks, debris and the sunrise.
 - **src/tracers.js**, **impact.js** and **bombing.js** provide 3D ordnance trails, explosions and procedural smoke. **ink.js** adds animated 2D contact flashes, dust, debris and ash. The HUD, reticles, warnings and some lighting accents also use a canvas overlay.
 - **src/globe.js** and **atlas.js** render Earth, mission selection, descent and the tactical map. **sounds.js** synthesizes effects and weather with Web Audio.
