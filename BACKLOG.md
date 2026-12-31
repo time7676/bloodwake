@@ -2,6 +2,12 @@
 
 [Game and downloads](README.md) · [Flight manual](GUIDE.md) · [Desktop checks](https://github.com/time7676/bloodwake/actions/workflows/desktop.yml)
 
+## 1.2.2 · Precision intercept
+
+- [x] **CLEAR** · Inspect the nearest priority contact without changing aim or moving the flagship. Repeat J to cycle and use H to follow. Verify the raid button on desktop and touch layouts.
+- [x] **CLEAR** · Match the gold raid icon to the inbound target, pin it and keep the mark through destruction. Protect the flagship for 2.4 seconds. Keep the existing emergency cooldown, score and stronger protection.
+- [x] **CLEAR** · Run 66 Blood tests, compare marked and unmarked campaign runs, test Tokyo and Pacific Arc with mouse clicks, and check help, refit and both endings.
+
 ## 1.2.1 · Watch the radar
 
 - [x] **CLEAR** · Reproduce a gray scene with active markers in isolated Mac Safari using the 1.2.0 Pages build. Trace the failure to invalid ripple lifetimes on raid events and ship breakups. Correct the arguments and guard the rendering inputs.

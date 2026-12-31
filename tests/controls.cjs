@@ -92,6 +92,9 @@ async function check(browser, engine, mobile) {
   await step(12);
   assert.ok((await state()).quiet, 'arrive before contact');
   assert.equal(await p.evaluate(hostileBlip), null, 'scope must not reveal approach contacts');
+  await key('KeyJ');
+  assert.ok(!(await state()).free, 'scout cannot reveal a hidden contact');
+  assert.ok(await p.locator('#scout').isHidden());
   await buttons();
   if (!mobile) {
     await key('KeyW');
@@ -149,6 +152,13 @@ async function check(browser, engine, mobile) {
   assert.ok(Math.hypot(view.freeX-x,view.freeY-y) < 10, `scope must center target (${x},${y}) vs (${view.freeX},${view.freeY})`);
   await scope(.5,.5);
   assert.ok(!(await state()).free, 'scope center restores follow');
+  if (mobile) await action('scout');
+  else await key('KeyJ');
+  const scout = await state();
+  assert.ok(scout.free && !scout.firing && !scout.pin, 'scouting is observation only');
+  assert.ok(Math.hypot(scout.freeX-x,scout.freeY-y) < 10, 'scout centers a live boss');
+  await key('KeyH');
+  assert.ok(!(await state()).free, 'follow leaves scout view');
   if (!mobile) await key('Digit0');
   await step(15);
   const mark = async id => {
@@ -159,9 +169,16 @@ async function check(browser, engine, mobile) {
   };
   await mark(2);
   await buttons();
+  const marked = await state();
+  await key('KeyJ');
+  assert.equal((await state()).pin, marked.pin, 'scout preserves a manual mark');
+  assert.equal((await state()).lockedPart, 2);
+  await key('KeyH');
   await action('clearMark'); await step(2);
   assert.equal((await state()).pin, 0);
   await press(p.locator('#broadside'));
+  await key('KeyJ');
+  assert.ok(!(await state()).free, 'scout cannot replace a pending barrage target');
   await mark(1);
   assert.ok((await state()).barrage > 0, 'release between ticks must retain barrage order');
   await checkHelp();
@@ -182,9 +199,24 @@ async function check(browser, engine, mobile) {
     assert.ok(await p.evaluate(() => !!way), 'set tactical waypoint');
     await key('KeyG'); await step();
     assert.equal((await state()).mode, 'battle');
+    for (let n=0; n<40 && await p.locator('[data-action=scoutRaid]').isHidden(); n++) await step(8,80);
+    const raider = await p.evaluate(() => {
+      const e = core.enemies.find(a => a.kind && !a.incoming && a.id===s.saboteur);
+      return e && [e.x,e.y];
+    });
+    assert.ok(raider, 'first gold raid arrives');
+    await key('KeyJ');
+    const raid = await state();
+    assert.ok(Math.hypot(raid.freeX-raider[0],raid.freeY-raider[1]) < 10, 'J prioritizes the gold raider');
+    await key('KeyJ');
+    const next = await state();
+    assert.ok(Math.hypot(next.freeX-raid.freeX,next.freeY-raid.freeY) > 10, 'J cycles to another contact');
+    await action('scoutRaid');
+    const again = await state();
+    assert.ok(Math.hypot(again.freeX-raid.freeX,again.freeY-raid.freeY) < 10 && !again.pin && !again.firing, 'raid button returns to the raider without a lock or shot');
   }
   assert.deepEqual(errors, []);
-  console.log(`PASS ${engine} ${mobile ? 'portrait touch, tablet' : 'keyboard, pointer, trackpad'} + radar`);
+  console.log(`PASS ${engine} ${mobile ? 'portrait touch, tablet' : 'keyboard, pointer, trackpad'} + radar + scout`);
   await p.close();
 }
 

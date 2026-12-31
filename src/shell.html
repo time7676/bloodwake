@@ -89,7 +89,11 @@
       <div><b>LANTERN 06</b><span id="lanternPips"><i></i><i></i><i></i></span></div>
       <strong id="lanternGoal"></strong>
       <div id="wingLine"><b id="wingCrew"></b><span id="wingStatus"></span></div>
-      <button id="clearMark" hidden data-action="clearMark" title="Release marked target (L)"><kbd>L</kbd>Clear mark</button>
+      <div id="contactKeys">
+        <button id="scout" hidden data-action="scout" title="Inspect the next contact without firing (J)"><kbd>J</kbd><span id="scoutText">Scout</span></button>
+        <button id="clearMark" hidden data-action="clearMark" title="Release marked target (L)"><kbd>L</kbd>Clear mark</button>
+      </div>
+      <div id="intercept" hidden><span id="interceptText"></span><b id="raidETA"></b></div>
     </aside>
     <div class="points"><div class="tiny">Score</div><strong id="score"></strong><span id="combo"></span><i class="chainTimer"><u></u></i><span id="feedRail" hidden></span></div>
     <button id="scope" title="Select a contact to pan • Center or H to follow" aria-label="Battle radar. Point at a contact to center the camera. Press H to follow your ship."><canvas width="320" height="320" id="scopeFace"></canvas></button>

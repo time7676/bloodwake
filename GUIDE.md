@@ -1,4 +1,4 @@
-# Bloodwake 1.2.1 flight manual
+# Bloodwake 1.2.2 flight manual
 
 [Play online](https://time7676.github.io/bloodwake/) · [Back to Bloodwake](README.md) · [First flight](#play-offline) · [Controls](#controls) · [Missions](#missions-and-contracts) · [Shipyard](#shipyard-and-engineering) · [Save slots](#saves-and-limits) · [Build from source](#build-from-source)
 
@@ -59,6 +59,7 @@ The game includes the music, radio audio, fonts and artwork. For the browser ver
 | WASD or arrow keys | Fly relative to the camera. Steering cancels a plotted course or automatic orbit. |
 | Shift + left drag, middle drag, horizontal scroll, Shift + scroll or move the pointer to an edge | Pan independently. Watch the PAN indicator and the viewport on the radar. |
 | Click radar | Look at a contact or location without firing or steering. |
+| J or Scout | Look at a priority contact without firing. Press J again to cycle. Click the gold raid button to return to that threat. |
 | H or radar center | Follow your ship again. |
 | ? or / | Pause to check flight, weapon and support controls. |
 | Z / X or right drag | Rotate the combat camera. |
@@ -84,6 +85,8 @@ The game includes the music, radio audio, fonts and artwork. For the browser ver
 ### Reading the cockpit
 
 **Lower left.** The green arrow sits on your ship. The pale rectangle shows where your camera is looking. A gold ring identifies the raider, a large red diamond marks a heavy contact and a white ring marks your target. Click a contact on the radar to look at it. Then click the target in the battle view to attack. If you want to move the ship there, open **G** and plot a course instead.
+
+**Precision intercept.** Release the trigger and press **J** to see a gold bomber or raider. Press **1** and click the enemy itself to apply a mark. If the mark stays on the raider until its destruction, your ship gains 2.4 seconds of protection, even if an ally fires the final shot. This leaves the cooldown on **E** alone. You still get the intercept points for an unmarked kill.
 
 **Lower right.** The lit hexagon is the selected weapon. Use **1** to mark the boss. Switch to **2** and click an incoming bomber to move the mark and fire missiles. Press **L** to release a mark. Tap **Space** to commit a volley or hold to guide the next guns. Once fired, a shot keeps its own path.
 
@@ -329,6 +332,7 @@ From the repository root, install Playwright for tests. The game itself runs off
     node tests/pressure.cjs
     node tests/visibility.cjs
     node tests/controls.cjs
+    node tests/intercept.cjs
 
 Use `node tests/slots.cjs chrome` to test an installed copy of Google Chrome. Use `node tests/targeting.cjs chrome` to verify head and engine locks with mouse clicks. Each run uses isolated browser storage. The suite exercises pilot switching, checkpoints, camera recovery, active shots, refits and damaged saves.
 

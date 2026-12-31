@@ -267,12 +267,12 @@ function makeTheater(T,canvas,images,world,prefs){
   }
   function markHUD(){
     const under=hover?.id;
-    parts.watch(precision,scale,tracked,under,!tracked&&!under&&(battery===0||auto||s.direct)?s.lock:0,!s.quiet||s.transit>=6);
+    parts.watch(precision,scale,tracked,under,!tracked&&!under&&(battery===0||auto||s.direct)?s.lock:0,!s.quiet||s.transit>=6,s.channel<0?s.saboteur:0);
     const draw=(m,selected,hovered)=>{
       if(!m)return;
       const {e,x,y}=m;
       const far=hypot(e.x-s.x,e.y-s.y)>1650;
-      const name=['','KITE','IBIS','OSPREY',s.sector===1?s.contract===1?'RED CROWN':strainNames[s.strain].toUpperCase():'DEVOURER','KAGERŌ'][e.kind];
+      const name=e.id===s.saboteur?(s.sector===1?'IBIS BOMBER':'IBIS RAIDER'):['','KITE','IBIS','OSPREY',s.sector===1?s.contract===1?'RED CROWN':strainNames[s.strain].toUpperCase():'DEVOURER','KAGERŌ'][e.kind];
       if(selected&&e.kind!==4)bearingMarker(x,y,'TGT','#ffac65');
       parts.draw(m,{name,selected,snap:confirm-age,hot:hovered?hover?.zone?.id||0:0,lock:selected?lockedPart:0,
         far,age,vent:s.vent,health:partHealth(e),scale,hovered,secondary:!hovered&&!!under});
@@ -627,6 +627,10 @@ function makeTheater(T,canvas,images,world,prefs){
     return hit?hit.point.addScaledVector(snap.ray.direction,-6):to;
   }
   function event({kind,x,y,a,b,size,emit,dest:goal,slots=[],shooter,chained,coreHit}){
+    if(kind===45){
+      tip('Precision intercept   /   Protected for '+a.toFixed(1)+'s',a);
+      return;
+    }
     if(kind>=37&&kind<=39){
       if(kind===37)comms(s.sector===1?'Bomber over the district. Intercept it!':'Raider heading for our relay. Intercept!');
       if(kind===38)comms(s.sector===1?'We lost that block. Keep the ferries moving.':'Relay down. The fighters have lost guidance.');

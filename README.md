@@ -1,6 +1,6 @@
 # Bloodwake
 
-**[Play Bloodwake now](https://time7676.github.io/bloodwake/)** · [Download for Mac or Windows](https://github.com/time7676/bloodwake/releases/latest) · [Watch 18 seconds of gameplay](https://github.com/time7676/bloodwake/releases/download/v1.2.1/Bloodwake-Gameplay.mp4)
+**[Play Bloodwake now](https://time7676.github.io/bloodwake/)** · [Download for Mac or Windows](https://github.com/time7676/bloodwake/releases/latest) · [Watch 18 seconds of gameplay](https://github.com/time7676/bloodwake/releases/download/v1.2.2/Bloodwake-Gameplay.mp4)
 
 ![Vanguard disables Ash Titan’s breath weapon over Tokyo Bay.](docs/first-salvo.webp)
 
@@ -42,7 +42,9 @@ If you want a little extra armor before you go, open **Upgrades** on Earth. Try 
 
 **My Tokyo Bay challenge** — Can you get the ferries out with fewer than **220 buildings lost**? You’ll earn 200 extra credits. [Show me your loadout and the damage count](https://github.com/time7676/bloodwake/issues/new).
 
-## [1.2.1 · Watch the radar](https://github.com/time7676/bloodwake/releases/tag/v1.2.1)
+## [1.2.2 · Precision intercept](https://github.com/time7676/bloodwake/releases/tag/v1.2.2)
+
+Try **J** to check a threat without moving your ship. Keep a gold bomber or raider marked until it goes down. You get 2.4 seconds of cover and can still use your emergency shield. Press **J** again to cycle through the other contacts.
 
 While you’re fighting Ash Titan, watch for a gold contact on the radar. That’s the bomber going after the city. Click it to move the camera, then click the bomber itself with **1** to send the fighters after it. **H** brings the camera home. **?** opens the controls mid-flight.
 
@@ -64,7 +66,7 @@ Roll the wheel back to see the whole fight. Move your mouse over a target and cl
 
 I also added a **Hardpoints** view at HQ. Pick a gun on your ship and open its blueprint to see what you can change.
 
-[Read the captain’s story and flight manual](GUIDE.md#player-story) · [Download the illustrated field guide](https://github.com/time7676/bloodwake/releases/download/v1.2.1/Bloodwake-Review.html)
+[Read the captain’s story and flight manual](GUIDE.md#player-story) · [Download the illustrated field guide](https://github.com/time7676/bloodwake/releases/download/v1.2.2/Bloodwake-Review.html)
 
 ## What can you do?
 

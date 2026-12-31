@@ -24,6 +24,11 @@ priv fn raidKilled(mut s: Flagship, mut events: [Signal], e: Alien) {
     if s.sector == 2 { lantern_signal(mut s, 2) }
     s.score += 350
     send(mut s, mut events, 39, e.x, e.y, e.id.to_f32(), 350.0, s.sector.to_f32())
+    if s.pinned == e.id && s.hull > 0.0 {
+        let cover: f32 = 2.4
+        s.immune = std.f32.max(s.immune, cover)
+        send(mut s, mut events, 45, s.x, s.y, cover, e.id.to_f32(), s.sector.to_f32())
+    }
     clear_raid(mut s)
 }
 
@@ -115,6 +120,55 @@ test "intercepting a raid scores once and prevents the relay outage" {
     raidKilled(mut s, mut events, e)
     assert s.saboteur == 0 && s.channel == 0.0 && s.disruption == 0.0
     assert events[0].kind == 39 && s.signals == 1 && s.score == 350
+}
+
+test "pinning the gold bomber gives cover without spending the emergency shield" {
+    let s = Flagship { saboteur: 7, channel: 3.95, pulse: 8.0 }
+    let enemies = [Alien { kind: 2, id: 7, hp: 0.0 }]
+    let events = [Signal {}; 8]
+    sight(mut s, 7, 0)
+    resolve(mut s, mut enemies, mut events)
+    assert s.immune == 2.4 && s.shield == s.capacity && s.pulse == 8.0
+    assert s.score == 650 && s.kills == 1 && s.lantern == 0 && s.pinned == 0
+    assert events[0].kind == 39 && events[1].kind == 45 && events[2].kind == 3
+    assert events[1].x == s.x && events[1].y == s.y && events[1].a == 2.4
+    assert events[1].b == 7.0 && events[1].size == 1.0
+    harm(mut s, mut events, 50.0, 800.0, 420.0)
+    assert s.shield == s.capacity
+    for _ in 0..145 { steer(mut s, 0.016667, 0.0, 0.0) }
+    harm(mut s, mut events, 50.0, 800.0, 420.0)
+    assert s.immune == 0.0 && s.shield == 130.0
+}
+
+test "a marked raider grants cover before its attack starts and preserves the rescue" {
+    let s = Flagship { sector: 2, saboteur: 36, channel: -1.0, immune: 0.5, shield: 35.0 }
+    let e = Alien { kind: 2, id: 36 }
+    let events = [Signal {}; 8]
+    sight(mut s, 36, 36)
+    raidKilled(mut s, mut events, e)
+    assert s.immune == 2.4 && s.shield == 35.0 && s.pulse == 0.0
+    assert s.lantern == 2 && s.score == 1950 && events[1].kind == 45
+    steer(mut s, 0.25, 0.0, 0.0)
+    raidKilled(mut s, mut events, e)
+    assert s.immune < 2.2 && s.signals == 2 && s.score == 1950
+}
+
+test "intercept cover requires the live raid lock and never shortens stronger protection" {
+    let s = Flagship { sector: 3, saboteur: 8, lock: 8, pinned: 9 }
+    let events = [Signal {}; 10]
+    let e = Alien { kind: 2, id: 8 }
+    raidKilled(mut s, mut events, e)
+    assert s.immune == 0.0 && s.signals == 1 && s.score == 350
+    s.saboteur = 21
+    sight(mut s, 21, 0)
+    sight(mut s, 0, 0)
+    raidKilled(mut s, mut events, Alien { kind: 2, id: 21 })
+    assert s.immune == 0.0 && s.signals == 2
+    s.saboteur = 28
+    s.immune = 3.5
+    sight(mut s, 28, 0)
+    raidKilled(mut s, mut events, Alien { kind: 2, id: 28 })
+    assert s.immune == 3.5 && s.signals == 4 && events[3].kind == 45
 }
 
 test "orbital interference expires and a stalled raider rejoins combat" {

@@ -97,6 +97,7 @@ function resize(){
 }
 const cmd=(action,name,ic='go',primary=false)=>`<button data-action="${action}" class="cmd ${primary?'primary':''}">${name}${badge(ic)}</button>`;
 function release(){
+  scouted.clear();
   gestureScale=0;wheelTime=-Infinity;barrageTap=null;
   targeting=paint=false;edge=dragMap=mark=null;barrage=0;canvas.style.cursor=mode==='battle'?'none':'';tapped=null;designate=null;pivot=null;spin=0;pressed.clear();focus=false;aim=stick=swipe=null;fire=0;
 }
@@ -157,8 +158,8 @@ function help(){
   const guide=[
     ['wing','Flight',[
       ['WASD','Steer with WASD or arrows. On touch, drag the left side.'],
-      ['Zoom','Scroll, pinch the trackpad or press + and −.'],
-      ['Pan','Shift-drag, middle-drag or click a radar blip to pan. H follows your ship.'],
+      ['Zoom','Scroll, pinch or use + and −. Shift-drag or middle-drag to pan.'],
+      ['J / H','J cycles contacts. Click a radar blip to inspect it. H follows your ship.'],
       ['Z / X','Rotate the camera or right-drag. Press 0 to reset.'],
       ['C / G','C circles a boss. G opens the tactical map. Click its grid to fly there.']
     ]],
@@ -174,12 +175,12 @@ function help(){
       ['R','Deploy a mech for 12 seconds. Mark a target to focus allied fire.'],
       ['B','Click a zone to drop five bombs. B cancels. Spare the city.'],
       ['K / V','K repairs up to 165 hull. V opens damage control to fix a system.'],
-      ['Esc','Pause to save and return to the title. Load game resumes your flight.']
+      ['Raid','Keep the gold target marked until destroyed to gain 2.4 s of protection.']
     ]]
   ];
   const cards=guide.map(([ic,title,rows])=>`<section><h3>${badge(ic)}${title}</h3>${rows.map(([key,copy])=>`<div><kbd>${key}</kbd><span>${copy}</span></div>`).join('')}</section>`).join('');
   dialog('help','Pacific Guard   /   Flight manual','How to play',
-    `<div class="flightGuide">${cards}</div><div class="guideFoot"><span>Enter skips arrival &nbsp; / &nbsp; ? opens controls</span>${cmd('back',mode==='pause'?'Back to pause':'Got it','check',true)}</div>`,'wide');
+    `<div class="flightGuide">${cards}</div><div class="guideFoot"><span>Esc pauses to save · Load Game resumes · Enter skips arrival · ? controls</span>${cmd('back',mode==='pause'?'Back to pause':'Got it','check',true)}</div>`,'wide');
 }
 function options(key,labels,pos,locked=false){
   return `<div class="options">${labels.map((v,i)=>`<button class="option ${i===pos?'active':''}" data-action="option" data-key="${key}" data-value="${i}" ${locked?'disabled':''}>${v}</button>`).join('')}</div>`;
@@ -498,7 +499,8 @@ function act(key,b){
     case 'tactics':openTactical();break;
     case 'bomb':if(mode==='battle'&&!s.bomb){targeting=!targeting;paint=focus=false}break;
     case 'north':edge=null;fx.resetAngle();break;
-    case 'follow':edge=null;fx.follow();break;
+    case 'scout':case 'scoutRaid':scoutContact(key==='scoutRaid');break;
+    case 'follow':edge=null;if(fx.free())tip('Following flagship',1.1);fx.follow();break;
     case 'deploy':if(mode==='overview')deploy();else if(mode==='map'){if(planning)briefing();else act('launch')};break;
     case 'launch':
       if(mode==='map'&&(page==='brief'||!page)){
@@ -635,6 +637,7 @@ document.addEventListener('keydown',e=>{
   if(mode==='battle'){
     if(['KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowDown','ArrowRight','ArrowLeft'].includes(key))lessonInput|=1;
     if(key==='KeyK'){quickRepair();return}
+    if(key==='KeyJ'){act('scout');return}
     const control={KeyH:'follow',KeyT:'autoguns',KeyV:'damage',Equal:'zoomIn',NumpadAdd:'zoomIn',Minus:'zoomOut',NumpadSubtract:'zoomOut',Digit0:'north'};
     if(control[key]){act(control[key]);return}
     if(key==='KeyL'){act('clearMark');return}

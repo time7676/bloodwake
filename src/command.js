@@ -81,6 +81,31 @@ function resetBridge(data){
 function endLesson(){
   lesson=4;prefs.tutorial=0;$('lesson').hidden=true;save();
 }
+const scouted=new Set();
+let scoutUntil=0;
+function scoutContact(raidOnly=false){
+  if(mode!=='battle'||page||intro||s.phase!==1)return false;
+  if(focus||tapped||paint||targeting||designate||dragMap||pivot||barrageTap||pressed.has('Space')||(fire&117))return false;
+  if(s.quiet&&s.transit<6)return false;
+  const live=core.enemies.filter(e=>e.kind&&e.hp>0&&!e.incoming&&
+    !(e.id===s.gateID&&e.age<1.25)&&(!raidOnly||e.id===s.saboteur));
+  if(!live.length){tip(raidOnly?'Raider not in sight':'No contacts on radar',1.2);return false}
+  const time=s.elapsed+s.transit;
+  if(!fx.free()||time>=scoutUntil||raidOnly||live.every(e=>scouted.has(e.id)))scouted.clear();
+  const priority=e=>e.id===s.saboteur?0:e.kind===4?1:e.kind===5?2:3;
+  const range=e=>Math.hypot(e.x-s.x,e.y-s.y);
+  const target=live.filter(e=>!scouted.has(e.id)).sort((a,b)=>priority(a)-priority(b)||range(a)-range(b))[0];
+  scouted.add(target.id);scoutUntil=time+3;
+  // Use the pending center so two taps in a single frame don't add both camera offsets.
+  const {free,freeX,freeY,cx,cy}=fx.flightPose();
+  const [ox,oy]=fx.projectTarget(free?freeX:cx,free?freeY:cy);
+  const [x,y]=fx.projectTarget(target.x,target.y);
+  edge=null;fx.pan(x-ox,y-oy);
+  const raider=s.sector===1?'Gold bomber':'Gold raider';
+  const name=target.id===s.saboteur?raider:target.kind===4?$('bossName').textContent:['','Kite','Ibis','Osprey','','Kagerō'][target.kind];
+  tip(name+'   /   '+(live.length>1?'J next   ·   ':'')+'H return',1.6);
+  return true;
+}
 const instructions=[
   ['Steer with WASD or arrows. Scroll or pinch to zoom.','Drag on the left to steer your ship.'],
   ['Point at an enemy. Click a marked part to fire.','Tap a contact on the right to aim and fire.'],

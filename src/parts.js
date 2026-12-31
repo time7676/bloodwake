@@ -166,19 +166,20 @@ function makeParts(T,c,project,prefs){
     c.restore();
   }
   const tags=[];
-  function watch(units,scale,pinned,under,autoID,show){
+  function watch(units,scale,pinned,under,autoID,show,raidID){
     ui=clamp(1220/(c.canvas.clientWidth||c.canvas.width),1,1.47);
     tags.length=0;marked=null;
     if(!show)return;
     const dots=[];
     for(const m of units.values()){
-      if(m.e.kind>3||m.id===pinned||m.id===under||m.id===autoID)continue;
+      const incoming=m.id===raidID;
+      if(m.e.kind>3||m.id===pinned||m.id===under||(!incoming&&m.id===autoID))continue;
       const {x,y}=m;
-      if(x<0||x>1600||y<0||y>900||dots.some(p=>hypot(p.x-x,p.y-y)<34))continue;
+      if(x<0||x>1600||y<0||y>900||!incoming&&dots.some(p=>hypot(p.x-x,p.y-y)<34))continue;
       dots.push(m);
       const r=clamp(m.e.size*scale*.45,11,22);
-      c.save();c.globalAlpha=.79;
-      diamond(x,y,r,white);
+      c.save();c.globalAlpha=incoming?1:.79;
+      diamond(x,y,incoming?r+5:r,incoming?"#ffc048":white,incoming);
       c.restore();
     }
   }

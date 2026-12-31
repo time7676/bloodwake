@@ -32,7 +32,7 @@ function createScope(){
     }
     contacts.length=0;
     if(!s.quiet||s.transit>=6)for(const e of core.enemies){
-      if(!e.kind||e.hp<=0||e.incoming)continue;
+      if(!e.kind||e.hp<=0||e.incoming||(e.id===s.gateID&&e.age<1.25))continue;
       const [dx,dy]=local(e.x,e.y),k2=Math.min(k,132/Math.max(1,Math.hypot(dx,dy)));
       const raid=e.id===s.saboteur,big=e.kind===4||e.kind===5,pin=e.id===s.pinned;
       const px=dx*k2,py=dy*k2;
@@ -78,7 +78,25 @@ function createScope(){
     const timer=$('combo').nextElementSibling;
     timer.hidden=!s.chain;
     if(s.chain)timer.firstElementChild.style.transform='scaleX('+clamp(s.combo/2.4,0,1)+')';
-    if(time<sampleAt||time-sampleAt>=.065){draw(time);sampleAt=time}
+    if(time<sampleAt||time-sampleAt>=.065){
+      draw(time);sampleAt=time;
+      const scout=$('scout'),alert=$('intercept'),raid=s.saboteur&&contacts.some(c=>c.id===s.saboteur);
+      const pinned=raid&&s.pinned===s.saboteur;
+      scout.hidden=!contacts.length;
+      const action=raid?'scoutRaid':'scout';
+      if(scout.dataset.action!==action){
+        scout.dataset.action=action;
+        scout.title=raid?'Inspect the raid target. Mark it until destroyed to gain 2.4 seconds of protection.':'Inspect the next contact without firing (J)';
+      }
+      textAt('scoutText',raid?(s.sector===1?'Bomber':'Raider'):'Scout');
+      alert.hidden=!raid;
+      if(raid){
+        alert.classList.toggle('armed',!!pinned);
+        alert.classList.toggle('imminent',s.channel>2.5);
+        textAt('interceptText',pinned?'Hold mark for shield':'Mark for 2.4s shield');
+        textAt('raidETA',s.channel>0?(4-s.channel).toFixed(1)+'s':'Inbound');
+      }
+    }
   };
 }
 let instruments;
