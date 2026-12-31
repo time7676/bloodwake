@@ -4,11 +4,13 @@ I saw [DREADNOUGHT TARTARUS](https://store.steampowered.com/app/4175180/DREADNOU
 
 Big shout-out to **benkimchi**, the dev behind DREADNOUGHT TARTARUS. This game is heavily inspired by yours. I hope you don't mind my little copycat experiment. I'm still waiting to play yours!
 
-**[Download the full game](https://github.com/time7676/Bloodwake-Isometric/releases/latest)** · [Watch 48 seconds of gameplay with sound](https://github.com/time7676/Bloodwake-Isometric/releases/latest/download/Bloodwake-Gameplay.mp4)
+If this looks like your kind of game and you want to experience the real thing, **[please wishlist DREADNOUGHT TARTARUS on Steam](https://store.steampowered.com/app/4175180/DREADNOUGHT_TARTARUS/)**.
+
+**[Download the full game](https://github.com/time7676/Bloodwake-Isometric/releases/latest)** · [Launch announcement](https://github.com/time7676/Bloodwake-Isometric/releases/tag/v1.0.0) · [48 seconds of gameplay with sound](https://github.com/time7676/Bloodwake-Isometric/releases/latest/download/Bloodwake-Gameplay.mp4)
 
 ![In-game footage of a dreadnought firing missiles and a railgun at the Ash Titan over Tokyo Bay](docs/first-salvo.webp)
 
-The other thing I was curious about was the [Blood programming language](https://blood-lang.org/). How far could I get building a game like this with Blood in under eight hours?
+I also wanted to see how far I could get building a game with the [Blood programming language](https://blood-lang.org/) in under eight hours.
 
 This is the result. Blood handles the combat, enemy AI, missions and progression. It compiles to WebAssembly. Three.js renders the ships, kaiju and cities. Created with the help of Codex.
 
@@ -38,7 +40,7 @@ There are three pilot slots and the game autosaves every five seconds in battle.
 - Defend one of eight cities, from Tokyo to Jakarta to Rio. Fight a kaiju, a corporate fleet, or both. Your own bombs can flatten buildings too.
 - Fly around the target. Let the cannons fire while you aim missiles, torpedoes and the railgun. Hit an exposed core and you can take a ship down in one shot.
 - Launch a mech, call in a bombing run or open the hull cutaway to repair a damaged gun mid-fight.
-- Spend your earnings on six flagships, upgrade individual weapons, unlock captain skills and bring up to three escort ships into the next fight.
+- Start with Vanguard and work your way up to six flagships. Upgrade individual weapons, unlock captain skills and bring up to three escort ships into the next fight.
 - Get the evacuation through orbit and close the Sunda Rift. Clear it to unlock a harder run.
 
 ## First flight
@@ -46,6 +48,20 @@ There are three pilot slots and the game autosaves every five seconds in battle.
 Try **Start campaign → Tokyo Bay → Mission briefing → Kaiju → Overdrive → Launch mission**.
 
 Fly with **WASD**. Press **C** to circle the kaiju. Pick a weapon with **1–5**, aim and click. When the Titan starts charging a district strike, hit it with **5** and a click. If you just want to see what the whole ship can do, point at the target and press **Space**.
+
+## What I used
+
+| Job | Tools and references |
+| --- | --- |
+| Combat, AI and progression | [Blood](https://blood-lang.org/) 0.0.28, [WebAssembly](https://webassembly.org/), LLVM wasm-ld from [WASI SDK](https://github.com/WebAssembly/wasi-sdk) |
+| 3D world, effects and cockpit | [Three.js](https://threejs.org/), WebGL 2, JavaScript, HTML, CSS, Canvas 2D and Web Audio |
+| Development and artwork | [Codex](https://openai.com/codex/) with parallel agents, OpenAI image generation for concept art and the radio portrait, Sound for the original music |
+| Earth and terrain | [NASA Blue Marble](https://science.nasa.gov/earth/earth-observatory/the-blue-marble-true-color-global-imagery-at-1km-resolution/), [night lights](https://science.nasa.gov/earth/earth-observatory/earth-at-night/maps/), [Mapzen Terrain Tiles](https://registry.opendata.aws/terrain-tiles/), Python, NumPy and Pillow |
+| Desktop apps | [Node.js](https://nodejs.org/), npm, [Electron](https://www.electronjs.org/), Electron Packager, macOS codesign and ZIP |
+| Testing and release | Blood tests, [Playwright](https://playwright.dev/), Chrome, Chromium, WebKit, SwiftShader, Rosetta, Git, GitHub CLI and GitHub Actions |
+| Gameplay capture and type | [FFmpeg](https://ffmpeg.org/), img2webp, Barlow, Barlow Condensed, IBM Plex Mono and Noto Serif JP |
+
+I kept going back to benkimchi's [devlog](https://www.youtube.com/watch?v=TR2IKv5xa-0), [kaiju battle](https://www.youtube.com/watch?v=TpX8BFUnHwQ) and [weapons footage](https://www.youtube.com/watch?v=w5IffKhXDZM). The part I wanted to get right was how slowly a ship that big should move while all those guns are going off.
 
 [Controls, ship stats and build instructions](GUIDE.md) · [Release checklist](BACKLOG.md) · [MIT license](LICENSE) · [Asset credits](assets/CREDITS.txt)
 
