@@ -6,6 +6,9 @@
 
 | Area | Player check |
 | --- | --- |
+| Approach | Steer through the quiet approach or use Enter to skip. Keep an eye on the edge of the screen for the first contact. |
+| Target selection | Hover and fire at the head, either arm, engines or gun array. Check the lock, hit flash and disabled part. Use L to release. |
+| Ground and air | Look for the road column during a kaiju attack. In orbit, check for three classes of aircraft and a cruiser braking out of warp. |
 | First launch | Select **Start game → Launch mission** and follow the tutorial. Use **Mission setup** to choose a different city, opponent or supply package. |
 | Getting back into battle | Pause and choose **Save & return**. Select **Load game** and the pilot marked **Resume**. Try **Retry** after a defeat. |
 | Radio and introductions | Listen for Lt. Kurose’s Japanese calls and read the English captions. Check the voice and tutorial settings. Skip a boss introduction by clicking or pressing Enter, Space or Esc. |
@@ -17,9 +20,14 @@
 
 ### 1.1.0 checks completed during development
 
+- [x] **CLEAR** Verified a moving, steerable approach with the boss offscreen at launch. First contact appeared after about six seconds. The introduction paused the simulation.
+- [x] **CLEAR** Clicked the head and engines in Chrome and WebKit. Rail hits disabled only the marked part. Blood tests covered independent arm breaks and torpedoes retaining their original target.
+- [x] **CLEAR** Checked the cyan lock, gold hit flash, barrel glow, blast debris and reduced-motion behavior. Watched smoke follow a broken part. Checked recoil across 544 frames in Chrome and WebKit and sampled 72 frames for exposed edges.
+- [x] **CLEAR** Restricted walking units to cities. Checked the three orbital aircraft, a thruster-equipped mech, streaks on warp arrival and cosmetic tanks on roads.
+
 - [x] **CLEAR** Chrome and WebKit resumed a 1.0.0 Standard battle in 1.1.0. Ship, city damage, camera and shots survived the update and a second save and reload.
 - [x] **CLEAR** Chrome and WebKit preserved all three pilots, the current refit and the route into orbit. The simulation snapshot stayed frozen during the Ash Titan introduction.
-- [x] **CLEAR** All 52 Blood tests passed, including opening-wave timing, escort limits, shield recovery, route repairs and required warp arrivals.
+- [x] **CLEAR** All 58 Blood tests passed, including opening-wave timing, escort limits, shield recovery, route repairs and required warp arrivals.
 - [x] **CLEAR** In the integrated build, Chrome followed **Start game → Upgrades → Full shipyard**, returned to Earth, launched from the briefing and resumed the saved battle from **Load game**. The pilot kept all three starter upgrades.
 - [x] **CLEAR** Chrome and WebKit both disabled the tutorial and voice, skipped the opening contact and tested a damaged Vanguard. With 800 of 1,100 hull, **K** restored 165 and the on-screen repair button restored the remaining 135. Pressing **K** at full hull kept the last kit.
 - [x] **CLEAR** Chrome and WebKit both ran the city battle effects test through 198 rendered frames without browser or shader errors. Compared matched frames for muzzle flashes, projectiles, rail impacts, smoke and clouds.

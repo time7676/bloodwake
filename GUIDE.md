@@ -1,12 +1,12 @@
 # Bloodwake 1.1.0 flight manual
 
-[Back to Bloodwake](README.md) · [First flight](#play-offline) · [Controls](#controls) · [Missions](#missions-and-contracts) · [Shipyard](#shipyard-and-engineering) · [Save slots](#saves-and-limits) · [Build from source](#build-from-source)
+[Play online](https://time7676.github.io/bloodwake/) · [Back to Bloodwake](README.md) · [First flight](#play-offline) · [Controls](#controls) · [Missions](#missions-and-contracts) · [Shipyard](#shipyard-and-engineering) · [Save slots](#saves-and-limits) · [Build from source](#build-from-source)
 
 ## First launch
 
 - **macOS** — Choose arm64 for Apple Silicon or x64 for Intel. Extract the ZIP and open Bloodwake.app. Launching the Intel app through Rosetta can take several minutes. These builds are signed locally and have no Apple notarization.
 - **Windows x64** — Extract the entire ZIP and run Bloodwake.exe inside the Bloodwake folder. Keep the DLLs and resource folders together. The executable is unsigned.
-- **Browser** — Download [Bloodwake.html](https://github.com/time7676/bloodwake/releases/latest/download/Bloodwake.html) and open it locally. It contains the same game as the desktop packages. If your system blocks an unverified executable, the HTML runs without installing software.
+- **Browser** — [Play online](https://time7676.github.io/bloodwake/) or download [Bloodwake.html](https://github.com/time7676/bloodwake/releases/latest/download/Bloodwake.html) and open it locally. It contains the same game as the desktop packages. If your system blocks an unverified executable, the HTML runs without installing software.
 
 ![The eight-port command globe](docs/earth.jpg)
 
@@ -26,7 +26,7 @@ The game includes the music, radio audio, fonts and artwork. For the browser ver
 
 **Radio.** Lt. Kurose calls out threats and weapon readiness in Japanese. **Settings → Japanese voice → Off** keeps the English captions. The **Effects** slider also controls radio volume. The **Fleet archive** on Earth contains eight files covering your service record, factions, timeline, threats and mission logs. Select a location on its chart to read the matching file.
 
-**Scouting and introductions.** Press Enter during descent to skip the zoom. Combat pauses during boss and Helix cruiser introductions. Each one shows the contact’s name and a combat tip. Click the introduction or press **Enter**, **Space** or **Esc** to skip it. You have up to 12 seconds to scout before the clock starts. Press Enter, fire or close on the patrol to engage early. If you launch a mech while scouting, its timer starts immediately.
+**Scouting and introductions.** Press Enter during descent to skip the zoom. Combat pauses during boss and Helix cruiser introductions. Each one shows the contact’s name and a combat tip. Click the introduction or press **Enter**, **Space** or **Esc** to skip it. Your ship cruises in for up to 10 seconds while the combat clock and automatic guns wait. Steer with **WASD**. A contact usually appears near the edge of the screen around six seconds in. Press **Enter** to jump ahead. Firing or closing on the patrol can start combat early. If you launch a mech while scouting, its timer starts immediately.
 
 **Difficulty.** Choose Cadet, Standard or Veteran before launching a new campaign. Difficulty stays fixed for the run. On the first threat tier, Cadet and Standard delay the first city reinforcements and limit the number of ships attacking at once. Veteran and higher tiers keep the faster opening.
 
@@ -60,6 +60,15 @@ The game includes the music, radio audio, fonts and artwork. For the browser ver
 ### Targets and weak points
 
 **Mark a contact.** Hover over an enemy to see its name and health. RANGE means you need to move closer. Click to fire and pin it. The cyan LOCK brackets follow your target. A mark made with gun **1** also keeps that cannon firing after you let go. Use **L** to clear the mark, or fire at another contact to change targets. With automatic fire enabled by **T**, the cannon can find another target on its own.
+
+**Pick a part.** Hover over a large target and click a labeled marker. The brackets close around your selection, then flash gold when you hit it. If motion is off, the brackets appear in place. A projectile already in flight keeps its original assignment. Changing targets redirects later shots. Release a mark with **L**.
+
+| Aim here | What happens when the part breaks |
+| --- | --- |
+| Kaiju head | Interrupts the breath attack and disables it. Watch for footfalls and slams. |
+| Left or right arm | Reduces quake power by 32% per arm. Both arms broken leave 36% power. |
+| Engines | Slows the vessel, making follow-up shots easier. |
+| Gun array | Stops regular volleys. A flagship can still fire its heavy weapon. |
 
 **Hit the core.** Move the pointer onto the orange diamond. When it turns yellow and reads CORE, select **5** and click the diamond, or cycle **Q** to Laser and hold fire there. The railgun tracks a marked core through its charge. A gray diamond means the critical bonus is cooling down. Watch the moving armor and reactor shutters on Helix warships, then use the diamond to line up the shot.
 
@@ -96,7 +105,7 @@ Losing the hull ends the mission. An intact flagship can still lose the city or 
 | Pacific Arc clearance time after the 40-second defense | 36 s | 26 s | 18 s |
 | Sunda Rift breach deadline from engagement | 210 s | 180 s | 150 s |
 
-**City defense.** District damage counts lost buildings. Reach the limit and the evacuation fails, even if you have full hull. The bonus is a separate goal. Finish with fewer than 220 buildings lost for 200 CR. Footsteps, strikes, heavy impacts and your own bombs can level buildings. Operational ground batteries intercept inbound fire. Allied fighters and ground crews support your attack.
+**City defense.** District damage counts lost buildings. Reach the limit and the evacuation fails, even if you have full hull. The bonus is a separate goal. Finish with fewer than 220 buildings lost for 200 CR. Footsteps, strikes, heavy impacts and your own bombs can level buildings. Operational ground batteries intercept inbound fire. Allied fighters and ground crews support your attack. Up to 16 tanks fire from roads during kaiju encounters. Their shots are cosmetic and never change damage or score.
 
 | Contract | Objective |
 | --- | --- |
@@ -106,13 +115,13 @@ Losing the hull ends the mission. An intact flagship can still lose the city or 
 
 For **Kaiju** and **Crossfire**, click the creature name in the briefing to cycle through three Sounders. **Ash Titan** mixes direct attacks, district strikes and quakes. **Rimeback** walks more slowly and hits a wider area with quakes. **Sickle Maw** moves fastest and repeatedly targets districts. A railgun hit anywhere on a Sounder interrupts a charging district strike. Move outside the quake ring or shield before impact.
 
-**Interceptions.** Follow Kurose’s warning to the marked bomber or raider. Once in position, it needs four seconds to finish the attack. Shoot it down in time for **350 extra points**. A city bomber can destroy a block. In orbit and at the Rift, raiders can jam the relay for six seconds, stopping fighter and escort fire. Your mech can still attack. Watch for walking mechs among the Marauders.
+**Interceptions.** Follow Kurose’s warning to the marked bomber or raider. Once in position, it needs four seconds to finish the attack. Shoot it down in time for **350 extra points**. A city bomber can destroy a block. In orbit and at the Rift, raiders can jam the relay for six seconds, stopping fighter and escort fire. Your mech can still attack. In cities, watch for walking mechs among the Marauders. In space, look for Kite interceptors, Ibis heavy fighters and Osprey gunships. The deployed mech uses thrusters in orbit.
 
 **Pacific Arc.** Hold for 40 seconds, then destroy all survivors before the clearance window closes. Use flak against tight formations. Watch the sunrise, dock and stations. Nearby debris moves faster across your view than distant solar arrays, so you can judge your heading and speed. The Convoy route restores up to 500 hull before the last fight. Siege draws extra attackers and grants 25% more ship damage in the final mission.
 
 **Sunda Rift.** Survive the opening wave and destroy the Devourer before the Rift breaches. The Siege route also brings a Helix escort. Leave marked strike zones or shield before impact. The Devourer attacks faster below half health.
 
-**Reinforcements.** Watch the approach indicators for incoming formations. Some cruisers warp in after a **2.5-second warning**. The gate stays fixed once marked. Move clear and aim at the arrival point.
+**Reinforcements.** Watch the approach indicators for incoming formations. Some cruisers warp in after a **2.5-second warning**. Look for parallel streaks and a braking wake. Move clear of the projected arrival point and turn your guns toward it.
 
 ### Field refits
 
@@ -277,8 +286,9 @@ From the repository root, install Playwright for tests. The game itself runs off
     npm install --no-save --package-lock=false playwright@1.59.1
     npx playwright install --with-deps chromium webkit
     node tests/slots.cjs
+    node tests/targeting.cjs
 
-Use `node tests/slots.cjs chrome` to test an installed copy of Google Chrome. Each run uses isolated browser storage. The suite exercises pilot switching, checkpoints, camera recovery, active shots, refits and damaged saves.
+Use `node tests/slots.cjs chrome` to test an installed copy of Google Chrome. Use `node tests/targeting.cjs chrome` to verify head and engine locks with mouse clicks. Each run uses isolated browser storage. The suite exercises pilot switching, checkpoints, camera recovery, active shots, refits and damaged saves.
 
 ### Optional balance checks
 
@@ -298,7 +308,7 @@ Both scripts drive the simulation directly. They omit the browser's camera, 3D o
 
 ## Source map and credits
 
-- **bloodwake/** runs the Blood simulation at 60 updates per second. main.blood handles state, launch and refit. Arsenal, wings and swarm handle combat, movement, aiming, enemies, projectile flight and support units. Approach handles scouting and warp gates. Precision handles targeting and core hits. Sabotage handles raids. Command handles escort commissions, threat tiers and squadron fire. Missions enforces stage limits. Dock handles purchases, mission grades and rewards. Captain handles skill points and launch bonuses. Systems handles weapon models, power routing, recoil, damage, supplies and repairs.
+- **bloodwake/** runs the Blood simulation at 60 updates per second. main.blood handles state, launch and refit. Arsenal, wings and swarm handle combat, movement, aiming, enemies, projectile flight and support units. Approach handles scouting and warp arrivals. Precision handles targeting and core hits. Parts tracks damage to individual limbs and ship systems. Sabotage handles raids. Command handles escort commissions, threat tiers and squadron fire. Missions enforces stage limits. Dock handles purchases, mission grades and rewards. Captain handles skill points and launch bonuses. Systems handles weapon models, power routing, recoil, damage, supplies and repairs.
 - **src/interface.js** connects WebAssembly memory to the browser. **game.js** handles controls, saves, mission transitions and the HUD. **command.js** handles the launch controls, tutorial, radio and introductions. **academy.js** guides permanent upgrades and **refit.js** handles campaign refits. **engineering.js**, **schematics.js** and **brief.js** provide shipyard diagrams, repairs and mission briefings. **archive.js** holds the interactive mission files. **hangar.js** renders the crewed HQ dock.
 - **src/theater.js** coordinates the camera, contact checks and battles. **vessels.js**, **kaiju.js**, **forces.js** and **metro.js** construct the models. **crown.js** animates Helix armor. **support.js** handles escorts and hit numbers. **relay.js** shows raids and relay warnings. **optics.js** handles depth effects and city shading. **weather.js** combines volumetric clouds with painted crests, mist, wind and rain. **parallax.js** places orbital landmarks, debris and the sunrise.
 - **src/tracers.js**, **impact.js** and **bombing.js** provide 3D ordnance trails, explosions and procedural smoke. **ink.js** adds animated 2D contact flashes, dust, debris and ash. The HUD, reticles, warnings and some lighting accents also use a canvas overlay.
