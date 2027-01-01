@@ -33,7 +33,7 @@ function makeForces(T,scene,s,enemies,alt,city=.45,elevation=()=>0,defenseRoads=
   const fin=hull([[-.5,.85,.57],[-.2,1,1],[.26,.53,.71],[.5,.04,.55,-.04]]);
   const palette=[new T.BoxGeometry(),new T.OctahedronGeometry(.65),new T.ConeGeometry(.6,1,6),new T.CylinderGeometry(.5,.5,1,8),plating(),spear,prow,fin,new T.TorusGeometry(.44,.06,5,16)];
   const fleetClock={value:0},armor=new T.MeshStandardMaterial({roughness:.57,flatShading:true});
-  armor.customProgramCacheKey=()=>'bloodwake-fleet-cels-2';
+  armor.customProgramCacheKey=()=>'bloodwake-fleet-cels-3';
   armor.onBeforeCompile=shader=>{
     shader.uniforms.fleetClock=fleetClock;
     shader.fragmentShader='uniform float fleetClock;\n'+shader.fragmentShader.replace('#include <opaque_fragment>',`
@@ -62,7 +62,11 @@ function makeForces(T,scene,s,enemies,alt,city=.45,elevation=()=>0,defenseRoads=
       vec3 edge=mix(vec3(.25,.535,.95),vec3(1.,.78,.49),smoothstep(.05,.32,strength));
       vec3 accent=edge*(rim*(.29+.32*key+.24*sweep)+bevel*(.048+.06*direct+.046*sweep))
                  +vec3(.043,.081,.159)*(bounce*.77+fill*.62)+vec3(.28,.35,.445)*glint;
-      vec3 enamel=ink+.22*totalSpecular+accent*reflectance;
+      float grazing=1.-smoothstep(.032,.12,facing);
+      float line=smoothstep(.88,.96,sweep)*smoothstep(.48,.87,deck)*smoothstep(.17,.43,peak);
+      vec3 enamel=ink+.19*totalSpecular+accent*reflectance;
+      enamel+=vec3(.10,.14,.20)*line;
+      enamel=mix(enamel,vec3(.006,.009,.019),grazing*.85);
       // Engine cores and signal lamps are authored above unity in linear color.
       outgoingLight=mix(enamel,paint,step(1.001,peak));
       #include <opaque_fragment>
@@ -85,13 +89,13 @@ function makeForces(T,scene,s,enemies,alt,city=.45,elevation=()=>0,defenseRoads=
           vec4 p=modelViewMatrix*basis*vec4(position,1.);
           float lit=max(max(pigment.r,pigment.g),pigment.b);
           float span=max(length(basis[0].xyz),max(length(basis[1].xyz),length(basis[2].xyz)));
-          opacity=step(lit,1.001)*smoothstep(.015,.13,span*length(modelViewMatrix[0].xyz));
+          opacity=step(lit,1.001)*smoothstep(.012,.09,span*length(modelViewMatrix[0].xyz));
           gl_Position=projectionMatrix*p;
           gl_Position.z-=.000013*gl_Position.w;
         }`,
       fragmentShader:`
         varying float opacity;
-        void main(){gl_FragColor=vec4(.02,.027,.08,.55*opacity);}`
+        void main(){gl_FragColor=vec4(.014,.021,.049,.71*opacity);}`
     });
     for(const mesh of inst){
       mesh.setColorAt(0,color);
@@ -137,31 +141,45 @@ function makeForces(T,scene,s,enemies,alt,city=.45,elevation=()=>0,defenseRoads=
   const marks=[],foes=[];
   let mechPos=null;
   function fighter(accent=scarlet){
-    const glow=new T.Color(.28,4.3,7.5);
-    plate(steel,0,1,-2,14,7,31);
-    plate(white,0,4,7,16,10,43,1);
-    plate(white,0,2,17,12,26,9,2,PI/2);
-    plate(steel,0,8,3,10,5,20,1);
-    plate(0x36c9fa,0,9,3,8,5,16,1);
-    plate(accent,0,6,-9,4,2,9);
-    if(gallery){dock(0,-2,31);muzzle(serve(previous).flash,.39);dock(0,2,-31)}
-    plate(steel,0,-1,18,3,3,27,6);
+    const sweep=.94;
+    part(carbon,0,0,0,15,8,57,5);
+    part(white,0,3,4,15,9,53,5);
+    part(steel,0,6,8,10,6,28,5);
+    part(0x1589bd,0,7,9,8,5,21,5);
+    part(iceLight,0,9,9,3,1,12,5);
+    part(steel,0,-1,18,3,3,27,6);
     for(const f of [-1,1]){
-      plate(white,11*f,1,-4,25,3,15,0,0,f*.51);
-      plate(white,9*f,1,1,24,3.6,23,1,0,f*.54);
-      plate(accent,f*18,1,-8,5,3.65,15,0,0,f*.51);
-      plate(steel,f*22,1,-9,2,2.5,13);
-      plate(accent,f*6,3,0,5,3,20);
-      plate(steel,6*f,1,-13,7,7,15);
-      plate(white,6*f,5,-10,7,3,12);
-      plate(accent,7*f,9,-14,2,12,8,0,-.49,0,-.35*f);
-      plate(white,8*f,12,-15,2.3,2.5,8,0,-.49,0,-.35*f);
-      plate(white,11*f,1,-16,12,2,8,1,0,.29*f);
-      plate(glow,6*f,1,-21,5,5,2);
-      plate(0x06beff,6*f,1,-27,7,14,7,2,-PI/2);
-      plate(glow,6*f,1,-24,7.5,8,7.5,2,-PI/2);
+      part(steel,13*f,0,-5,17,4,34,7,0,f*(PI-sweep));
+      part(white,13*f,1,-5,17,3,34,7,0,f*(PI-sweep));
+      part(accent,f*18,2,-9,9,2,22,7,0,f*(PI-sweep));
+      part(carbon,f*23,1,-11,3,3,15,6);
+      part(iceLight,f*23,1,-4,1.5,1.5,3,6);
+      part(steel,6*f,1,-6,8,8,30,6);
+      part(white,10*f,1,-12,8,3,22,7,0,2.56*f);
+      part(white,6*f,4,-4,9,5,27,6);
+      part(accent,7*f,5,5,8,3,11,5);
+      part(steel,7*f,9,-15,3,9,19,7,-2.25,0,-.39*f);
+      part(accent,8*f,10,-15,2,9,18,7,-2.25,0,-.39*f);
+      part(white,10*f,2,-16,10,2,22,7,0,2.38*f);
+      part(driveLight,6*f,1,-26,6,13,6,2,-PI/2);
+      part(iceLight,6*f,1,-23,5,8,5,2,-PI/2);
+      if(gallery){
+        part(iron,6*f,1,-20,7,3,7,3,PI/2);
+        part(steel,f*17,-.5,-4,3,4,9,4);
+        part(white,f*17,-2,-4,2,14,2,3,PI/2);
+        part(accent,f*17,-2,5,2,6,2,2,PI/2);
+        part(black,6*f,2,10,6,3,3,4);
+        for(let j=0;j<3;j++)part(steel,6*f,6.6,-2-j*2,5,1,1);
+        part(white,8*f,13,-18,2,5,9,7,-2.25,0,-.39*f);
+        part(iron,6*f,2,-17,8,12,8,3,PI/2);
+        part(black,6*f,2,-22,7,4,7,3,PI/2);
+        part(iceLight,6*f,2,-24,5,2,5,3,PI/2);
+        part(steel,3*f,7,7,1,3,19,5,.05,-.1*f);
+      }
     }
+    if(gallery){dock(0,-1,31);muzzle(serve(previous).flash,.39);dock(0,1,-31)}
   }
+
   // Samples stay in world space. Extrude toward the eye so a banking trail never turns edge-on.
   const samples=22,tracks=new Map(),limit=60+enemies.length*4,span=samples*2*limit;
   const vaporGeo=new T.BufferGeometry(),indices=[];
@@ -432,44 +450,65 @@ function makeForces(T,scene,s,enemies,alt,city=.45,elevation=()=>0,defenseRoads=
     return at(0,2,14-setback);
   }
   function tank(turret){
-    const olive=0x3c4946,armor=0x6c796c;
-    plate(0x232e37,0,8,0,29,11,40);
-    plate(olive,0,13,1,31,6,36);
-    plate(armor,0,12,17,31,6,9,0,.47);
+    const coat=0x45516b,deck=0x8490a5;
+    plate(steel,0,8,0,29,11,40);
+    plate(coat,0,13,1,31,6,36);
+    plate(deck,0,12,17,31,6,9,0,.47);
     for(const k of [-1,1]){
-      plate(0x192122,14*k,6,0,8,11,44);
-      plate(olive,14*k,12,0,8,4,45);
+      plate(black,14*k,6,0,9,11,44);
+      plate(coat,14*k,12,0,9,5,46);
       for(let j=-1;j<=1;j++){
-        plate(0x424e49,18*k,8,j*13,3,8,11);
-        plate(armor,14*k,14,j*14,7,2,11);
+        plate(steel,18*k,9,j*13,4,8,13);
+        plate(deck,14*k,14,j*14,8,2,11);
       }
-      plate(0xff612f,k*12,10,-22,5,3,2);
-      plate(0xfff3be,11*k,14,20,4,3,3);
+      part(heat,k*12,10,-22,5,3,2);
+      part(lamp,12*k,14,20,4,3,3);
+      for(let j=-2;j<=2;j++){
+        part(carbon,19*k,5,8*j,7,2,7,3,0,0,PI*.5);
+        part(coat,20*k,5,8*j,5,2,5,3,0,0,PI*.5);
+      }
+      if(gallery){
+        part(black,16*k,1,0,10,2,39,4);
+        for(let j=-5;j<=5;j++)part(iron,16*k,1,3.8*j,11,1.5,2.4);
+        for(const end of [-1,1])for(let j=1;j<=3;j++)part(iron,15*k,j*3,22*end,9,1.4,1.4);
+        for(let j=0;j<4;j++)part(steel,k*9,15,-12-j*2,8,1,1);
+        for(let j=-2;j<=2;j++)part(iron,21*k,5,j*8,2,1,2,3,0,0,PI*.5);
+        part(pearl,15*k,14,6,8,3,4);
+      }
     }
     dummy.matrix.multiply(ring.makeRotationY(turret));
-    plate(steel,0,14,-4,23,6,22);
-    plate(olive,0,18,-4,22,10,21);
-    plate(armor,0,22,-4,18,4,17);
-    plate(steel,4,24,-7,8,3,7);
-    plate(jet,4,25,-4,6,2,3);
-    plate(steel,-7,27,-10,1,15,1);
-    for(const k of [-1,1])plate(armor,10*k,18,-2,6,9,19,0,0,-k*.12,k*.31);
-    plate(steel,0,21,18,4,4,37,0,-.18);
-    plate(olive,0,20,10,7,7,15,0,-.18);
-    plate(armor,0,22,23,5,5,10,0,-.18);
-    plate(0x232932,0,24,34,6,6,7,0,-.18);
-    part(black,0,24.5,38,5,1,5,3,PI*.5);
-    for(const side of [-1,1]){
-      for(let j=-2;j<=2;j++){
-        part(carbon,19*side,5,8*j,7,2,7,3,0,0,PI*.5);
-        part(olive,20*side,5,8*j,5,2,5,3,0,0,PI*.5);
+    part(black,0,15,-4,22,7,22,3);
+    plate(coat,0,19,-4,24,10,22);
+    plate(deck,0,22,-4,18,4,19);
+    plate(steel,0,25,-6,11,6,11);
+    plate(black,0,26,-1,9,5,3,4);
+    part(iceLight,0,26,1,4,4,3,3,PI*.5);
+    part(steel,-7,27,-10,1,15,1);
+    for(const k of [-1,1]){
+      plate(coat,10*k,18,-2,7,10,19,0,0,-k*.12,k*.31);
+      plate(black,11*k,19,7,6,6,4);
+      part(white,11*k,21,7,6,1,5);
+      part(umber,11*k,20,9,3,1,2);
+      if(gallery){
+        plate(steel,13*k,21,-6,7,7,9);
+        for(const i of [-1,1])for(const j of [-1,1])part(black,13*k+i*1.6,21+j*1.6,-1,2.5,3,2.5,3,PI*.5);
+        plate(iron,7*k,24,0,2,6,5);
       }
-      part(umber,11*side,20,5,6,4,5,4);
-      part(black,10*side,20,-3,5,6,8,4);
-      for(let j=0;j<2;j++)part(heat,10*side+j*2,20,1,1.2,1,1.2,3,PI*.5);
     }
-    if(gallery){dock(0,25,38);muzzle(serve(previous).flash,.53)}
+    const shot=gallery?serve(previous):null;
+    dock(0,25,37);
+    pointAt(null,0,-.192);
+    if(shot)dock(0,0,-shot.kick*5);
+    plate(steel,0,0,-28,8,7,13);
+    part(carbon,0,0,-15,4,30,4,3,PI*.5);
+    part(coat,0,0,-22,6,9,6,3,PI*.5);
+    part(iron,0,0,-15,5,3,5,3,PI*.5);
+    part(steel,0,0,-3,5,6,5,3,PI*.5);
+    part(black,0,0,0,4,1,4,3,PI*.5);
+    if(shot)muzzle(shot.flash,.53);
+    return at(0,0,0);
   }
+
   // Local batteries are scenery. Keep their shells outside the combat event queue.
   let columns=null;
   const arcs=[];
@@ -538,7 +577,7 @@ function makeForces(T,scene,s,enemies,alt,city=.45,elevation=()=>0,defenseRoads=
   function batteryPost(x,y,index,t,bearing,dt,target){
     const heading=steer(index,bearing(x,y-offset),3.8,dt);
     const peak=index?35:15;
-    const navy=0x364665,slate=0x718394,hatch=0xc2cbd1,brass=0xffa845;
+    const navy=0x354158,slate=0x627089,hatch=0xadb9c9,brass=0xf79743;
     xf(x,y,0,0,.71);
     plate(navy,0,peak*.53,0,30,peak,29);
     for(const f of [-1,1]){
@@ -551,6 +590,18 @@ function makeForces(T,scene,s,enemies,alt,city=.45,elevation=()=>0,defenseRoads=
       }
     }
     plate(slate,0,peak,0,44,5,44);
+    if(gallery)for(const f of [-1,1]){
+      for(let j=-2;j<=2;j++){
+        plate(iron,f*19,peak*.52,j*6,2,peak*.73,5);
+        plate(iron,j*6,peak*.52,f*18,5,peak*.73,2);
+      }
+      part(steel,f*21,peak+7,0,1,1,43);
+      part(steel,0,peak+7,f*21,43,1,1);
+      for(let j=-1;j<=1;j++){
+        part(steel,f*21,peak+4,j*14,1,6,1);
+        part(steel,j*14,peak+4,f*21,1,6,1);
+      }
+    }
     plate(steel,0,peak+4,0,32,4,33,0,0,PI*.25);
     plate(jet,0,peak+6,0,26,2,24);
     plate(hatch,0,peak+9,0,25,6,24);
@@ -560,18 +611,26 @@ function makeForces(T,scene,s,enemies,alt,city=.45,elevation=()=>0,defenseRoads=
     plate(brass,0,peak+51,0,3,3,3);
     plate(hatch,0,peak+46,0,21,6,2,0,0,t*1.85);
     const d=Math.hypot(x-target.x,(y-offset-target.y)/.55);
-    const rise=Math.atan2(alt-.71*(peak+20),d);
+    const rise=gallery?.24+.09*sin(t*1.27):Math.atan2(alt-.71*(peak+20),d);
     dummy.matrix.multiply(ring.makeTranslation(0,peak+20,0));
     dummy.matrix.multiply(ring.makeRotationY(heading.yaw));
+    plate(steel,0,16,0,16,13,17);
+    plate(slate,0,20,0,16,8,16);
+    plate(black,0,17,8,13,10,4);
+    part(iceLight,0,17,10,6,2,6,3,PI*.5);
     dummy.matrix.multiply(ring.makeRotationX(-rise));
     for(const f of [-1,1]){
       plate(navy,f*15,0,-1,11,15,24);
       plate(slate,f*15,3,-1,12,8,20);
       plate(brass,f*15,4,4,13,8,4);
-      plate(steel,f*15,0,19,7,7,28);
-      plate(hatch,f*15,0,22,9,9,12);
-      plate(navy,f*15,0,33,10,9,5);
-      plate(jet,f*15,0,36,7,6,2);
+      plate(navy,f*21,0,-1,6,18,22,6,0,-.11*f,-.22*f);
+      plate(slate,f*23,2,-1,6,15,19,6,0,-.11*f,-.22*f);
+      part(black,f*15,0,20,4,31,4,3,PI*.5);
+      part(steel,f*15,0,15,7,12,7,3,PI*.5);
+      part(hatch,f*15,0,20,7,2,7,3,PI*.5);
+      part(iron,f*15,0,25,5,3,5,3,PI*.5);
+      part(navy,f*15,0,33,6,7,6,3,PI*.5);
+      part(carbon,f*15,0,37,4,1,4,3,PI*.5);
       for(let j=-1;j<=1;j++)plate(steel,20*f,0,0+j*4,2,11,2);
       if(gallery){dock(f*15,0,37);muzzle(serve(previous).flash,.74);dock(-f*15,0,-37)}
     }
@@ -604,6 +663,12 @@ function makeForces(T,scene,s,enemies,alt,city=.45,elevation=()=>0,defenseRoads=
     plate(trim,0,44,13,11,8,8,0,-.24);
     plate(accent,0,60,-2,6,8,21);plate(dark,0,51,-11,14,6,5);
     plate(core,0,52,-14,10,2,2);
+    plate(dark,0,57,14,17,3,5,6);
+    plate(accent,0,59,14,6,11,4,5,.34);
+    for(const f of [-1,1]){
+      plate(shell,8*f,57,15,17,4,5,7,.26,-.53*f,.27*f);
+      if(!heavy)brace(winged?accent:trim,2*f,58,14,20*f,71,14,3,3,4);
+    }
     dummy.matrix.copy(torso);
     plate(steel,0,-19,0,56,21,25);
     plate(dark,0,-8,0,31,17,31);
@@ -697,6 +762,11 @@ function makeForces(T,scene,s,enemies,alt,city=.45,elevation=()=>0,defenseRoads=
         plate(accent,42*f,48,33,30,21,6,4);
         plate(dark,42*f,43,36,20,5,3);
         plate(trim,42*f,54,36,16,2,3);
+        plate(black,42*f,48,37,25,15,2,4);
+        for(let j=-1;j<=1;j++)for(let k=-1;k<=1;k+=2){
+          plate(iron,42*f+j*7,48+k*3.5,38,6,3,6,3,PI*.5);
+          plate(shot.flash>.15?hot:dark,42*f+j*7,48+k*3.5,39,4,3,4,3,PI*.5);
+        }
         for(let j=0;j<3;j++)plate(black,57*f,48,4+j*5,7,15,2);
         plate(trim,f*32,44,-28,6,54,6);
         plate(black,f*32,71,-28,2,19,2);plate(heat,f*32,80,-28,2,3,2);
@@ -807,8 +877,34 @@ function makeForces(T,scene,s,enemies,alt,city=.45,elevation=()=>0,defenseRoads=
       plate(steel,0,1,88,13,61,13,3,PI*.5);
       for(let j=0;j<4;j++)plate(black,0,1,78+j*10,14,2,14,3,PI*.5);
     }
-    plate(steel,0,1,tip-9,20,18,20,3,PI*.5);
-    plate(black,0,1,tip,16,3,16,3,PI*.5);plate(core,0,1,tip+2,11,2,11,3,PI*.5);
+    if(heavy){
+      plate(dark,0,1,tip-11,21,18,23,6);
+      plate(steel,0,1,tip-9,22,19,20,4);
+      plate(accent,0,1,tip-12,23,20,4);
+      for(const f of [-1,1]){
+        for(let j=0;j<3;j++)plate(black,f*11,1,tip-6+j*4,2,12,2,0,.16);
+        plate(iron,7*f,3,83,3,5,35,6);
+      }
+      plate(black,0,1,tip-.5,16,4,16,3,PI*.5);
+      plate(shot.flash>.08?lamp:hot,0,1,tip+2,11,2,11,3,PI*.5);
+    }else if(winged){
+      for(const f of [-1,1]){
+        plate(steel,8*f,1,tip-12,8,13,29,6);
+        plate(accent,10*f,3,tip-13,7,13,31,5);
+        plate(core,5*f,2,tip-9,2,5,23,6);
+      }
+      plate(core,0,1,tip-2,6,6,8,1);
+    }else{
+      // A six-tube cluster sits around the ballistic axis. Its bearings stay fixed.
+      const spin=t*2+4*(1-shot.kick);
+      plate(black,0,1,tip-12,17,9,17,3,PI*.5);
+      for(let j=0;j<6;j++){
+        const a=spin+j*PI/3,x=6*cos(a),y=1+6*sin(a);
+        plate(iron,x,y,tip-6,5,15,5,3,PI*.5);
+        plate(shot.flash>.1?lamp:black,x,y,tip+1,3,2,3,3,PI*.5);
+      }
+      plate(steel,0,1,tip-3,20,4,20,3,PI*.5);
+    }
     dock(0,1,tip+3);muzzle(shot.flash,heavy?2:1);
     sortiePorts[0]=at(0,0,0);dummy.matrix.copy(rest);
   }
@@ -891,56 +987,95 @@ function makeForces(T,scene,s,enemies,alt,city=.45,elevation=()=>0,defenseRoads=
   }
   function halberd(t,target=null){
     const fire=serve(t),lift=.055*sin(t*1.4);
-    part(carbon,0,-5,-3,87,44,284,6);
-    part(navy,0,-20,-4,64,32,272,6);
-    part(blueSteel,0,-31,-4,49,18,207,6);
-    part(carbon,0,-41,-10,28,11,100,6);
-    part(blueSteel,0,6,4,80,28,284,6);
-    part(edgeSteel,0,12,2,71,22,279,6);
-    part(navy,0,20,7,53,7,260,6);
-    part(carbon,0,20,12,16,8,250,6);
-    part(blueSteel,0,20,124,31,11,54,6);
-    part(black,0,20,146,16,7,15,4);
-    part(umber,0,20,154,11,2,1);
+    // The three gun cradles ride one narrow spine between the two recoil rails.
+    part(carbon,0,-2,-21,71,46,255,6);
+    part(navy,0,-14,-26,63,43,242,5);
+    part(blueSteel,0,-21,-23,41,29,227,5);
+    part(black,0,-28,1,28,16,158,5);
+    part(blueSteel,0,8,-4,66,24,245,6);
+    part(edgeSteel,0,14,4,59,17,221,6);
+    part(navy,0,21,2,47,9,214,6);
+    part(black,0,21,111,24,9,17,4);
+    part(iceLight,0,21,120,17,2,1);
     for(const f of [-1,1]){
-      part(navy,39*f,-8,-11,27,40,228,6,0,-.069*f,f*.26);
-      for(let i=0;i<6;i++){
-        const x=f*[27,33,37,37,40,41][i],z=111-i*40;
-        const a=i===0?-.23*f:-.045*f;
-        part(i===1||i===4?umber:blueSteel,x,-3,z,20,33,39,4,0,a,f*.24);
-        part(i===1||i===4?umber:i<3?pearl:edgeSteel,x-f*5,14,z,20,17,39,4,0,a,f*.5);
-        part(navy,x+f*7,-17,z-4,8,16,28,4,0,a,-.26*f);
-        part(black,x+f*8,-21,z-4,8,6,22,4,0,a);
-        for(let j=-1;j<=1;j++)part(lamp,x+f*12,-21,z-4+j*5,1,1.6,2.7);
+      const rail=43*f;
+      if(gallery){
+        for(let j=0;j<4;j++)part(navy,(40+j)*f,16-j*.11,95-j*4,11,3,2,0,-.13,-.22*f,.19*f);
+        for(let j=0;j<3;j++)part(white,22*f,16,84-j*26,3,3,23,4,0,-.05*f);
+        for(let j=0;j<5;j++)part(black,37*f,20,-99-j*4,21,2,2,0,.19,.07*f);
+        part(umber,90*f,10,-67,18,6,5,4);
       }
-      part(carbon,38*f,1,-92,33,48,100,4);
-      part(blueSteel,41*f,8,-103,32,33,89,6);
+      part(steel,rail,-6,2,37,38,224,6,0,-.047*f,.16*f);
+      part(umber,rail+f*2,8,76,31,24,8,4,0,-.06*f,.27*f);
+      part(umber,rail+f*4,8,-16,36,25,9,4,0,-.06*f,.24*f);
+      part(carbon,rail,-4,88,31,32,188,5,0,-.061*f,.18*f);
+      part(blueSteel,rail,4,92,32,22,193,5,0,-.061*f,.18*f);
+      part(pearl,rail,11,112,26,13,156,5,.053,-.061*f,.27*f);
+      part(black,rail,16,124,6,3,94,5,.065,-.061*f,.27*f);
+      part(iceLight,rail+f*2,17,110,2.3,3,40,5,.065,-.061*f,.27*f);
+      part(steel,rail,-15,91,24,15,175,5,-.058,-.061*f);
+      part(black,rail+f*9,-4,78,14,12,144,5,0,-.145*f);
+      part(driveLight,rail+f*12,-4,82,6,4,119,5,0,-.145*f);
+      for(let i=0;i<3;i++){
+        const z=60-i*35;
+        part(i===1?navy:edgeSteel,f*(45+i*2),8,z,28,23,34,6,.07,-f*.056,.35*f);
+        part(i===1?umber:blueSteel,f*(54+i*2),1,z,16,21,32,6,.07,-f*.056,.3*f);
+        part(black,f*(59+i*2),0,z,8,9,24,4);
+        for(let j=-1;j<=1;j++)part(iceLight,f*(63+i*2),1,z-3+j*5,1.1,1.4,2.7);
+      }
+      part(carbon,38*f,1,-87,41,46,107,6);
+      part(blueSteel,41*f,8,-92,39,33,98,6);
       part(steel,52*f,3,-91,14,23,81,4);
-      for(let i=0;i<5;i++)part(edgeSteel,57*f,6,-77-i*8,8,12,5,4,-.43);
-      part(umber,40*f,17,-128,32,9,8);
+      for(let i=0;i<6;i++)part(edgeSteel,57*f,6,-65-i*8,8,12,5,4,-.43);
+      part(umber,40*f,17,-124,32,9,8);
       for(const j of [0,1])engine((j?40:15)*f,0,-139,j?16:21,t,-101-j*3-f,true);
-      part(carbon,27*f,21,-58,16,20,80,4);
-      for(let i=0;i<6;i++)for(let j=0;j<2;j++)part(i===5?umber:iron,(23+8*j)*f,31+fire.kick*2,-39-i*8,6,2,6,4);
-      part(steel,23*f,49,-84,10,57,19,4,.12);
-      part(black,23*f,70,-89,3,41,4);
-      part(heat,23*f,91,-89,3,3,3);
-      part(blueSteel,32*f,37,-124,7,50,32,6,-.28,0,-.12*f);
+      part(carbon,35*f,21,-58,22,15,80,4);
+      for(let i=0;i<6;i++)for(let j=0;j<2;j++)part(i===5?umber:iron,(31+8*j)*f,29+fire.kick*2,-39-i*8,6,2,6,4);
+
+      // Swept stabilizers carry independent outboard ion drives.
+      const cant=.08+lift+.09*fire.kick;
+      part(carbon,79*f,-4,-68,63,15,157,7,0,2.31*f,-cant*f);
+      part(blueSteel,80*f,1,-68,56,11,155,7,0,2.31*f,-cant*f);
+      part(edgeSteel,83*f,5,-61,29,7,142,7,0,2.31*f,-cant*f);
+      part(umber,99*f,2,-79,14,7,71,7,0,2.31*f,-cant*f);
+      part(steel,71*f,-7,-83,38,9,112,7,0,2.58*f,-cant*f);
+      part(navy,89*f,-2,-67,22,22,103,6,0,-.03*f);
+      part(black,89*f,2,-73,21,17,100,6);
+      part(pearl,89*f,8,-76,20,14,97,5);
+      part(blueSteel,90*f,13,-87,11,8,55,5);
+      part(iceLight,89*f,-1,-18,11,3,5,4);
+      engine(89*f,-2,-119,12,t,-123-f,true);
+      part(steel,43*f,33,-108,12,33,86,7,-2.33,0,-.32*f);
+      part(blueSteel,46*f,36,-111,11,29,88,7,-2.33,0,-.32*f);
+      part(edgeSteel,53*f,52,-120,5,17,50,7,-2.33,0,-.32*f);
+      part(umber,54*f,57,-124,6,7,14,7,-2.33,0,-.32*f);
+      part(carbon,42*f,-35,-63,11,32,96,7,2.1,0,.23*f);
+      part(blueSteel,45*f,-36,-62,9,27,98,7,2.1,0,.23*f);
+      part(iceLight,50*f,-57,-71,4,4,28,7,2.1,0,.23*f);
     }
-    part(steel,0,36,-76,42,41,65,4,.12);
-    part(carbon,0,55,-80,62,14,37,4);
-    part(blueSteel,0,60,-80,66,9,35,4);
-    for(let i=-5;i<=5;i++)part(lamp,i*4,55,-61,2.7,3,2);
-    part(steel,0,68,-87,32,16,31,4);
-    part(carbon,0,80,-89,14,28,24,4);
-    part(edgeSteel,0,86,-88,39,4,6,4,0,t*.57);
-    part(steel,0,98,-90,4,27,5);
+    part(steel,0,32,-71,51,33,75,6,-.18);
+    part(carbon,0,47,-77,57,15,54,6,-.14);
+    part(blueSteel,0,55,-82,60,14,50,6,-.14);
+    part(black,0,49,-53,41,8,9,4);
+    for(let i=-4;i<=4;i++)part(iceLight,i*4,50,-48,2.7,2.5,1);
+    part(navy,0,63,-89,33,17,42,6,-.24);
+    part(edgeSteel,0,68,-94,24,8,40,5,-.21);
+    for(const f of [-1,1]){
+      part(black,11*f,73,-99,3,28,5,4,-.32);
+      part(heat,11*f,86,-103,2,3,2);
+    }
     for(let i=0;i<3;i++){
       const shot=serve(t,i);
       shot.turn=gallery?lift-.32:0;shot.aim=shot.aim||target;
       part(navy,0,24+5*i,88-46*i,41,7+10*i,45,4);
+      for(const f of [-1,1]){
+        part(blueSteel,19*f,24+4*i,88-46*i,8,8+8*i,37,6,.04,0,-.22*f);
+        if(gallery)for(let j=-2;j<=2;j++)part(carbon,23*f,26+4*i,88-46*i+j*5,3,6+3*i,2,0,-.36);
+      }
       sortiePorts[i]=deckGun(0,32+10*i,88-46*i,shot);
     }
   }
+
   function petrel(t,target=null){
     const root=dummy.matrix.clone();
     for(let i=0;i<3;i++){
@@ -980,6 +1115,13 @@ function makeForces(T,scene,s,enemies,alt,city=.45,elevation=()=>0,defenseRoads=
         part(0x1bc1d9,side*14,19,-40,2.9,12,18,7,-2.33,0,-side*.15);
         part(steel,side*9,-1,17,5,5,41,6);
         part(iceLight,side*9,-1,34,2,2,6);
+        part(steel,side*27,1,-18,6,5,32,5,0,-.11*side);
+        part(iceLight,side*28,1,-30,4,4,20,7,0,3.02*side);
+        if(gallery){
+          for(let j=0;j<3;j++)part(steel,side*14,9,-8-j*4,7,2,2,0,.14,.21*side);
+          part(navy,side*10,4,17,9,5,28,6,0,-.13*side);
+          part(0x1bc1d9,side*10,6,15,5,5,28,5,0,-.13*side);
+        }
         engine(side*12,0,-39,9,t,-110-i*3-side,true);
       }
       dock(0,-6,20);
@@ -1006,6 +1148,10 @@ function makeForces(T,scene,s,enemies,alt,city=.45,elevation=()=>0,defenseRoads=
       part(claret,f*8,4,26,8,6,85,5,0,-f*.055);
       part(lit?lamp:bevel,f*8,6,30,2,2,59,7,0,-f*.055);
       part(coat,f*12,4,-9,11,13,55,6);
+      part(iron,f*13,9,-7,9,6,32,5);
+      part(black,f*16,3,6,5,8,26,5);
+      part(heat,f*17,4,7,4,3,21,5);
+      if(gallery)for(let j=0;j<4;j++)part(shade,f*13,12,1-j*4,7,2,2,0,.37,.14*f);
       part(claret,f*13,12,-22,4,16,37,7,-2.58,0,-f*.35);
       part(crimson,f*15,17,-29,3,14,28,7,-2.61,0,-f*.35);
       const rest=dummy.matrix.clone();
@@ -1015,6 +1161,9 @@ function makeForces(T,scene,s,enemies,alt,city=.45,elevation=()=>0,defenseRoads=
       part(crimson,f*20,1,-11,20,5,58,7,0,f*2.08);
       part(coat,f*21,2,-13,14,5,59,7,0,f*2.08);
       part(coat,f*17,-3,-15,12,5,42,7,0,f*2.46);
+      part(black,f*37,0,-20,5,8,31,6,0,-.18*f);
+      part(claret,f*37,3,-20,5,5,33,6,0,-.18*f);
+      part(heat,f*36,0,-6,3,3,9,5,0,-.18*f);
       for(let i=0;i<2;i++)part(peel?lamp:bevel,f*(34+i*4),2,-18-i*2,2,3,11-i*3,4,0,-f*.18);
       dummy.matrix.copy(rest);
       engine(f*10,1,-32,8,t,0,false);
@@ -1073,6 +1222,10 @@ function makeForces(T,scene,s,enemies,alt,city=.45,elevation=()=>0,defenseRoads=
       part(shade,29*f,0,47,23,9,60,5,0,.36*f);
       part(coat,29*f,5,47,20,7,60,5,0,.36*f);
       part(black,34*f,9,44,4,2,42,7,0,.36*f);
+      part(iron,34*f,10,41,3,2,31,7,0,.36*f);
+      part(shade,56*f,16,-34,9,18,58,7,-2.52,0,-.48*f);
+      part(coat,58*f,18,-34,8,15,58,7,-2.52,0,-.48*f);
+      part(heat,62*f,24,-42,4,4,20,7,-2.52,0,-.48*f);
       for(let j=0;j<3;j++)part(glow,23*f,4,39+j*4,5,3,2,4);
 
       for(let j=0;j<2;j++)engine(f*(31+j*12),-3,-44,10,t,0,false);
@@ -1114,6 +1267,12 @@ function makeForces(T,scene,s,enemies,alt,city=.45,elevation=()=>0,defenseRoads=
       part(iron,f*17,11,4,16,6,37,5);
       part(claret,f*18,15,-21,4,19,36,7,-2.6,0,-f*.33);
       part(black,f*31,-7,3,23,11,27,4);
+      part(shade,f*38,8,-3,12,11,39,6,0,-.18*f);
+      part(iron,f*38,12,-4,9,7,31,5,0,-.18*f);
+      part(heat,f*37,8,13,6,2,6,6);
+      part(black,f*59,2,-10,9,8,42,7,0,-.19*f);
+      part(claret,f*60,4,-10,8,7,39,7,0,-.19*f);
+      if(gallery)for(let j=0;j<5;j++)part(black,f*39,15,3-j*4,5,2,2,0,.26,-f*.18);
       for(let j=-1;j<=1;j++){
         const z=charge*9-kick*12-(j===0?3:0);
         part(steel,f*31+j*7,-10,6+z,6,26,6,3,PI/2);
@@ -1163,10 +1322,10 @@ function makeForces(T,scene,s,enemies,alt,city=.45,elevation=()=>0,defenseRoads=
     part(black,0,0,-3,width,15,depth,4);
     part(coat,0,5,-4,width+3,11,depth,4);
     part(frameSteel,0,-4,-7,width+6,9,depth-11,4);
-    part(black,0,3,21,width*1.21,48,16,2,PI*.5);
-    part(coat,0,5,21,width*1.11,51,14,2,PI*.5);
-    part(black,0,10,8,width*.94,12,31,1);
-    part(pane,0,13,10,width*.69,8,23,1);
+    part(black,0,1,19,width*1.28,16,dart?69:50,5);
+    part(coat,0,5,20,width*1.16,13,dart?65:45,5);
+    part(black,0,10,10,width*.91,11,39,5);
+    part(pane,0,13,12,width*.61,7,27,5);
     part(lamp,0,15,13,4,3,7,1);
     for(const sign of [-1,1]){
       const x=sign*rx;
@@ -1174,7 +1333,10 @@ function makeForces(T,scene,s,enemies,alt,city=.45,elevation=()=>0,defenseRoads=
         const sweep=-23-8*state.charge;
         brace(black,sign*36,0,sweep,sign*4,0,18,16,5,4);
         brace(coat,sign*34,2,sweep,sign*4,2,18,12,4,4);
-        part(coat,sign*19,0,-9,31,47,5,2,PI*.5);
+        part(iron,sign*19,3,-4,21,6,44,7,0,sign*2.4);
+        part(coat,sign*19,4,-5,20,6,41,7,0,sign*2.4);
+        part(frameSteel,sign*13,2,10,9,7,38,5,0,-sign*.13);
+        part(heat,sign*13,4,12,4,3,25,5,0,-sign*.13);
         brace(trim,sign*36,3,sweep,sign*26,3,sweep+11,5,2);
         part(black,sign*35,1,sweep,3,6,17,4);
         part(heat,sign*35,2,sweep+7,3,4,3);
@@ -1189,10 +1351,20 @@ function makeForces(T,scene,s,enemies,alt,city=.45,elevation=()=>0,defenseRoads=
         part(black,sign*47,7,15,11,13,4,4);
         for(const a of [-1,1])for(const b of [-1,1])part(state.charge>.35?lamp:heat,sign*47+2.4*a,7+3*b,18,3,3,3,3,PI*.5);
         part(trim,sign*47,15,3,9,2,5);
+        part(black,sign*47,7,11,14,17,9,6);
+        part(frameSteel,sign*47,6,-11,12,18,27,6);
+        part(coat,sign*48,11,-11,11,16,32,5);
+        part(black,sign*50,-5,-11,6,17,36,7,2.33,0,.31*sign);
+        part(shade,sign*31,-3,8,12,12,47,5);
+        if(gallery)for(let j=0;j<4;j++)part(black,sign*48,17,-4-j*4,9,4,2,0,.31);
         part(frameSteel,x,3,4,15,18,42,4);
         part(scarlet,x,10,4,16,10,36,4);
         brace(coat,x,4,-16,x+sign*8,23,-28,6,18,4);
         part(lamp,x,11,20,8,3,4);
+      }
+      if(gallery){
+        part(black,x,12,-8,8,3,14,4);
+        for(let j=0;j<3;j++)part(iron,x,14,-4-j*4,7,1.5,2,0,.27);
       }
       part(black,x,ry,rz+12,r*1.46,r*1.48,25,4);
       part(coat,x,ry+r*.47,rz+12,r*1.5,r*.78,22,4);
@@ -1937,7 +2109,7 @@ function makeForces(T,scene,s,enemies,alt,city=.45,elevation=()=>0,defenseRoads=
         const x=440+i*268+cos(t*.125+i)*155;
         const y=350+(x-325)*.55-625*city*.55/origin;
         const heading=steer(i,bearing(x,y-offset),1.36,dt);
-        xf(x,y,25.4*city,PI*.5,.74);tank(heading.yaw-PI*.5);marks[i]=at(0,25,37);
+        xf(x,y,25.4*city,PI*.5,.74);marks[i]=tank(heading.yaw-PI*.5);
       }else flight(i,t,bearing,dt);
     }
     mechPos=null;

@@ -103,6 +103,7 @@ priv fn deploy_contact(mut s: Flagship, mut enemies: [Alien], mut events: [Signa
 
 priv fn first_wave(s: Flagship) -> f32 {
     if s.sector == 1 { return match assistance(s) { 2 => 10.0, 1 => 8.5, _ => 2.6 } }
+    if s.sector == 3 { return match assistance(s) { 2 => 9.8, 1 => 9.5, _ => 2.6 } }
     match assistance(s) { 2 => 5.8, 1 => 4.1, _ => 2.6 }
 }
 
@@ -112,8 +113,8 @@ priv fn cruiser_due(s: Flagship) -> bool {
 
 // Count approaching ships too, reserving space for mandatory capital ships.
 priv fn escort_room(s: Flagship, enemies: [Alien]) -> u32 {
-    let limit: u32 = if assistance(s) == 2 { match s.sector { 1 => 4, 2 => 6, _ => 7 } }
-        else { match s.sector { 1 => 5, 2 => 8, _ => 9 } }
+    let limit: u32 = if assistance(s) == 2 { if s.sector == 1 { 4 } else { 6 } }
+        else { match s.sector { 1 => 5, 2 => 8, _ => 6 } }
     let occupied: u32 = if cruiser_due(s) { 1 } else { 0 }
     if s.sector == 3 && s.bossSeen == 0 { occupied += 1 }
     for e in enemies { if e.kind != 0 { occupied += 1 } }
@@ -173,9 +174,14 @@ priv fn encounters(mut s: Flagship, mut enemies: [Alien], mut events: [Signal], 
                 count = if cadet || w == 0 { 2 } else { 3 }
                 s.spawn = if cadet { 8.0 } else { 7.0 }
             } else {
-                count = if cadet { 3 } else { 4 }
-                s.spawn = if cadet { 6.4 } else { 5.3 }
+                let closing = s.boss <= 0.5
+                count = if cadet && !closing { 2 } else { 3 }
+                s.spawn = if closing { if cadet { 7.3 } else { 6.2 } } else if cadet { 7.6 } else { 7.1 }
             }
+        } else if s.sector == 3 {
+            // Leave a clear lane for the flagship's entrance.
+            count = if cadet { 2 } else { 3 }
+            s.spawn = 11.0
         } else {
             count = (if cadet { 2 } else { 3 }) + w % 2
             s.spawn = (if cadet { 5.2 } else { 4.2 }) - (if rush { 0.6 } else { 0.0 })
@@ -230,7 +236,8 @@ priv fn harm(mut s: Flagship, mut events: [Signal], damage: f32, x: f32, y: f32)
     }
     s.hull = std.f32.max(0.0, s.hull - breach)
     s.shield = std.f32.max(0.0, s.shield - cost)
-    s.repair = match assistance(s) { 2 => 1.9, 1 => 2.4, _ => 3.0 }
+    s.repair = if s.sector == 3 { match assistance(s) { 2 => 1.75, 1 => 1.9, _ => 3.0 } }
+        else { match assistance(s) { 2 => 1.9, 1 => 2.4, _ => 3.0 } }
     if breach > 0.0 { damage_part(mut s, mut events, x, y, breach) }
     recoil(mut s, x - s.x, y - s.y, std.f32.min(82.0, cost * 0.7))
     send(mut s, mut events, 4, x, y, breach, cost, 1.0)
@@ -359,7 +366,8 @@ pub fn strain(mut s: Flagship, kind: u32) {
 
 priv fn leviathan(mut s: Flagship, mut e: Alien, mut shots: [Shell], mut events: [Signal], dt: f32) {
     let rage = e.hp < e.armor * 0.5
-    let speed: f32 = if rage { 1.28 } else { 1.0 }
+    let rift = if s.sector == 3 { assistance(s) } else { 0 }
+    let speed: f32 = if rage { match rift { 2 => 1.16, 1 => 1.18, _ => 1.28 } } else { 1.0 }
     let distance = std.f32.hypot(s.x - e.x, s.y - e.y)
     if s.sector == 1 && s.contract != 1 {
         // Inverse projection puts the stride length on the street grid.
@@ -392,8 +400,8 @@ priv fn leviathan(mut s: Flagship, mut e: Alien, mut shots: [Shell], mut events:
     let x = e.x + std.f32.clamp((s.x - e.x) / 200.0, -1.0, 1.0) * (if s.sector == 1 { 133.0 } else { 188.0 })
     let y = e.y - (if s.sector == 1 { 41.0 } else { 0.0 })
     if e.turrets < 1.0 && e.timer <= 0.0 && distance < 1650.0 {
-        e.timer = (if s.sector == 1 { 4.1 } else { 3.0 }) / speed
-        let spread: u32 = if assistance(s) == 2 && (s.sector == 1 || !rage) { 3 } else { 5 }
+        e.timer = (if s.sector == 1 { 4.1 } else { match rift { 2 => 3.8, 1 => 3.7, _ => 3.0 } }) / speed
+        let spread: u32 = if assistance(s) == 2 || (rift == 1 && !rage) { 3 } else { 5 }
         for i in 0..spread {
             let delta = (i.to_f32() - (spread / 2).to_f32()) * 185.0
             bolt(mut shots, x, y, s.x - x, s.y - y + delta, if s.sector == 1 { 23.0 } else { 30.0 }, 290.0 * speed)
@@ -417,12 +425,12 @@ priv fn leviathan(mut s: Flagship, mut e: Alien, mut shots: [Shell], mut events:
     if s.beam <= 0.0 {
         send(mut s, mut events, 11, e.x, e.y, s.targetX, s.targetY, s.threat.to_f32())
         if s.threat != 2 && std.f32.hypot(s.x - s.targetX, (s.y - s.targetY) / 0.55) < s.radius {
-            harm(mut s, mut events, if s.sector == 1 { 192.0 * arm_power(e) } else { 265.0 }, e.x, e.y)
+            harm(mut s, mut events, if s.sector == 1 { 192.0 * arm_power(e) } else { match rift { 2 => 204.0, 1 => 220.0, _ => 265.0 } }, e.x, e.y)
         }
         if s.threat == 2 { s.raidTime = 0.0 }
         s.attacks += 1
         s.threat = 0
-        s.beam = (if s.sector == 1 { 9.1 } else { 8.8 }) / speed
+        s.beam = (if s.sector == 1 { 9.1 } else { match rift { 2 => 10.8, 1 => 10.5, _ => 8.8 } }) / speed
     }
 }
 

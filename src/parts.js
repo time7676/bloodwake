@@ -1,6 +1,6 @@
 function makeParts(T,c,project,prefs){
   const {min,max,hypot,PI}=Math, clamp=(x,a,b)=>min(b,max(a,x));
-  const labels=['','CORE','HEAD','LEFT ARM','RIGHT ARM','ENGINES','GUN ARRAY'];
+  const labels=zoneLabels.map(label=>label.toUpperCase());
   const mounts=new WeakMap(),reactors=new WeakMap(),choices=new WeakMap(),rigs=new WeakMap();
   const at=(o,x=0,y=0,z=0)=>o.localToWorld(new T.Vector3(x,y,z));
   function bridge(rig){

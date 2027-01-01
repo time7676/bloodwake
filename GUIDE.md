@@ -1,4 +1,4 @@
-# Bloodwake 1.3.0 flight manual
+# Bloodwake 1.3.1 flight manual
 
 [Play online](https://time7676.github.io/bloodwake/) · [Back to Bloodwake](README.md) · [First flight](#play-offline) · [Controls](#controls) · [Missions](#missions-and-contracts) · [Shipyard](#shipyard-and-engineering) · [Save slots](#saves-and-limits) · [Build from source](#build-from-source)
 
@@ -168,6 +168,12 @@ For **Kaiju** and **Crossfire**, click the creature name in the briefing to cycl
 
 **Sunda Rift.** Survive the opening wave and destroy the Devourer before the Rift breaches. The Siege route also brings a Helix escort. Leave marked strike zones or shield before impact. The Devourer attacks faster below half health.
 
+**If stage three keeps ending your run**, pick Bulwark after the city and Hot barrels after orbit. The Convoy route gives your hull a larger repair before the Rift. Once the Devourer arrives, press **C** to circle it. The moment **Strike locked** appears, press **E**. Protection lasts 2.4 seconds. When the shield is charging, steer your ship’s center outside the ring and stay there until the strike lands. Steering cancels orbit. Press **C** again to resume. Use **K** before the next volley if you’re low.
+
+On Cadet and Standard at the first command tier, up to six hostiles can occupy the Rift at once, including the boss, inbound contacts and a reserved cruiser slot on Siege. The first beam still has a 2.2-second warning. Before half health, later beams come every 10.8 seconds on Cadet and 10.5 on Standard while in range. The shield takes 13 seconds to recharge, so keep moving. Expect faster reinforcements and beams in the second half. Standard also widens its gun spread to five rounds.
+
+![The Devourer’s strike warning and target portrait](docs/rift.jpg)
+
 **Reinforcements.** Watch the approach indicators for incoming formations. Some cruisers warp in after a **2.5-second warning**. Look for parallel streaks and a braking wake. Move clear of the projected arrival point and turn your guns toward it.
 
 ### Field refits
@@ -178,8 +184,8 @@ Your shield refills between missions. Hull and station damage carry over after r
 
 | Difficulty and tier | Hull restored at refit | Shield delay | Shield per second |
 | --- | ---: | ---: | ---: |
-| Cadet · First watch | Up to 410 | 1.9 s | 19 |
-| Standard · First watch | Up to 300 | 2.4 s | 16 |
+| Cadet · First watch | Up to 410 | 1.9 s · 1.75 s in Rift | 19 |
+| Standard · First watch | Up to 300 | 2.4 s · 1.9 s in Rift | 16 |
 | Veteran or any higher tier | Up to 220 | 3 s | 13 |
 
 The Convoy refit before the Rift restores up to 500 hull at any difficulty. Pick supplies again in the next briefing. Banked credits stay with your pilot. Spend them on [permanent upgrades](#permanent-upgrades) outside the campaign.
@@ -270,7 +276,9 @@ Choose **Line fleet** for the first three ships or **Specialists** for the last 
 
 ### Fleet bay
 
-Press **U**. Select a unit and choose **Equip** for a later launch. In battle, **Deploy** or **R** launches immediately when ready. Use the number keys or arrows to browse, **Enter** to equip, and **Esc** or **U** to return. Select **Inspect 3D** to rotate any of the 27 entries and **Action** to see it move.
+Press **U**. Select a unit and choose **Equip** for a later launch. In battle, **Deploy** or **R** launches immediately when ready. Use the number keys or arrows to browse, **Enter** to equip, and **Esc** or **U** to return. Browse all 30 entries. Left and right change tabs. Up and down select units. **V** toggles artwork and **Inspect 3D**. Drag the model to rotate it. Use **Action** or **Roar** to preview its animation.
+
+In combat, press **J** to scout or **I** to mark a contact. Its portrait shares the left side with Kurose’s radio. Click the portrait to pause and open that unit’s entry. **Esc** returns to the same fight. Scouting alone leaves your guns free.
 
 Each launch lasts 12 seconds including arrival. The shared timer runs from launch for 24 seconds, 18 with Skylance or 15 with Eidolon. You can change units once the previous team withdraws. Switching preserves the timer. All five units are available to new pilots. Permanent escorts still require commissioning.
 
@@ -355,6 +363,9 @@ From the repository root, install Playwright for tests. The game itself runs off
     npx playwright install --with-deps chromium webkit
     node tests/formation.cjs
     node tests/rivals.cjs
+    node tests/finale.cjs
+    node tests/rift-trials.cjs
+    node tests/contacts.cjs
     node tests/sortie.cjs
     node tests/slots.cjs
     node tests/targeting.cjs
@@ -366,6 +377,8 @@ From the repository root, install Playwright for tests. The game itself runs off
     node tests/guard.cjs
     node tests/refit.cjs
     node tests/recovery.cjs
+
+The finale test exercises both routes on each difficulty with stock and upgraded fleets. It also resumes from a save during a strike warning. The Rift trials compare fixed reaction and aim patterns over 108 runs per difficulty and pilot style. Set `GAME_FILE` to another release’s HTML to repeat the trials against it. These scripted pilots omit browser input lag and physical turret alignment. The contacts test checks portrait inspection and shield prompts with mouse and touch.
 
 The formation and rivals tests run with Node alone. They cover animated mounts, fracture cycles, hostile firing patterns, exposed hulls, replays and two campaign routes. The sortie test renders the fleet directory, issues orders, switches units, restores a live deployment and measures district health.
 

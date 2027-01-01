@@ -96,7 +96,7 @@ function scoutContact(raidOnly=false){
   const priority=e=>e.id===s.saboteur?0:e.kind===4?1:e.kind===5?2:3;
   const range=e=>Math.hypot(e.x-s.x,e.y-s.y);
   const target=live.filter(e=>!scouted.has(e.id)).sort((a,b)=>priority(a)-priority(b)||range(a)-range(b))[0];
-  scouted.add(target.id);scoutUntil=time+3;
+  scouted.add(target.id);scoutID=target.id;scoutUntil=time+3;
   // Use the pending center so two taps in a single frame don't add both camera offsets.
   const {free,freeX,freeY,cx,cy}=fx.flightPose();
   const [ox,oy]=fx.projectTarget(free?freeX:cx,free?freeY:cy);
@@ -163,7 +163,7 @@ function introduce(e){
   const [name,kana,kind,advice]=contactBook[code];
   seen|=1<<e.kind;
   intro={x:e.x,y:e.y,blend:0,t:0,zoom:code<3?1.25:1.12};
-  textAt('introName',name);textAt('introKana',kana);textAt('introClass',kind);textAt('introIntel',advice);
+  textAt('introName',name);textAt('introKana',kana);textAt('introClass',kind);textAt('introIntel',code===4?(touch?'Tap Orbit. Shield when the strike locks.':'C to orbit. E to shield when the strike locks.'):advice);
   release();$('encounter').classList.toggle('motion',!!prefs.motion);$('encounter').hidden=false;
   sfx.play('radio');radioVoice(8+code);nextCall=s.elapsed+s.transit+6;
 }

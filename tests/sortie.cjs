@@ -26,9 +26,17 @@ async function test(browser,engine){
  await action('sortie');await tick(1);await snap('bay');
  await action('unit-select',3);await snap('frigate');
  await action('unit-view');await tick(4);await snap('gallery');
+ await key('ArrowLeft');await tick(1);
+ assert.equal(await p.evaluate(()=>bay.i),27);
+ await snap('sounder');
+ await key('KeyV');await snap('titan');
+ await key('ArrowDown');await snap('rime');
+ await key('KeyV');await tick(3);await snap('ice');
+ await key('ArrowRight');await tick(1);
+ assert.equal(await p.evaluate(()=>bay.group),0);
  const count=await p.evaluate(async()=>{
    const seen=new Set();
-   for(let g=0;g<5;g++){
+   for(let g=0;g<bayGroups.length;g++){
      document.querySelector('.bayTabs [data-value="'+g+'"]').click();
      for(const id of bayGroups[g][1]){
        document.querySelector('.bayList [data-value="'+id+'"]').click();
@@ -41,12 +49,15 @@ async function test(browser,engine){
        for(let n=3;n<pixels.length;n+=32)if(pixels[n]>80)covered++;
        if(covered<350)throw Error('empty preview '+id+' '+covered);
        if(panel.scrollHeight>panel.clientHeight+1||panel.scrollWidth>panel.clientWidth+1)throw Error('overflow '+id);
+       const note=panel.querySelector('.bayNote'),frame=panel.querySelector('.bayPlate');
+       if(note.getBoundingClientRect().bottom>frame.getBoundingClientRect().bottom+1)throw Error('note outside frame '+id);
+       if(bay.group===1&&!panel.querySelector('.bayScreen small').textContent.includes(registry[id-9]))throw Error('wrong registry '+id);
        seen.add(id);
      }
    }
    return seen.size;
  });
- assert.equal(count,27);console.log(engine,count,'live preview renders');
+ assert.equal(count,30);console.log(engine,count,'live preview renders');
  await action('unit-view');await action('unit-group',3);await snap('foes');
  await action('unit-group',0);await key('Digit5');await action('unit-equip');
  assert.equal(await p.evaluate(()=>prefs.frame),4);

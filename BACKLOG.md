@@ -2,6 +2,13 @@
 
 [Game and downloads](README.md) · [Flight manual](GUIDE.md) · [Desktop checks](https://github.com/time7676/bloodwake/actions/workflows/desktop.yml)
 
+## 1.3.1 · Sunda Rift
+
+- [x] **CLEAR** · Reduce early escort pressure and overlapping damage in the first Cadet and Standard Rift. Keep the second phase dangerous, preserve Veteran and higher tiers.
+- [x] **CLEAR** · Teach orbit and shield at first contact. Show when to shield, leave the ring or stay outside. Preserve the selected contact across inspection and radio calls.
+- [x] **CLEAR** · Add all three Sounders to the illustrated and animated Fleet Bay. Match the flagship registry to the HUD and distinguish permanent escorts, hostile capitals, support, fighters and ground units. Keep Badger’s tracks independent from its turret.
+- [x] **CLEAR** · Replay 48 finale scenarios and 12 mid-strike restores. Test scouting and inspection on desktop and touch, plus 30 interactive entries. Keep previous pilot slots compatible.
+
 ## 1.3.0 · Fleet command
 
 - [x] **CLEAR** · Give Tetsu, Tsubame and Hōrai distinct movement, attack, reload and 2.5× damage windows. Keep walkers out of orbit.

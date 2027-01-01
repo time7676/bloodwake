@@ -80,10 +80,10 @@ function makeSupport(T,world,scene,pos){
     const primary=world.enemies.find(e=>e.kind&&e.id===s.lock);
     for(let i=0;i<3;i++){
       if(!(s.division&(1<<i))){if(wing[i])wing[i].root.visible=false;continue}
-      const ship=wing[i]??=buildVessel(T,[3,5,4][i]);
+      const ship=wing[i]??=buildVessel(T,escortHull[i]);
       const o=ship.root;
       const focus=primary;
-      if(!o.parent){scene.add(o);o.scale.setScalar([.195,.213,.258][i])}
+      if(!o.parent){fitEscort(T,o,i);scene.add(o);o.scale.setScalar([.195,.213,.258][i])}
       o.visible=s.hull>0||t<2;
       if(!o.visible)continue;
       const theta=hero.rotation.y+Math.PI*.5;

@@ -74,7 +74,7 @@ function briefing(){
     ['Sink Red Crown','Dodge Red Crown’s marked strikes. '+budget,rescue],
     ['Destroy both threats','Stop '+strainNames[strain]+' and Kagerō. '+budget,rescue]][operation],
     ['Hold the corridor for 40 seconds','Clear survivors within '+clear+' seconds of the last wave. '+(siege?'Expect extra fighters.':'Use flak against groups.'),'+3,200 points for clearance within 12 seconds'],
-    [siege?'Destroy the Rift fleet':'Destroy the Devourer’s core','The Rift opens in '+breach+' seconds. '+(siege?'Kill the Devourer and its Helix escort before then.':'Strike the core before its attacks accelerate.'),'+3,200 points for sealing the Rift within 105 seconds']
+    [siege?'Destroy the Rift fleet':'Destroy the Devourer’s core','The Rift opens in '+breach+' seconds. '+(siege?'Kill the Devourer and its Helix escort before then.':'Orbit the Devourer. Shield on the red ring and fire at its core.'),'+3,200 points for sealing the Rift within 105 seconds']
   ][current];
   const packages=[
     ['shield','Shield reserve','+150 shield capacity, fully charged at launch'],

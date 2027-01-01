@@ -97,7 +97,7 @@ function resize(){
 }
 const cmd=(action,name,ic='go',primary=false)=>`<button data-action="${action}" class="cmd ${primary?'primary':''}">${name}${badge(ic)}</button>`;
 function release(){
-  scouted.clear();
+  scouted.clear();scoutID=0;
   gestureScale=0;wheelTime=-Infinity;barrageTap=null;
   targeting=paint=false;edge=dragMap=mark=null;barrage=0;canvas.style.cursor=mode==='battle'?'none':'';tapped=null;designate=null;pivot=null;spin=0;pressed.clear();focus=false;aim=stick=swipe=null;fire=0;
 }
@@ -202,7 +202,7 @@ let fleetPage=0;
 function escortCards(){
   return [['Shrike','Patrol frigate','Intercepts raiders first. Deals 106 damage per burst.'],['Lumen','Shield tender','Adds 24 shield per pulse and fires a light cannon.'],['Maul','Siege destroyer','Fires a 228 damage blast that hits nearby targets.']].map(([name,role,desc],i)=>{
     const commissioned=p.division&(1<<i),cost=1000+i*850,req=2+i*2,locked=p.hull<i+1||p.level<req;
-    return `<article class="card ${commissioned?'equipped':''}"><canvas class="hullPreview squadPreview" width="700" height="252" data-value="${[3,5,4][i]}"></canvas><h3>${name}<small>${role}</small></h3><p>${desc}</p>
+    return `<article class="card ${commissioned?'equipped':''}"><canvas class="hullPreview squadPreview" width="700" height="252" data-escort="${i}" aria-label="${name}"></canvas><h3>${name}<small>${role}</small></h3><p>${desc}</p>
     <small class="squadReq">LV. ${req}  /  HULL ${i+1}  /  ${cash(cost)} CR</small>
     <button data-action="commission" data-value="${i}" class="minor ${commissioned?'on':'afford'}" ${commissioned||locked||p.credits<cost?'disabled':''}>${commissioned?'In formation':locked?'Locked':'Commission'}</button></article>`;
   }).join('');
@@ -313,6 +313,12 @@ function leave(){
 }
 $('arsenal').innerHTML=slots.map(([key,ic,label,bit,,,info])=>`<button class="weapon" data-fire="${bit}" aria-label="${label}" title="${info}"><kbd>${key}</kbd>${badge(ic)}<span>${label}<em></em></span><u></u></button>`).join('');
 const hudSlots=[...$$('.weapon')].map(el=>[el,el.querySelector('em'),el.querySelector('u')]);
+function strikeClear(){
+  return s.threat===1&&Math.hypot(s.x-s.targetX,(s.y-s.targetY)/.55)>=s.radius;
+}
+function strikeSafe(){
+  return s.threat===1&&(strikeClear()||s.immune>s.beam);
+}
 function refresh(){
   textAt('bomb',s.bomb>0?'B / Bombs  '+Math.ceil(s.bomb)+'s':targeting?'Cancel run':'B / Bombing run');
   $('bomb').disabled=s.bomb>0;
@@ -358,9 +364,13 @@ function refresh(){
   });
   $('broadside').classList.toggle('disabled',!count);
   const danger=s.boss>0&&s.threat!==0&&s.beam<=2.2&&s.beam>0;
-  const warning=['','Strike locked  /  Evade or shield','District targeted  /  Rail hit interrupts','Quake incoming  /  Gain distance'][s.threat];
+  const clear=strikeClear();
+  const strike=clear?'Strike clear  /  Stay outside':s.immune>s.beam?'Strike covered  /  Shield active':
+    s.pulse>0?'Strike locked  /  Leave the ring':touch?'Strike locked  /  Tap Shield':'Strike locked  /  E to shield';
+  const warning=['',strike,'District targeted  /  Rail hit interrupts','Quake incoming  /  Gain distance'][s.threat];
   $('notice').classList.toggle('alert',danger);
-  textAt('notice',targeting?'Tap the strike zone   /   B cancels':paint?'Aim barrage   /   Click to fire':danger?warning:s.elapsed+s.transit<alertEnd?alertText:s.quiet>0?(touch?'Cruising   /   Tap right to engage':'Cruising   /   Enter to skip'):s.gate>0?'Warp signature    /    '+s.gate.toFixed(1)+'s':s.boss&&!s.lock?'Target out of range   /   C to pursue':s.windup>0&&s.windup<.002?'Aligning railgun':'');
+  $('notice').classList.toggle('safe',danger&&strikeSafe());
+  textAt('notice',danger?warning:targeting?'Tap the strike zone   /   B cancels':paint?'Aim barrage   /   Click to fire':s.elapsed+s.transit<alertEnd?alertText:s.quiet>0?(touch?'Cruising   /   Tap right to engage':'Cruising   /   Enter to skip'):s.gate>0?'Warp signature    /    '+s.gate.toFixed(1)+'s':s.boss&&!s.lock?'Target out of range   /   C to pursue':s.windup>0&&s.windup<.002?'Aligning railgun':'');
 }
 function step(){
   let dx=Number(pressed.has('KeyD')||pressed.has('ArrowRight'))-Number(pressed.has('KeyA')||pressed.has('ArrowLeft'));
@@ -499,6 +509,7 @@ function act(key,b){
   if(key!=='back')sfx.play('select');
   const v=Number(b?.dataset.value);
   if(key==='sortie'){openBay();return}
+  if(key==='inspectContact'){openBay(v);return}
   if(key.startsWith('unit-')){unitAction(key,v);return}
   if(key.startsWith('learn-')&&academyAction(key,v))return;
   if(key.startsWith('eng-')&&engineerAction(key,v))return;

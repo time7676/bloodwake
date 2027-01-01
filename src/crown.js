@@ -133,6 +133,15 @@ function makeCrown(T,hostile){
       panel(ink,[[.986,-.81,.6,-.5,.39],[1.02,-.72,.58,-.47,.38]]);
       panel(red,[[.985,-.24,.36,.32,.52],[1.015,-.28,.37,.31,.53]]);
     }
+    // Swept shield blades and luminous one-sided channels fan out with the segmented vanes.
+    if(j===1||j===4){
+      const tip=-.26;
+      const guard=(color,rows,ink=false)=>panel(color,j===1?rows:rows.reverse().map(([u,...p])=>[1-u,...p]),ink);
+      guard(ink,[[tip,2.35,2.44,.47,.59],[.32,.41,1.53,-.38,.94],[.62,.17,1.38,-.45,.95],[.93,.27,.76,-.3,.69]],true);
+      guard(claret,[[tip,2.35,2.39,.53,.63],[.32,.78,1.54,.04,1],[.61,.54,1.45,.23,.98],[.92,.52,.74,.28,.72]],true);
+      guard(edge,[[tip,2.36,2.42,.6,.66],[.32,1.18,1.53,.45,1.12],[.61,1.05,1.4,.33,1.1],[.91,.51,.69,.32,.96]]);
+      guard(red,[[tip,2.39,2.45,.49,.61],[.32,1.46,1.59,.18,.53],[.61,1.41,1.49,.19,.58],[.89,.77,.82,.2,.48]]);
+    }
     if(j===2||j===3||j===4){
       panel(core,[[.15,-.91,-.66,-.36,.21],[.38,-2.6,-.74,-.36,.3],[.61,-3.01,-.73,-.47,.36],[.88,-1,-.83,-.33,.31]],true);
       panel(plate,[[.2,-1.2,-.89,-.04,.38],[.41,-2.57,-.93,-.02,.45],[.61,-2.84,-.87,-.05,.47],[.78,-1.64,-.94,-.04,.42]],true);
@@ -173,9 +182,31 @@ function makeCrown(T,hostile){
     cover.loft(pearl,[row(6,3,5,1),row(11,3,5,1),row(21,-5,2,1)]);
     cover.build();shutters.push(top);
   }
-  let charge=0,kick=0,last=-1;
-  return function animateCrown(t,dt,windup=0,recoil=0,damage=0){
+  function pose(hinge,cruiser,x,y,z,pitch,yaw,roll){
+    hinge.position.set(cruiser?-.81*x:x,y,cruiser?-.68*z-94:z);
+    hinge.rotation.set(pitch,cruiser?PI+yaw:yaw,roll,'YXZ');
+  }
+  // Keep each vane directly on the hull so the wreck can separate at both bulkheads.
+  hostile.variant=(root,cruiser)=>{
+    for(const {hinge,x,y,z} of parts){
+      const vane=root.getObjectByName(hinge.name);
+      vane.scale.set(cruiser?.81:1,1,cruiser?.68:1);
+      pose(vane,cruiser,x,y,z,0,0,0);
+    }
+    const paints=new Set();
+    root.traverse(o=>{
+      if(!o.isMesh||!o.material?.userData?.hostile||!o.material.isMeshStandardMaterial||paints.has(o.material))return;
+      paints.add(o.material);
+      o.material.color.setHex(cruiser?0x9ebde8:0xf48497);
+    });
+  };
+  let charge=0,kick=0,last=-1,escort;
+  return function animateCrown(t,dt,windup=0,recoil=0,damage=0,cruiser=hostile.root.scale.x<1){
     if(t<last||last<0){charge=kick=0}
+    if(escort!==cruiser){
+      escort=cruiser;
+      hostile.variant(hostile.root,cruiser);
+    }
     last=t;
     const pulse=.5+.5*sin(t*3.7),impact=min(1,max(0,damage));
     charge+=(min(1,max(0,windup))-charge)*(1-Math.exp(-min(.1,max(0,dt))*7.6));
@@ -184,8 +215,8 @@ function makeCrown(T,hostile){
       const reach=(5-j)/5;
       const unfold=charge*reach,shake=impact*sin(23*t+j)*2;
       const pressure=13*charge+6*kick+4*impact+1.4*sin(1.6*t+j*.51);
-      hinge.position.set(x+s*(pressure*sin(angle)+unfold*42+shake),y+7*unfold+shake-10*kick,z+pressure*cos(angle)-kick*(18+16*reach));
-      hinge.rotation.set(-.065*unfold,s*(.18*unfold+.06*kick),s*(.13*charge+.035*sin(t+j*.31)));
+      pose(hinge,cruiser,x+s*(pressure*sin(angle)+unfold*42+shake),y+7*unfold+shake-10*kick,z+pressure*cos(angle)-kick*(18+16*reach),
+        -.065*unfold,s*(.18*unfold+.06*kick),s*(.13*charge+.035*sin(t+j*.31)));
     }
     for(const o of shutters)o.rotation.x=.21+.94*charge+.42*kick+.04*pulse;
     gem.rotation.y+=dt*(.6+charge*.43);

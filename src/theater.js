@@ -521,7 +521,7 @@ function makeTheater(T,canvas,images,world,prefs){
     obj.rotation.z=.046*sin(age*.54)+redShock*sin(13*age)*.123;
     obj.scale.setScalar(e.kind===4?1.22:.88);
     shipTrace.set(e.id,true);
-    crown(age,dt,e.kind===4&&s.beam>0?clamp(1-s.beam/2.2,0,1):0,redFire,1-e.hp/e.armor);
+    crown(age,dt,e.kind===4&&s.beam>0?clamp(1-s.beam/2.2,0,1):0,redFire,1-e.hp/e.armor,e.kind===5);
     hostile.animate(age,0,0,e.hp/e.armor,0,dt,e.drives);
     if(e.drives>=1)obj.rotation.z+=.10+.031*sin(age*2.3);
     const goal=s.threat===1?pos(s.targetX,s.targetY):hero.root.position;
@@ -1170,7 +1170,7 @@ function makeTheater(T,canvas,images,world,prefs){
     if(!s.boss||!s.threat||s.beam<=0||s.beam>2.2)return;
     const target=pos(s.targetX,s.targetY,s.threat===1?DECK:10);
     const [x,y]=project(target),r=scale*s.radius,progress=clamp(1-s.beam/2.2,0,1);
-    const col=s.threat===2?'#ffb64a':'#ff573d';
+    const col=s.threat===2?'#ffb64a':strikeSafe()?'#81ffca':'#ff573d';
     c.save();c.translate(x,y);c.scale(1,P);
     circle(0,0,r,col+'32');circle(0,0,r,col,2.3);
     c.setLineDash([11,9]);circle(0,0,r*(1.36-.36*progress),'#fff4da',1.45);c.setLineDash([]);
@@ -1204,7 +1204,7 @@ function makeTheater(T,canvas,images,world,prefs){
     hull.rotation.set(.022*cos(age*.8),atan2(dir.x,dir.z),.046*sin(age*.54),'YXZ');
     hull.position.y+=7*sin(age*.85)+2*sin(age*1.9);
     hull.scale.set(beam,beam,beam+(prefs.motion?1.32:.22)*speed);
-    crown(age,dt,0,0,0);
+    crown(age,dt,0,0,0,true);
     hostile.animate(age,0,0,1,0,dt);
     hostile.aim(hero.root.position,[hero.root.position],dt,hero.root.position);
   }
@@ -1459,12 +1459,18 @@ function makeTheater(T,canvas,images,world,prefs){
     escortScene.add(craft);
   }
   let inspectYaw=-.82,gallery;
+  const unitPreview=(...args)=>(gallery??=makeGallery(T,renderer,catalog,hostile))(...args);
   function preview(){
     const thumbs=[...document.querySelectorAll('.hullPreview')];
     if(!thumbs.length)return;
     escortScene.visible=false;
     inspect.position.set(0,480,820);inspect.lookAt(0,0,0);
     for(let j=0;j<thumbs.length;j++){
+      const escort=thumbs[j].dataset.escort;
+      if(escort!==undefined){
+        unitPreview(thumbs[j],'escort'+escort,0,.92,.44,false,true);
+        continue;
+      }
       const k=Number(thumbs[j].dataset.value);
       catalog.forEach((a,i)=>a.visible=i===k);
       catalog[k].position.set(0,-6,0);catalog[k].rotation.set(0,2.11,0);
@@ -1524,6 +1530,6 @@ function makeTheater(T,canvas,images,world,prefs){
     dryDock:(...args)=>(yard??=buildDock(T,renderer,ships))(...args),prime,lossDuration,transition:(v,t)=>ink.transition?.(v,t),pan,follow,free:()=>free,projectTarget:(x,y)=>project(pos(x,y)),
     targetParts:id=>precision.get(id)?.zones.map(z=>({id:z.id,x:z.x,y:z.y,name:z.name}))||[],beforeDamage:hitReadout.before,afterDamage:hitReadout.after,sight,clearMark,hasPin:()=>gunPin&&tracked&&tracked===s.lock,corePoint:id=>{const m=precision.get(id);return m?[m.u,m.w]:null},
     graphicsLost:()=>gpu.isContextLost(),event:enqueue,fireControl,magnify:v=>requested=clamp(requested+v,WIDE,CLOSE),zoom:()=>max(WIDE,zoom*framing),turn:v=>turning=v,rotate:v=>angle+=v,
-    unitPreview:(...args)=>(gallery??=makeGallery(T,renderer,catalog,hostile))(...args),cycleMark,
+    unitPreview,cycleMark,
     inspect:v=>inspectYaw+=v,resetAngle:()=>{follow();angle=0;requested=BASE;inspectYaw=-.82},angle:()=>angle};
 }

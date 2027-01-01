@@ -1,6 +1,6 @@
 # Bloodwake
 
-**[Play Bloodwake now](https://time7676.github.io/bloodwake/)** · [Download for Mac or Windows](https://github.com/time7676/bloodwake/releases/latest) · [Watch 18 seconds of gameplay](https://github.com/time7676/bloodwake/releases/download/v1.2.3/Bloodwake-Gameplay.mp4)
+**[Play Bloodwake now](https://time7676.github.io/bloodwake/)** · [Download for Mac or Windows](https://github.com/time7676/bloodwake/releases/latest) · [Watch 18 seconds of gameplay](https://github.com/time7676/bloodwake/releases/latest/download/Bloodwake-Gameplay.mp4)
 
 ![Vanguard disables Ash Titan’s breath weapon over Tokyo Bay.](docs/first-salvo.webp)
 
@@ -42,15 +42,27 @@ If you want a little extra armor before you go, open **Upgrades** on Earth. Try 
 
 **My Tokyo Bay challenge** — Can you get the ferries out with fewer than **220 buildings lost**? You’ll earn 200 extra credits. [Show me your loadout and the damage count](https://github.com/time7676/bloodwake/issues/new).
 
-## Fleet command · 1.3.0
+## Surviving the Sunda Rift · 1.3.1
+
+I kept dying on stage 3. Sometimes the Devourer hit me just as the escorts arrived and I barely had time to use a kit. I gave the fight a bit more breathing room on Cadet and Standard. It still gets angry at half health.
+
+My tip if you’re stuck here too. Take **Bulwark** first, then **Hot barrels**. Press **C** to orbit, aim for the core and wait for the red ring before you hit **E**. Shield still charging? Fly out of the ring. Try **Kestrel** if you need help keeping your shield up.
+
+![Vanguard marked the Devourer and has two seconds to evade or shield](docs/rift.jpg)
+
+Press **J** to scout. Click the little portrait on the left and the fight pauses. You can look at the enemy, read how to fight it and come right back with your mark intact.
+
+![Rimeback in the Fleet Bay](docs/sounders.jpg)
+
+## Fleet command
 
 I wanted the little ships around you to do more. Now you get to decide who comes with you.
 
 Try this in Tokyo. Press **U**, choose **Halberd** and equip it. Click Ash Titan’s head with the cannon, then press **R**. Watch where those three guns fire. If you’re struggling to keep the bombers away from Mina, try **Petrel** on the next launch.
 
-![Halberd in the fleet bay, with its three guns firing](docs/fleet.jpg)
+![Halberd in the Fleet Bay, with three independently aimed gun mounts](docs/fleet.jpg)
 
-There's a little **Inspect 3D** button on every illustration. Drag the model around and hit **Action**. There are 27 entries to explore, including the enemy fleet.
+There's a little **Inspect 3D** button on every illustration. Drag the model around and hit **Action**. Try **Roar** on the kaiju. There are 30 entries to explore, including the enemy fleet.
 
 **I** cycles cannon marks. **J** lets you look around without firing. Watch for **OPEN ×2.5** when a walker plants its feet, an interceptor turns or a cruiser reloads. That's your shot.
 

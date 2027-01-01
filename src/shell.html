@@ -71,6 +71,10 @@
     <div id="mapControls"><button class="minor" data-action="less" aria-label="Zoom out">−</button><button class="minor" data-action="track" aria-label="Center target"><i data-icon="target"></i></button><button class="minor" data-action="more" aria-label="Zoom in">+</button></div>
   </div>
   <div id="hud" hidden>
+    <button id="recognition" hidden data-action="inspectContact" title="Pause to inspect this contact">
+      <span id="contactImage"></span><span class="contactDetails"><small id="contactMode"></small><strong id="contactName"></strong><span id="contactRole"></span></span>
+      <span class="contactOpen">↗</span><span id="contactMeter"></span>
+    </button>
     <aside id="radio" hidden><span><b>KUROSE &nbsp; / &nbsp; COMMS</b><strong id="radioText"></strong></span></aside>
     <div class="opticalFrame" aria-hidden="true"></div>
     <div class="mission">

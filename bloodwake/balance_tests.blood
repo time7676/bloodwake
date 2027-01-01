@@ -84,3 +84,50 @@ test "destroying the first target early never skips a required warp escort" {
     resolve(mut s, mut enemies, mut events)
     assert s.phase == 2
 }
+
+test "Rift screens reserve a slot for Kagero and close in after half health" {
+    for d in 0u32..2u32 {
+        let s = Flagship { sector: 3, difficulty: d, route: 2, bossSeen: 1, boss: 1.0 }
+        let enemies = [Alien {}; 12]
+        let events = [Signal {}; 48]
+        enemies[0] = Alien { kind: 4, hp: 500.0 }
+        assert escort_room(s, enemies) == 4
+        assert first_wave(s) > 8.0
+        encounters(mut s, mut enemies, mut events, 0.016667)
+        let first = s.spawn
+        assert s.wave == 1 && first >= 7.0
+        s.boss = 0.45
+        s.spawn = 0.0
+        encounters(mut s, mut enemies, mut events, 0.016667)
+        assert s.wave == 2 && s.spawn < first && escort_room(s, enemies) == 0
+        s.spawn = 0.0
+        encounters(mut s, mut enemies, mut events, 0.016667)
+        assert s.wave == 2
+    }
+}
+
+test "the Devourer accelerates without erasing the first tour recovery window" {
+    for d in 0u32..4u32 {
+        let s = Flagship { sector: 3, difficulty: d % 3, escalation: d / 3, beam: 2.21, shield: 500.0, hazard: 1.0 }
+        let e = Alien { kind: 4, armor: 500.0, hp: 500.0, x: 1300.0, y: 520.0, timer: 4.0 }
+        let events = [Signal {}; 32]
+        let shots = [Shell {}; 32]
+        leviathan(mut s, mut e, mut shots, mut events, 0.02)
+        assert s.threat == 1 && s.shield == 500.0
+        s.beam = 0.01
+        leviathan(mut s, mut e, mut shots, mut events, 0.02)
+        let period = s.beam
+        if d < 2 {
+            assert period > 10.0 && s.shield >= 280.0 && s.shield <= 300.0
+            assert s.repair < 2.0
+        } else { assert period == 8.8 && s.shield <= 235.0 && s.repair == 3.0 }
+        e.hp = 235.0
+        s.beam = 2.21
+        leviathan(mut s, mut e, mut shots, mut events, 0.02)
+        let left = s.shield
+        s.x += 250.0
+        s.beam = 0.01
+        leviathan(mut s, mut e, mut shots, mut events, 0.02)
+        assert s.beam < period && s.shield == left
+    }
+}

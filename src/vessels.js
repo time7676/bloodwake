@@ -5,11 +5,11 @@ function buildVessel(THREE,kind=0) {
   root.add(body);
   const vesper=kind===3,citadel=kind===4,eidolon=kind===5;
   const heavy=kind===1||citadel,carrier=kind===2||eidolon,pi=Math.PI,sides=[-1,1];
-  const paint=[0x39445a,0x4b4e5c,0x46556c,0x37435c,0x484b5b,0x3f5063][kind];
+  const paint=[0x45536d,0x575967,0x4b627e,0x474e72,0x555665,0x426272][kind];
   const rim=heavy?0x9295a1:0x93a3b8,stripe=heavy?0x666977:0x253047;
   const glass=[0x5fecff,0xffba6e,0x9fcfff,0x93a8ff,0xff9164,0x78fbe1][kind];
-  const steel=0x657289,plate=0x333b50,ink=0x0c111c,dark=0x1e2637,white=0xe4eef4;
-  const coral=[0xa53634,0xce922d,0xa9433b,0x996aa4,0xb34836,0x528b92][kind],silver=0xa6b4c2;
+  const steel=0x77869d,plate=0x343f57,ink=0x0c111c,dark=0x1e2637,white=0xe4eef4;
+  const coral=[0xbd3637,0xe8a346,0xb34234,0xba82c7,0xc84a3c,0x58a99d][kind],silver=0xa6b4c2;
   const warn=0xff635b,lampWhite=0xe0f8ff,lit=[0x178cb5,0xbb5f37,0x406bd2,0x5656e6,0xc1392e,0x149f8a][kind];
   // Local orthographic UVs keep the panel grid locked to rotating armor.
   function armorMap(){
@@ -93,9 +93,9 @@ function buildVessel(THREE,kind=0) {
       float fill = smoothstep(0.086, 0.116, light);
       float lit = smoothstep(0.257, 0.290, light);
       float sun = smoothstep(0.525, 0.566, light);
-      vec3 shade = mix(vec3(.080,.102,.187), vec3(.23,.31,.49), fill);
+      vec3 shade = mix(vec3(.042,.061,.126), vec3(.163,.23,.412), fill);
       shade = mix(shade, vec3(.67,.789,.994), lit);
-      shade = mix(shade, vec3(1.37,1.205,1.142), sun);
+      shade = mix(shade, vec3(1.51,1.385,1.288), sun);
       vec3 inked = enamel * (shade * 0.90 + tint * 0.146);
       float facing = abs(dot(normal,geometryViewDir));
       float edge = 1.0 - smoothstep(0.135, 0.222, facing);
@@ -109,22 +109,27 @@ function buildVessel(THREE,kind=0) {
         + glint * vec3(.25,.30,.34));
       float slope = dot(platePos,vec3(.91,-.42,.64));
       float cut = abs(mod(slope+83.,177.)-88.5);
-      float stripe = 1.-smoothstep(14.,16.,cut) + .72*(1.-smoothstep(1.2,3.,abs(cut-21.)));
+      float brush = clamp(fwidth(slope),.65,6.);
+      float stripe = 1.-smoothstep(10.-brush,10.+brush,cut)
+        + .76*(1.-smoothstep(0.,1.7+brush,abs(cut-15.)));
       float burnish = smoothstep(-.25,.73,N.y)*(.12+.88*lit);
       float counterLight = smoothstep(.33,.91,dot(N,normalize(vec3(-.66,.71,.15))));
       float blades = 1.-smoothstep(.09,.38,facing);
       float aft = smoothstep(166.,346.,-platePos.z);
       vec3 caps = vec3(1.,.705,.465)*counterLight*(.069+blades*.76);
       vec3 bounce = vec3(.25,.44,.81)*((1.-lit)*(.027+.31*blades)+aft*.105);
-      vec3 polish = vec3(.78,.86,1.)*burnish*(.081*stripe+.031*(1.-smoothstep(6.,80.,cut)));
+      vec3 polish = vec3(.78,.86,1.)*burnish*(.142*stripe+.019*(1.-smoothstep(6.,80.,cut)));
       vec3 flood = max(tint-vec3(1.,.85,.8),vec3(0.));
       outgoingLight += reflectance*(caps+bounce+polish+min(flood*.20,vec3(.98)));
       // Local coordinates keep cuts in the paint through a camera orbit. Fade under a pixel.
       float stroke = dot(platePos,vec3(.312,.192,.207));
       float resolvable = 1.-smoothstep(.19,.47,fwidth(stroke));
       float hatch = (1.-smoothstep(.033,.155,abs(fract(stroke)-.5)))*resolvable;
-      float pooling = smoothstep(52.,57.,cut);
-      outgoingLight *= 1.-pooling*(.144+.43*hatch)-hatch*.21*(1.-sun);
+      float pooling = smoothstep(43.-brush,43.+brush,cut);
+      // A cool, stepped shadow gives the underside the weight of a solid ink fill.
+      float shadeBand = (1.-smoothstep(-.08,.02,deck))*(1.-.74*edge);
+      outgoingLight = mix(outgoingLight,outgoingLight*vec3(.44,.56,.76),shadeBand);
+      outgoingLight *= 1.-pooling*(.257+.42*hatch)-hatch*.23*(1.-sun);
       // Four distances per plate, independent of its tessellation. The diagonal stays unmarked.
       vec2 pixel = max(fwidth(plateUV),vec2(.00001));
       vec2 border = min(plateUV,1.-plateUV)/pixel;
@@ -134,7 +139,7 @@ function buildVessel(THREE,kind=0) {
       float foil = (1.-smoothstep(.0,.89,abs(dist-1.16)))*weight;
       float key = smoothstep(.13,.89,dot(N,normalize(vec3(-.74,.59,.37))));
       vec3 catchLight = mix(vec3(.258,.43,.79),vec3(1.,.71,.48),key);
-      outgoingLight += catchLight*foil*reflectance*(.105+.21*key+.29*stripe);
+      outgoingLight += catchLight*foil*reflectance*(.147+.28*key+.36*stripe);
       outgoingLight = mix(outgoingLight,vec3(.002,.003,.009),.85*seam);
       #include <opaque_fragment>
     `);
@@ -285,9 +290,9 @@ function buildVessel(THREE,kind=0) {
         group.add(new T.LineSegments(geo,strokes));
       }
     }
-    return {box,block,hull,tube,strut,loft,finish,ornament};
+    return {box,block,hull,tube,strut,loft,finish,ornament,face};
   }
-  const {box,hull,block,tube,strut,loft,finish,ornament}=assembly(body);
+  const {box,hull,block,tube,strut,loft,finish,ornament,face}=assembly(body);
   const engineX=[73,65,84,83,67,79][kind],engineY=carrier?9:heavy?-5:-9,engineZ=[-301,-315,-263,-278,-309,-253][kind];
   const railZ=[30,131,153,172,128,84][kind],railY=heavy?95:carrier?64:62;
   const auxiliary=[];
@@ -370,6 +375,18 @@ function buildVessel(THREE,kind=0) {
       strut(glass,tip(.26,-12),tip(.58,-3),1.1);
     }
     line(silver,s,1.49,[[x+(a-x)*.17,y+(b-y)*.17,z+(d-z)*.17+50],[a,b,d+15]]);
+    if(up>0&&x>60){
+      // Hull numerals sit on the outboard face of the swept fin, above the optics.
+      const xy=(u,v)=>{
+        const [X,Y,Z,r]=point(.30+v*.30,17-s*(u-.5)*20);
+        return [X+s*(r+.5),Y,Z];
+      };
+      const dash=(u,v,dx,dy)=>face(lampWhite,xy(u,v),xy(u+dx,v),xy(u+dx,v+dy),xy(u,v+dy));
+      const digits=['','01346','01236','1256','02356','023456'][kind];
+      const bars=[[0,.84,1,.16],[.8,.52,.2,.32],[.8,.16,.2,.32],[0,0,1,.16],[0,.16,.2,.32],[0,.52,.2,.32],[0,.42,1,.16]];
+      if(!kind)dash(.4,0,.22,1);
+      else for(const i of digits)dash(...bars[i]);
+    }
     box(warn,s*a,b,d+6,2.6,2,6);
   }
   function turbine(s,x,y,z,r){
@@ -415,6 +432,17 @@ function buildVessel(THREE,kind=0) {
       line(ink,s,1.12,[[u-2,46-j*.65,z-2],[u+2,64-j*.65,z+2]]);
     }
     if(!vesper&&!carrier)fin(s,[21,45,-124],[39,105,-226],4,plate);
+  }
+  // The split crest follows the bridge bevel. Each half is one paint pass in the hull mesh.
+  for(const s of sides){
+    const point=(u,v)=>[s*(u+.92),80.5-.105*v,-110+v];
+    const stripe=(c,x,z,b,d,r)=>{
+      const p=[point(x,z),point(b,d),point(b,d+r),point(x,z+r)];
+      face(c,...(s>0?p.reverse():p));
+    };
+    stripe(white,0,21,10,6,5.2);
+    stripe(coral,0,12,8,1,5.8);
+    stripe(glass,0,6,4,.4,1.45);
   }
   function sword(s,rows){
     silhouette(s,rows,paint,1);
@@ -657,6 +685,17 @@ function buildVessel(THREE,kind=0) {
       }
       line(silver,s,.82,[[86,14.4,266],[80,11,281],[78,7,302]]);
     }
+    // Recessed, chamfered identification plates along each forward spar.
+    ornament(()=>{
+      for(const side of sides){
+        blade(dark,side,[[284,75,15,15,2],[299,73,21,16.5,4],[339,70,19,15,3],[353,69,12,11,2]],false);
+        blade(steel,side,[[291,74,14,18,2],[301,73,20,18,4],[334,70,17,16,4],[353,69,11,12,2]],true);
+        for(const [z,w,c] of [[301,5,white],[310,14,coral],[328,3,ink]]){
+          const row=d=>[d,73-(d-301)*.087,19.5-(d-301)*.1,18.5-(d-301)*.058,4.13];
+          blade(c,side,[row(z),row(z+w)],false);
+        }
+      }
+    });
     deploy(-1);
   }
   if(kind===1||citadel)for(const s of sides){
@@ -1187,6 +1226,114 @@ function buildVessel(THREE,kind=0) {
   return {root,engines,guns,aa,rail,missiles,animate,aim,muzzle,direction,pivot,ready,clear,kick,reset};
 }
 
+const escortHull=[3,5,4];
+function fitEscort(T,root,i){
+  const body=root.children[0];
+  const armor=body.children.find(o=>o.material?.isMeshStandardMaterial&&o.material.vertexColors).material;
+  const lights=body.children.find(o=>o.material?.isMeshBasicMaterial&&o.material.vertexColors).material;
+  const ink=0x121a2b,steel=0x586989,pearl=0xd5e3eb;
+  const paint=[0x347fd5,0x39938b,0xc44f29][i],glow=[0x73e6ff,0x83ffd0,0xff9d4a][i];
+  armor.color.setHex([0xc3ddff,0xbefff0,0xffdfbc][i]);
+  const layers=[{p:[],c:[]},{p:[],c:[]}],uv=[],edge=[],rgb=new T.Color();
+  // These are exterior fairings, outside the rig that calculates gun angles and clearances.
+  function panel(c,rows){
+    const layer=layers[+(c===glow)];
+    rgb.setHex(c);
+    const face=(a,b,d,e)=>{
+      for(const v of [a,b,d,a,d,e]){
+        layer.p.push(...v);
+        layer.c.push(rgb.r,rgb.g,rgb.b);
+        if(layer===layers[0])uv.push((v[0]+.35*v[1])/105,(v[2]-.7*v[1])/105);
+      }
+      if(layer===layers[0])edge.push(0,0,255,0,255,255,0,0,255,255,0,255);
+    };
+    const bevel=rows.some(p=>p[4]>7);
+    const cuts=rows.map(([x,y,z,w,h])=>{
+      if(!bevel)return [[x-w,y+h,z],[x+w,y+h,z],[x+w,y-h,z],[x-w,y-h,z]];
+      const q=Math.min(h*.54,w*.5);
+      return [[x-w+q,y+h,z],[x+w-q,y+h,z],[x+w,y+h-q,z],[x+w,y-h+q,z],
+              [x+w-q,y-h,z],[x-w+q,y-h,z],[x-w,y-h+q,z],[x-w,y+h-q,z]];
+    });
+    const n=cuts[0].length;
+    const cap=p=>{for(let j=1;j<n-2;j+=2)face(p[0],p[j],p[j+1],p[j+2])};
+    cap(cuts[0]);
+    for(let j=1;j<cuts.length;j++){
+      const u=cuts[j-1],v=cuts[j];
+      for(let k=0;k<n;k++)face(u[k],v[k],v[(k+1)%n],u[(k+1)%n]);
+    }
+    cap(cuts[cuts.length-1].reverse());
+  }
+  for(const s of [-1,1]){
+    const plate=(c,rows)=>panel(c,rows.map(([z,x,y,w,h])=>[s*x,y,z,w,h]));
+    if(i===0){
+      plate(ink,[[-243,296,-30,2,2],[-131,215,-18,42,7],[-48,132,-11,59,19],[90,77,-14,12,4]]);
+      plate(paint,[[-249,297,-26,1,1],[-137,215,-10,43,5],[-43,135,0,54,9],[74,82,-1,12,4]]);
+      plate(pearl,[[-226,277,-21,4,2],[-147,233,-7,22,3],[-45,148,8,39,3],[28,104,6,5,1]]);
+      plate(ink,[[-236,287,-22,1,1],[-114,211,0,11,3],[-32,145,9,11,3],[44,95,3,2,1]]);
+      plate(glow,[[-228,282,-23,1,1],[-106,205,3,4,2],[-26,139,11,4,2],[32,99,4,1,1]]);
+      plate(steel,[[-194,239,-32,3,2],[-126,188,-27,20,6],[-48,129,-25,31,7],[54,84,-17,6,1]]);
+      plate(glow,[[-167,217,-33,3,2],[-110,176,-31,7,3],[-49,132,-32,11,2],[18,96,-25,3,1]]);
+      plate(steel,[[-96,215,-15,4,3],[-62,191,-11,14,10],[3,166,-4,13,9],[96,139,1,1,1]]);
+      plate(glow,[[-67,192,0,3,1],[0,167,6,3,2],[91,141,3,1,1]]);
+    }else if(i===1){
+      plate(steel,[[-97,116,-26,22,7],[-48,181,-37,77,16],[5,178,-37,78,16],[41,107,-24,11,5]]);
+      plate(pearl,[[-86,115,-20,14,4],[-32,193,-18,35,10],[4,193,-18,35,10],[32,118,-20,11,3]]);
+      plate(paint,[[-56,198,-15,8,4],[-32,201,-9,19,5],[-4,201,-9,19,5],[17,184,-18,4,3]]);
+      plate(glow,[[-33,201,-4,2,2],[-17,201,-3,11,2],[-5,201,-4,2,2]]);
+      for(let j=0;j<8;j++){
+        const arc=(c,r,w,h,y)=>{
+          const rows=[];
+          for(let k=0;k<=3;k++){
+            const a=(j+(k+.06)/3.13)*Math.PI/8;
+            const v=Math.sin(a);
+            rows.push([-48-Math.cos(a)*224,r*v,-36+y,Math.min(w/v,28),h]);
+          }
+          plate(c,rows);
+        };
+        arc(steel,248,21,12,0);
+        arc(j%3?pearl:paint,248,18,7,9);
+        arc(glow,233,3,3,14);
+        arc(steel,255,7,4,15);
+        arc(glow,254,2,2,19);
+        arc(glow,248,4,2,-12);
+      }
+    }else{
+      plate(ink,[[62,111,-24,31,7],[151,142,-29,58,38],[243,124,-38,59,37],[339,104,-37,45,31],[402,78,-33,11,17]]);
+      plate(steel,[[77,126,-7,19,8],[148,145,-1,51,14],[242,136,-8,47,15],[333,115,-11,32,13],[402,78,-15,11,4]]);
+      plate(paint,[[120,134,8,16,4],[168,158,15,38,8],[220,148,10,38,8],[277,138,0,31,5],[334,108,0,12,4]]);
+      plate(pearl,[[160,171,22,19,3],[191,164,19,19,4],[212,158,16,19,3]]);
+      plate(steel,[[135,184,-30,8,7],[157,190,-33,13,22],[245,175,-38,11,18],[339,140,-37,11,16],[400,85,-29,3,2]]);
+      plate(glow,[[152,201,-30,2,3],[244,184,-38,4,5],[339,150,-37,3,4],[395,91,-30,1,1]]);
+      plate(steel,[[146,144,-46,28,8],[225,127,-68,42,13],[287,124,-70,32,12],[374,87,-52,17,6]]);
+      plate(paint,[[160,161,-58,6,5],[220,145,-79,11,5],[279,131,-80,17,6],[342,103,-63,7,3]]);
+      for(let k=0;k<4;k++){
+        const z=174+31*k,x=198-5.4*k;
+        plate(k===1?pearl:steel,[[z,x,-42,6,19],[z+8,x,-38,10,27],[z+21,x-4,-32,9,22],[z+24,x-7,-29,5,12]]);
+        plate(paint,[[z+3,x+8,-42,3,9],[z+9,x+10,-39,3,13],[z+19,x+6,-31,3,9]]);
+      }
+      for(let j=0;j<3;j++){
+        const z=216+j*34,x=149-j*8;
+        plate(ink,[[z,x,9-j*4,24,4],[z+17,x-4,7-j*4,24,4]]);
+        plate(glow,[[z+4,x,13-j*4,15,2],[z+8,x-1,12-j*4,15,2]]);
+      }
+    }
+  }
+  for(const [index,{p,c}] of layers.entries()){
+    const g=new T.BufferGeometry();
+    g.setAttribute('position',new T.Float32BufferAttribute(p,3));
+    g.setAttribute('color',new T.Float32BufferAttribute(c,3));
+    if(!index){
+      g.setAttribute('edgeUV',new T.Uint8BufferAttribute(edge,2));
+      g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));g.computeVertexNormals();
+    }
+    const mesh=new T.Mesh(g,index?lights:armor);
+    mesh.name=['Shrike vanes','Lumen shield ring','Maul siege plates'][i];
+    mesh.castShadow=mesh.receiveShadow=!index;
+    body.add(mesh);
+  }
+}
+
+
 function makeGallery(T,renderer,catalog,hostile){
   const stage=new T.Scene(),turn=new T.Group(),small=new T.Group();
   const camera=new T.PerspectiveCamera(25,16/9,.25,12);
@@ -1238,6 +1385,7 @@ function makeGallery(T,renderer,catalog,hostile){
       }
       o.material=paints.get(mat);
     });
+    if(enemy)hostile.variant?.(root,night);
     return {root,guns,jets};
   }
   // Approximate the support points once per pose. This keeps narrow, tilted hulls
@@ -1266,6 +1414,8 @@ function makeGallery(T,renderer,catalog,hostile){
     });
     return [...samples.values()];
   }
+  const sounders=new Map();
+  let beast;
   function frame(w,h,id){
     let l=Infinity,r=-Infinity,b=Infinity,t=-Infinity;
     for(const edge of cloud){
@@ -1274,10 +1424,12 @@ function makeGallery(T,renderer,catalog,hostile){
       l=Math.min(x,l);r=Math.max(x,r);b=Math.min(y,b);t=Math.max(y,t);
     }
     const wings=id==='osprey'||id==='kite'||id==='devourer';
-    const width=active?.9:wings?.76:.81,height=active?.825:wings?.71:.78;
+    const width=beast?.76:active?.9:wings?.76:.81,height=beast
+      ? .72-.18*Math.sin(turn.rotation.x)**2
+      : active?.825:wings?.71:.78;
     let span=Math.max((r-l)*h/(w*width),(t-b)/height,.16);
     let x=(r+l)*.5,y=(b+t)*.5;
-    if(!active){
+    if(!active&&!beast){
       // Wings and gun effects can reach beyond the idle pose at steep angles.
       // Shift within the spare margin before changing magnification.
       small.traverseVisible(o=>{
@@ -1340,11 +1492,25 @@ function makeGallery(T,renderer,catalog,hostile){
     if(name!==stamp){
       stamp=name;down=false;fired=-9;
       turn.clear();turn.rotation.set(0,0,0);
-      const index=/^hull[0-5]$/.test(id)?Number(id[4]):-1;
+      const escort=/^escort[0-2]$/.test(id)?Number(id[6]):-1;
+      const index=escort>=0?escortHull[escort]:/^hull[0-5]$/.test(id)?Number(id[4]):-1;
       const source=index>=0?catalog[index]:id==='red'||id==='kagero'?hostile.root:null;
-      if(source){
+      beast=null;
+      if(id.startsWith('sounder')){
+        if(!sounders.has(id)){
+          // Use an independent rig so preview poses can't move the battlefield actor.
+          const actor=makeKaiju(T,Number(id.at(-1)));
+          actor.root.scale.setScalar(1/370);
+          actor.root.position.y=-.54;
+          actor.cloud=silhouette(actor.root);
+          sounders.set(id,actor);
+        }
+        beast=sounders.get(id);active=null;
+        cloud=beast.cloud;turn.add(beast.root);
+      }else if(source){
         if(!hulls.has(id)){
           const ship=clone(source,id);
+          if(escort>=0)fitEscort(T,ship.root,escort);
           ship.cloud=silhouette(ship.root);hulls.set(id,ship);
         }
         active=hulls.get(id);cloud=active.cloud;
@@ -1362,7 +1528,10 @@ function makeGallery(T,renderer,catalog,hostile){
     turn.rotation.set(tilt,id==='petrel'?1.84-yaw:-yaw,0);
     burst.count=0;burst.visible=false;
     for(const light of glare)light.intensity=0;
-    if(active)salute(t,t-fired);else rig.show(id,t,fire,space);
+    if(beast){
+      const swing=Math.max(0,1-Math.abs(t-fired-.57)/.57);
+      beast.animate(t,t*1.56,.18,swing,0,0,0,0,1);
+    }else if(active)salute(t,t-fired);else rig.show(id,t,fire,space);
     turn.updateMatrixWorld(true);
     frame(canvas.width,canvas.height,id);
     renderer.render(stage,camera);
